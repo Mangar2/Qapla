@@ -367,8 +367,10 @@ namespace QaplaSearch {
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
 			// The depth factor has a midgame and an endgame value, mixed by the game phase (Volker 2026-11-28). Both at
 			// 90: identical to the single factor of 0.5.0-028-3.
-			const EvalValue ffDepthFactor(tunable<OPT, "ffDepthFactorMg", 90, 0, 180>(),
-				tunable<OPT, "ffDepthFactorEg", 90, 0, 180>());
+			// 0.5.0-080: CLOP (Studio, 3000 samples at 13.5+0.07, base 072, each 90 in the middle of 0..180): midgame
+			// 107.5, endgame 113.0, rounded, no correction needed (both prune less than 90, the endgame a bit less).
+			const EvalValue ffDepthFactor(tunable<OPT, "ffDepthFactorMg", 107, 0, 214>(),
+				tunable<OPT, "ffDepthFactorEg", 113, 0, 226>());
 			const value_t margin = ffDepthFactor.getValue(Eval::computeMidgameV2InPercent(position)) * remainingDepth
 				+ tunable<OPT, "ffBase", 84, 0, 168>()
 				- tunable<OPT, "ffImprovingBonus", 122, 0, 244>() * isImproving;
