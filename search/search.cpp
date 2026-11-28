@@ -478,6 +478,8 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 	if constexpr (TYPE == SearchRegion::NEAR_LEAF) return 0;
 	constexpr bool IS_PV = TYPE == SearchRegion::PV;
 	// The extension in non pv nodes is switchable as a whole, see search-config.h
+	// Tested 0.5.0-078: also in non pv nodes with the tt pv bit (non pv margins): H0 accepted, bounds -2/+3, 3542 games
+	// Tested 0.5.0-079: also in cut nodes (non pv margins): H0 accepted, bounds -2/+3, 890 games
 	if constexpr (!IS_PV && !SearchConfig::DO_SE_IN_NON_PV) return 0;
 	if (!SearchConfig::DO_SE_EXTENSION) return 0;
 	SearchNode& node = stack[ply];
