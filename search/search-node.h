@@ -365,7 +365,11 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "ffDepthFactor", 90, 0, 180>() * remainingDepth
+			// The depth factor has a midgame and an endgame value, mixed by the game phase (Volker 2026-11-28). Both at
+			// 90: identical to the single factor of 0.5.0-028-3.
+			const EvalValue ffDepthFactor(tunable<OPT, "ffDepthFactorMg", 90, 0, 180>(),
+				tunable<OPT, "ffDepthFactorEg", 90, 0, 180>());
+			const value_t margin = ffDepthFactor.getValue(Eval::computeMidgameV2InPercent(position)) * remainingDepth
 				+ tunable<OPT, "ffBase", 84, 0, 168>()
 				- tunable<OPT, "ffImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;

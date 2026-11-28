@@ -83,6 +83,17 @@ namespace ChessEval {
 		 */
 		IndexLookupMap computeIndexLookupMap(MoveGenerator& position);
 
+		/**
+		 * Calculates the midgame factor in percent. Public: the forward futility of the search mixes its depth
+		 * factor with it.
+		 */
+		static value_t computeMidgameV2InPercent(MoveGenerator& position) {
+			value_t pieces = position.getStaticPiecesValue<WHITE>() + position.getStaticPiecesValue<BLACK>();
+			if (pieces > 64) {
+				pieces = 64;
+			}
+			return midgameV2InPercent[pieces];
+		}
 
 	private:
 
@@ -99,17 +110,6 @@ namespace ChessEval {
 				pieces = 64;
 			}
 			return midgameInPercent[pieces];
-		}
-
-		/**
-		 * Calculates the midgame factor in percent
-		 */
-		static value_t computeMidgameV2InPercent(MoveGenerator& position) {
-			value_t pieces = position.getStaticPiecesValue<WHITE>() + position.getStaticPiecesValue<BLACK>();
-			if (pieces > 64) {
-				pieces = 64;
-			}
-			return midgameV2InPercent[pieces];
 		}
 
 		/**
