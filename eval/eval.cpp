@@ -312,8 +312,6 @@ void Eval::initEvalResults(MoveGenerator& position, EvalResults& evalResults) {
 	evalResults.pawnsBB = position.getPieceBB(WHITE_PAWN) | position.getPieceBB(BLACK_PAWN);
 	evalResults.piecesAttack[WHITE] = evalResults.piecesAttack[BLACK] = 0;
 	evalResults.piecesDoubleAttack[WHITE] = evalResults.piecesDoubleAttack[BLACK] = 0;
-	position.computePinnedMask<WHITE>();
-	position.computePinnedMask<BLACK>();
 }
 
 /**

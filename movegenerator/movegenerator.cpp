@@ -156,6 +156,12 @@ void MoveGenerator::computeAttackMasksForBothColors()
 {
 	attackMask[BLACK] = computeAttackMask<BLACK>();
 	attackMask[WHITE] = computeAttackMask<WHITE>();
+	// The pinned pieces belong to the same position state as the attacks: computed here once, read by the move
+	// generation and the eval. A position being set up may not have its kings yet.
+	pinnedMask[WHITE] = 0;
+	pinnedMask[BLACK] = 0;
+	if (kingSquares[WHITE] != NO_SQUARE) computePinnedMask<WHITE>();
+	if (kingSquares[BLACK] != NO_SQUARE) computePinnedMask<BLACK>();
 }
 
 template <Piece COLOR>
@@ -557,11 +563,9 @@ void MoveGenerator::genEvades(MoveList& moveList)
 
 void MoveGenerator::genEvadesOfMovingColor(MoveList& moveList) {
 	if (isWhiteToMove()) {
-		computePinnedMask<WHITE>();
 		genEvades<WHITE>(moveList);
 	}
 	else {
-		computePinnedMask<BLACK>();
 		genEvades<BLACK>(moveList);
 	}
 }
@@ -569,7 +573,6 @@ void MoveGenerator::genEvadesOfMovingColor(MoveList& moveList) {
 // -------------------------- GenNonSilentMoves -------------------------------
 template <Piece COLOR>
 void MoveGenerator::genNonSilentMoves(MoveList& moveList) {
-	computePinnedMask<COLOR>();
 	if (isInCheck()) {
 		genEvades<COLOR>(moveList);
 	}
@@ -596,8 +599,6 @@ void MoveGenerator::genMoves(MoveList& moveList)
 	const Piece OPPONENT_COLOR = COLOR == WHITE ? BLACK: WHITE;
 	const Square QUEEN_SIDE_CASTLE = COLOR == WHITE ? C1 : C8;
 	const Square KING_SIDE_CASTLE = COLOR == WHITE ? G1 : G8;
-
-	computePinnedMask<COLOR>();
 
 	if (isInCheck())
 	{
