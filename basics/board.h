@@ -62,6 +62,9 @@ namespace QaplaBasics {
 	struct PositionSnapshot {
 		BoardState       board;
 		IncrementalState incremental;
+		// The attack masks of both colors, kept by MoveGenerator::getSnapshot and restored by its undoMove: a search
+		// below the move overwrites them, the moves after it are to see the masks of their own position.
+		std::array<bitBoard_t, 2> attackMask{};
 	};
 
 	class Board {

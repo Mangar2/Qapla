@@ -118,6 +118,17 @@ namespace QaplaMoveGenerator {
 			else {
 				Board::undoMove(move, snapshot);
 			}
+			// The search below the move overwrote the attack masks, a nullmove included
+			attackMask = snapshot.attackMask;
+		}
+
+		/**
+		 * The state undoMove restores: the board's and the attack masks of both colors
+		 */
+		PositionSnapshot getSnapshot() const {
+			PositionSnapshot snapshot = Board::getSnapshot();
+			snapshot.attackMask = attackMask;
+			return snapshot;
 		}
 
 		/**
