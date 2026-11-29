@@ -2397,3 +2397,15 @@ never for promotions.
 - **SPRT 081 against 072** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112711:
   **H1 accepted after 2817 games**, W 685 D 1580 L 552. Merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-081 200375839 nodes.
+
+## 0.5.0-082 — SEE pruning of quiet moves
+
+Branch `see-quiet`, on 081 (Volker 2026-11-28): from the second move on, a quiet move (no capture, no check, no
+promotion) is skipped when its exchange value - computed for it, by a SEE of its own per search thread - is below
+−seePruneQuiet · lmrDepth², lmrDepth = max(0, depth − 1 − its late move reduction), as Stockfish's SEE pruning of quiet
+moves. Not in a mate defence, not with pawns only.
+- CLOP (Studio, 2000 samples at 13.5+0.07, base 072 - started before 081 was decided -, Stockfish's 23 scaled to a pawn
+  of 100 = 11 in the middle of 0..22, seed 112701): 13.7 → 14.
+- **SPRT 082 against 081** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112731:
+  **H1 accepted after 11181 games**, W 2492 D 6336 L 2353. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-082 158573037 nodes.
