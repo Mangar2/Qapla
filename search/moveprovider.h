@@ -139,7 +139,17 @@ namespace QaplaSearch {
 		 * @returns an empty move at the end of the list
 		 */
 		Move selectRemainingMove() {
-			return takeMove(selectNextSilentMove());
+			const int32_t moveNo = selectNextSilentMove();
+			remainingMoveWeight = moveNo < (int32_t)moveList.getTotalMoveAmount() ? moveList.getWeight(moveNo) : 0;
+			return takeMove(moveNo);
+		}
+
+		/**
+		 * The exchange value of the capture selectRemainingMove handed out last - a capture deferred as loosing -,
+		 * from the view of the side to move. Only valid for a capture of the REMAINING_MOVES stage.
+		 */
+		value_t getLoosingCaptureValue() const {
+			return remainingMoveWeight + CAPTURE_DEFERRAL_MALUS;
 		}
 
 		/**
@@ -285,7 +295,9 @@ namespace QaplaSearch {
 			while (moveNo != -1 && sEE.isLoosingCapture(board, moveList[moveNo])) {
 				// Tested 0.4.0-082: the deferred captures ordered by their exact exchange value
 				// instead of the order the move generator produced: about -4 Elo, 12721 games
-				moveList.setWeight(moveNo, moveList.getWeight(moveNo) - CAPTURE_DEFERRAL_MALUS);
+				// From here on the weight only keeps the capture out of the capture stage and is read by nothing
+				// else (REMAINING_MOVES goes by list order), so it carries the exchange value for the SEE pruning
+				moveList.setWeight(moveNo, sEE.getLoosingCaptureValue() - CAPTURE_DEFERRAL_MALUS);
 				moveNo = findNextBestCaptureMove();
 			}
 			if (moveNo != -1) {
@@ -342,6 +354,7 @@ namespace QaplaSearch {
 		// bonus, with room to spare. Lowering the malus below this sum would silently bring the
 		// loosing captures back into the capture stage, ahead of the killer moves.
 		static const value_t MAX_CAPTURE_WEIGHT = 2000;
+		// The exchange value a deferred capture carries instead of its weight is not below -MAX_CAPTURE_WEIGHT either.
 		static_assert(CAPTURE_DEFERRAL_MALUS > MAX_VALUE + MAX_CAPTURE_WEIGHT,
 			"a deferred capture must fall below the -MAX_VALUE floor of findNextBestCaptureMove");
 
@@ -350,6 +363,7 @@ namespace QaplaSearch {
 		Move triedMoves[TRIED_MOVES_STORE_SIZE];
 		uint32_t triedMovesAmount;
 		SEE sEE;
+		value_t remainingMoveWeight = 0;
 
 	};
 

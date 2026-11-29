@@ -92,10 +92,12 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Returns true, if a capture looses material
+		 * Returns true, if a capture looses material. For a loosing capture getLoosingCaptureValue returns its exchange
+		 * value afterwards: exact, or - when a pawn defends the square - the captured piece less the capturing one.
 		 */
 		bool isLoosingCapture(const MoveGenerator& position, Move move) {
 			bool result = false;
+			loosingCaptureValue = 0;
 			if (!move.isCapture()) {
 				return false;
 			}
@@ -111,30 +113,50 @@ namespace QaplaSearch {
 				allPiecesLeft &= ~(1ULL << move.getDeparture());
 				whiteToMove = !position.isWhiteToMove();
 				clear();
+				// The exchange value is computed with an open window, not tested against 0 only: the same sign
+				// and thus the same decision, and the value is kept for the SEE pruning of the search.
+				// From the view of white, the pawn defended case is the captured piece less the capturing one.
 				if (position.isWhiteToMove()) {
 					if (isDefendedByPawn<BLACK>(position, move.getDestination())) {
 						result = true;
+						resultValue = gain - movingPieceValue;
 					}
 					else {
 						nextPiece[BLACK] = BLACK_KNIGHT;
-						resultValue = computeSEETreshold(position, square,
-							 position.getPieceValueForMoveSorting(movingPiece), 0);
+						resultValue = computeSEEValue(position, square, position.getPieceValueForMoveSorting(movingPiece));
 						result = resultValue < 0;
 					}
+					if (result) loosingCaptureValue = resultValue;
 				}
 				else {
 					if (isDefendedByPawn<WHITE>(position, move.getDestination())) {
 						result = true;
+						resultValue = gain - movingPieceValue;
 					}
 					else {
 						nextPiece[WHITE] = WHITE_KNIGHT;
-						resultValue = computeSEETreshold(position, square, 
-							position.getPieceValueForMoveSorting(movingPiece), 0);
+						resultValue = computeSEEValue(position, square, position.getPieceValueForMoveSorting(movingPiece));
 						result = resultValue > 0;
 					}
+					if (result) loosingCaptureValue = -resultValue;
 				}
 			}
 			return result;
+		}
+
+		/**
+		 * The exchange value of the capture isLoosingCapture rated as loosing last, from the view of the side to move
+		 * (negative), 0 if it was not loosing
+		 */
+		value_t getLoosingCaptureValue() const { return loosingCaptureValue; }
+
+		/**
+		 * The exchange value of a non capturing move from the view of the side to move: 0 or the loss of the moving
+		 * piece (or more) when the opponent can win it on its destination
+		 */
+		value_t computeQuietMoveValue(const MoveGenerator& position, Move move) {
+			const value_t whiteView = computeSEEValueOfMove(position, move);
+			return position.isWhiteToMove() ? whiteView : -whiteView;
 		}
 
 		/**
@@ -462,6 +484,8 @@ namespace QaplaSearch {
 		value_t valueOfNextPieceOnTargetField;
 		bool whiteToMove;
 		value_t gain;
+		// Exchange value of the last capture isLoosingCapture rated as loosing, view of the side to move
+		value_t loosingCaptureValue = 0;
 
 		uint64_t nodeCountStatistic;
 

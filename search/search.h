@@ -360,7 +360,16 @@ namespace QaplaSearch {
 		 */
 		template <SearchRegion TYPE, bool SPLIT>
 		void moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& splitNode,
-			ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture);
+			ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture,
+			value_t firstLosingCaptureValue);
+
+		/**
+		 * SEE pruning: true, if the static exchange value of the move falls below the margin of its kind, see
+		 * SearchConfig::DO_SEE_PRUNING_*. losingCaptureValue is the exchange value of a capture the move ordering
+		 * deferred as loosing, 0 for every other move.
+		 */
+		bool seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
+			ply_t depth, ply_t lmr);
 
 		/**
 		 * Opens the node at ply as split point and books a waiting thread for it. This thread
@@ -444,6 +453,10 @@ namespace QaplaSearch {
 		// updates between threads are accepted, they hold ordering weights only.
 		ButterflyBoard* _butterflyBoard = nullptr;
 		ContinuationHistory* _continuationHistory = nullptr;
+	private:
+		// Exchange values of the non capturing moves for the SEE pruning. One per search and thus per thread: the
+		// move providers' own instances can be in use by a helper at a split point.
+		SEE _pruningSee;
 	};
 }
 

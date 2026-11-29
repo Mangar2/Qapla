@@ -698,7 +698,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// 8. Calculate additional node wide search extensions
 	if (TYPE == SearchRegion::PV) depth = node.extendSearch(position, stack[0].remainingDepth);
 
-	moveLoop<TYPE, false>(position, stack, node, depth, seExtension, ply, Move::EMPTY_MOVE, false);
+	moveLoop<TYPE, false>(position, stack, node, depth, seExtension, ply, Move::EMPTY_MOVE, false, 0);
 
 	// 6. Update tt and killer, but not if search is aborted as then bestValue and bestMove may be wrong.
 	// Every cutoff has returned above and the first move is always searched (pruning needs a
@@ -736,15 +736,42 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	return node.bestValue;
 }
 
+bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
+	ply_t depth, ply_t lmr)
+{
+	constexpr bool OPT = SearchConfig::optimizeSeePruning;
+	// Margins start at Stockfish's, scaled to a pawn of 100 (Stockfish 208): captures and checks 177 * depth,
+	// quiet moves 23 * lmrDepth^2 with the depth of the reduced search
+	if (move.isCapture()) {
+		// A capture the ordering did not defer has the value 0 here and is never pruned
+		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
+		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
+		// no correction needed (prunes less than Stockfish's margin)
+		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 114, 0, 228>() * depth;
+	}
+	if (isCheck) {
+		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
+		else return _pruningSee.computeQuietMoveValue(position, move)
+			< -tunable<OPT, "seePruneCheck", 85, 0, 170>() * depth;
+	}
+	if constexpr (!SearchConfig::DO_SEE_PRUNING_QUIET) return false;
+	else {
+		const value_t lmrDepth = std::max(0, depth - 1 - lmr);
+		return _pruningSee.computeQuietMoveValue(position, move)
+			< -tunable<OPT, "seePruneQuiet", 11, 0, 22>() * lmrDepth * lmrDepth;
+	}
+}
+
 template <Search::SearchRegion TYPE, bool SPLIT>
 void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& splitNode,
-	ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture)
+	ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture, value_t firstLosingCaptureValue)
 {
 	SearchNode& node = stack[ply];
 	SearchNode& childNode = stack[ply + 1];
 	value_t result;
 	Move curMove = firstMove;
 	bool curLosingCapture = firstLosingCapture;
+	value_t curLosingCaptureValue = firstLosingCaptureValue;
 
 	// Loop through all moves
 	while (true) {
@@ -760,6 +787,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			// A capture handed out in the last stage is one that SEE rated as loosing; read with the move,
 			// under the same lock
 			curLosingCapture = curMove.isCapture() && splitNode.selectStage == MoveType::REMAINING_MOVES;
+			curLosingCaptureValue = curLosingCapture ? splitNode.moveProvider.getLoosingCaptureValue() : 0;
 			if constexpr (SPLIT) {
 				node.alpha = splitNode.alpha;
 				node.bestValue = splitNode.bestValue;
@@ -777,7 +805,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if (_threads && depth >= 3 && node.movesTried > 1 && !node.isLastMove()
 				&& _threads->hasWaitingThread()
 				&& openSplitPoint(stack, node, depth, seExtension, ply, TYPE == SearchRegion::PV)) {
-				moveLoop<TYPE, true>(position, stack, node, depth, seExtension, ply, curMove, curLosingCapture);
+				moveLoop<TYPE, true>(position, stack, node, depth, seExtension, ply, curMove, curLosingCapture,
+					curLosingCaptureValue);
 				closeSplitPoint(position, stack, node, ply);
 				return;
 			}
@@ -805,6 +834,18 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 
 			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
 			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
+				curMove.setEmpty();
+				continue;
+			}
+		}
+
+		// 3. SEE pruning, from the second move on and for checks as well, as in Stockfish. Within the second move
+		// on, doLmr is false exactly for a check.
+		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
+			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
+			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
+				&& !curMove.isPromote()
+				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}
@@ -1015,7 +1056,7 @@ void Search::helpAtSplitPoint(SearchThread& self, MoveGenerator& position, Searc
 	stack.replayLine(position, line, fromPly, ply);
 	node.computeCheckGivingSquares(position);
 
-	moveLoop<TYPE, true>(position, stack, splitNode, job.depth, job.seExtension, ply, Move::EMPTY_MOVE, false);
+	moveLoop<TYPE, true>(position, stack, splitNode, job.depth, job.seExtension, ply, Move::EMPTY_MOVE, false, 0);
 
 	stack.undoLine(position, fromPly, ply);
 	self.removeSplitsAbove(fromPly);
