@@ -134,7 +134,7 @@ namespace QaplaSearch {
 		// Promotions are never pruned this way.
 		static constexpr bool DO_SEE_PRUNING_CAPTURES = true;
 		static constexpr bool DO_SEE_PRUNING_CHECKS = false;
-		static constexpr bool DO_SEE_PRUNING_QUIET = false;
+		static constexpr bool DO_SEE_PRUNING_QUIET = true;
 		// Set to true to make the SEE pruning margins settable by UCI, see tunable.h
 		static constexpr bool optimizeSeePruning = false;
 

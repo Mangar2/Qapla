@@ -759,7 +759,9 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	else {
 		const value_t lmrDepth = std::max(0, depth - 1 - lmr);
 		return _pruningSee.computeQuietMoveValue(position, move)
-			< -tunable<OPT, "seePruneQuiet", 11, 0, 22>() * lmrDepth * lmrDepth;
+			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
+			// correction needed (prunes a bit less than Stockfish's margin)
+			< -tunable<OPT, "seePruneQuiet", 14, 0, 28>() * lmrDepth * lmrDepth;
 	}
 }
 
