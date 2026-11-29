@@ -148,7 +148,7 @@ namespace QaplaSearch {
 		 * The exchange value of the capture selectRemainingMove handed out last - a capture deferred as loosing -,
 		 * from the view of the side to move. Only valid for a capture of the REMAINING_MOVES stage.
 		 */
-		value_t getLoosingCaptureValue() const {
+		value_t loosingCaptureValueSideToMoveView() const {
 			return remainingMoveWeight + CAPTURE_DEFERRAL_MALUS;
 		}
 
@@ -297,7 +297,7 @@ namespace QaplaSearch {
 				// instead of the order the move generator produced: about -4 Elo, 12721 games
 				// From here on the weight only keeps the capture out of the capture stage and is read by nothing
 				// else (REMAINING_MOVES goes by list order), so it carries the exchange value for the SEE pruning
-				moveList.setWeight(moveNo, sEE.getLoosingCaptureValue() - CAPTURE_DEFERRAL_MALUS);
+				moveList.setWeight(moveNo, sEE.loosingCaptureValueSideToMoveView() - CAPTURE_DEFERRAL_MALUS);
 				moveNo = findNextBestCaptureMove();
 			}
 			if (moveNo != -1) {

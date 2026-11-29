@@ -259,7 +259,7 @@ value_t Quiescence::search(bool isPvNode,
 		// Tested 0.5.0-002, removing it: SPRT h0 = -2, h1 = 3, H0 accepted.
 		if (doFutility && !move.isPromote()) {
 			const value_t threshold = alpha - safeValue;
-			auto futilityValue = safeValue + _see.computeExchangeValue(position, move, threshold);
+			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold);
 			if (futilityValue < alpha) {
 				bestValue = std::max(futilityValue, bestValue);
 				continue;

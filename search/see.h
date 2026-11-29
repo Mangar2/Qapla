@@ -92,7 +92,7 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Returns true, if a capture looses material. For a loosing capture getLoosingCaptureValue returns its exchange
+		 * Returns true, if a capture looses material. For a loosing capture loosingCaptureValueSideToMoveView returns its exchange
 		 * value afterwards: exact, or - when a pawn defends the square - the captured piece less the capturing one.
 		 */
 		bool isLoosingCapture(const MoveGenerator& position, Move move) {
@@ -123,7 +123,7 @@ namespace QaplaSearch {
 					}
 					else {
 						nextPiece[BLACK] = BLACK_KNIGHT;
-						resultValue = computeSEEValue(position, square, position.getPieceValueForMoveSorting(movingPiece));
+						resultValue = exchangeWhiteView(position, square, position.getPieceValueForMoveSorting(movingPiece));
 						result = resultValue < 0;
 					}
 					if (result) loosingCaptureValue = resultValue;
@@ -135,7 +135,7 @@ namespace QaplaSearch {
 					}
 					else {
 						nextPiece[WHITE] = WHITE_KNIGHT;
-						resultValue = computeSEEValue(position, square, position.getPieceValueForMoveSorting(movingPiece));
+						resultValue = exchangeWhiteView(position, square, position.getPieceValueForMoveSorting(movingPiece));
 						result = resultValue > 0;
 					}
 					if (result) loosingCaptureValue = -resultValue;
@@ -148,14 +148,14 @@ namespace QaplaSearch {
 		 * The exchange value of the capture isLoosingCapture rated as loosing last, from the view of the side to move
 		 * (negative), 0 if it was not loosing
 		 */
-		value_t getLoosingCaptureValue() const { return loosingCaptureValue; }
+		value_t loosingCaptureValueSideToMoveView() const { return loosingCaptureValue; }
 
 		/**
-		 * The exchange value of a non capturing move from the view of the side to move: 0 or the loss of the moving
-		 * piece (or more) when the opponent can win it on its destination
+		 * The static exchange value of a move from the view of the side to move. For a non capturing move: 0 or the
+		 * loss of the moving piece (or more) when the opponent can win it on its destination.
 		 */
-		value_t computeQuietMoveValue(const MoveGenerator& position, Move move) {
-			const value_t whiteView = computeSEEValueOfMove(position, move);
+		value_t valueOfMoveSideToMoveView(const MoveGenerator& position, Move move) {
+			const value_t whiteView = valueOfMoveWhiteView(position, move);
 			return position.isWhiteToMove() ? whiteView : -whiteView;
 		}
 
@@ -164,7 +164,7 @@ namespace QaplaSearch {
 		 * runs with a window around the threshold and stops as soon as the result is safely on
 		 * one side of it, so the value is exact near the threshold and a bound further away.
 		 */
-		value_t computeExchangeValue(const MoveGenerator& position, Move move, value_t threshold) {
+		value_t valueOfMoveSideToMoveViewNearThreshold(const MoveGenerator& position, Move move, value_t threshold) {
 			const bool wtm = position.isWhiteToMove();
 			// gain and the exchange value are computed from the view of white
 			const value_t whiteThreshold = wtm ? threshold : -threshold;
@@ -193,16 +193,16 @@ namespace QaplaSearch {
 			whiteToMove = !wtm;
 			clear();
 			// Must be after clear, it resets the window
-			const value_t exchangeValue = computeSEETreshold(position, move.getDestination(),
+			const value_t exchangeValue = exchangeWhiteViewNearThreshold(position, move.getDestination(),
 				position.getPieceValueForMoveSorting(move.getMovingPiece()),
 				whiteThreshold);
 			return wtm ? exchangeValue : -exchangeValue;
 		}
 
 		/**
-		 * Computes a static exchange value of a move
+		 * The static exchange value of a move from the view of white (positive is good for white)
 		 */
-		value_t computeSEEValueOfMove(const MoveGenerator& position, Move move) {
+		value_t valueOfMoveWhiteView(const MoveGenerator& position, Move move) {
 			Square square = move.getDestination();
 			allPiecesLeft = position.getAllPiecesBB();
 			allPiecesLeft &= ~(1ULL << move.getDeparture());
@@ -210,19 +210,19 @@ namespace QaplaSearch {
 			whiteToMove = !position.isWhiteToMove();
 			clear();
 			gain = 0;
-			result += computeSEEValue(position, square, position.getPieceValueForMoveSorting(move.getMovingPiece()));
+			result += exchangeWhiteView(position, square, position.getPieceValueForMoveSorting(move.getMovingPiece()));
 			return result;
 		}
 
 		/**
-		 * Computes a static exchange value for a position poisition
+		 * The static exchange value of the piece on a square from the view of white, the side to move starting
 		 */
-		value_t computeSEEValueOfPosition(const MoveGenerator& position, Square square) {
+		value_t valueOfPositionWhiteView(const MoveGenerator& position, Square square) {
 			allPiecesLeft = position.getAllPiecesBB();
 			whiteToMove = position.isWhiteToMove();
 			clear();
 			gain = 0;
-			return computeSEEValue(position, square, position.getPieceValueForMoveSorting(position[square]));
+			return exchangeWhiteView(position, square, position.getPieceValueForMoveSorting(position[square]));
 		}
 
 		/**
@@ -247,7 +247,7 @@ namespace QaplaSearch {
 		 * @param position the position to compute the exchange value for
 		 * @param square the square of the piece to compute the exchange value for
 		 * @param valueOfCurrentPieceOnSquare the value of the piece on the square
-		 * @returns the static exchange value of the piece on the square
+		 * @returns the static exchange value of the piece on the square, from the view of white
 		 * gain is the see result so far from white view
 		 * allPiecesLeft is a bitboard with all remaining pieces on the position.
 		 * whiteToMove is true, if white is at move, false otherwise
@@ -256,7 +256,7 @@ namespace QaplaSearch {
 		 * valueOfNextPieceOnTargetField is the value of the next piece to try for the other color
 		 * nodeCountStatistic is a statistic of the number of nodes computed
 		 */
-		value_t computeSEEValue(const MoveGenerator& position, Square square, value_t valueOfCurrentPieceOnSquare) {
+		value_t exchangeWhiteView(const MoveGenerator& position, Square square, value_t valueOfCurrentPieceOnSquare) {
 			value_t alpha = -MAX_VALUE;
 			value_t beta = MAX_VALUE;
 			while (valueOfCurrentPieceOnSquare != 0) {
@@ -302,7 +302,7 @@ namespace QaplaSearch {
 		 * @param square the square of the piece to compute the exchange value for
 		 * @param valueOfCurrentPieceOnSquare the value of the piece on the square
 		 * @param treshold the threshold to stop the exchange early, if the result is already above or below it
-		 * @returns the static exchange value of the piece on the square
+		 * @returns the static exchange value of the piece on the square, from the view of white
 		 * gain is the see result so far from white view
 		 * allPiecesLeft is a bitboard with all remaining pieces on the position.
 		 * whiteToMove is true, if white is at move, false otherwise
@@ -311,7 +311,7 @@ namespace QaplaSearch {
 		 * valueOfNextPieceOnTargetField is the value of the next piece to try for the other color
 		 * nodeCountStatistic is a statistic of the number of nodes computed
 		 */
-		value_t computeSEETreshold(const MoveGenerator& position, Square square, value_t valueOfCurrentPieceOnSquare, 
+		value_t exchangeWhiteViewNearThreshold(const MoveGenerator& position, Square square, value_t valueOfCurrentPieceOnSquare, 
 			value_t treshold) {
 
 			value_t alpha = treshold - 1;

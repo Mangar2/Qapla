@@ -752,13 +752,13 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	}
 	if (isCheck) {
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
-		else return _pruningSee.computeQuietMoveValue(position, move)
+		else return _pruningSee.valueOfMoveSideToMoveView(position, move)
 			< -tunable<OPT, "seePruneCheck", 85, 0, 170>() * depth;
 	}
 	if constexpr (!SearchConfig::DO_SEE_PRUNING_QUIET) return false;
 	else {
 		const value_t lmrDepth = std::max(0, depth - 1 - lmr);
-		return _pruningSee.computeQuietMoveValue(position, move)
+		return _pruningSee.valueOfMoveSideToMoveView(position, move)
 			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
 			// correction needed (prunes a bit less than Stockfish's margin)
 			// SPRT 0.5.0-082 against 081 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11181 games
@@ -791,7 +791,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			// A capture handed out in the last stage is one that SEE rated as loosing; read with the move,
 			// under the same lock
 			curLosingCapture = curMove.isCapture() && splitNode.selectStage == MoveType::REMAINING_MOVES;
-			curLosingCaptureValue = curLosingCapture ? splitNode.moveProvider.getLoosingCaptureValue() : 0;
+			curLosingCaptureValue = curLosingCapture ? splitNode.moveProvider.loosingCaptureValueSideToMoveView() : 0;
 			if constexpr (SPLIT) {
 				node.alpha = splitNode.alpha;
 				node.bestValue = splitNode.bestValue;
