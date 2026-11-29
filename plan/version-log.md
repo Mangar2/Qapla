@@ -2383,3 +2383,17 @@ an endgame value, mixed by `Eval::computeMidgameV2InPercent` (made public for it
   **stopped undecided by Volker after 8460 games**, W 1836 D 4780 L 1846 - the two values ended too close to each other
   for a real difference between the phases. Kept as `dead/ff-depth-phase`; release0.5 unchanged.
 - EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-080 268491558 nodes.
+
+## 0.5.0-081 — SEE pruning of loosing captures
+
+Branch `see-capture`, on 072 via `see-pruning` (Volker 2026-11-28): from the second move on, a capture the move
+ordering deferred as loosing is skipped when its exchange value is below −seePruneCapture · depth, as Stockfish's SEE
+pruning of captures. The value comes from the ordering: it now computes the exchange value with an open window instead
+of a test against 0 (same decision, node count identical to 072) and keeps it in the weight of the deferred capture; a
+pawn defended capture carries the captured piece less the capturing one. Not in a mate defence, not with pawns only,
+never for promotions.
+- CLOP (Linux, 2000 samples at 29+0.15, base 072, Stockfish's 177 scaled to a pawn of 100 = 85 in the middle of 0..170,
+  seed 112681): 113.9 → 114.
+- **SPRT 081 against 072** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112711:
+  **H1 accepted after 2817 games**, W 685 D 1580 L 552. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-081 200375839 nodes.
