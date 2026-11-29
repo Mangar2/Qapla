@@ -745,7 +745,9 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
-		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 85, 0, 170>() * depth;
+		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
+		// no correction needed (prunes less than Stockfish's margin)
+		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 114, 0, 228>() * depth;
 	}
 	if (isCheck) {
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
