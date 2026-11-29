@@ -2372,3 +2372,14 @@ search-config.h.
 - **SPRT 079 against 072** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112641:
   **H0 accepted after 890 games**, W 137 D 480 L 273. Kept as `dead/se-cut`; release0.5 unchanged.
 - EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-079 447762137 nodes.
+
+## 0.5.0-080 — forward futility depth factor per game phase
+
+Branch `ff-depth-phase`, on 072 (Volker 2026-11-28): the depth factor of the forward futility margin gets a midgame and
+an endgame value, mixed by `Eval::computeMidgameV2InPercent` (made public for it); both at 90 identical to 072.
+- CLOP (Studio, 3000 samples at 13.5+0.07, base 072, each 90 in the middle of 0..180, seed 112671): midgame 107.5,
+  endgame 113.0 → 107 / 113.
+- **SPRT 080 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112691:
+  **stopped undecided by Volker after 8460 games**, W 1836 D 4780 L 1846 - the two values ended too close to each other
+  for a real difference between the phases. Kept as `dead/ff-depth-phase`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-080 268491558 nodes.
