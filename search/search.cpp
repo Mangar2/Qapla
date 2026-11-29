@@ -742,6 +742,8 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	constexpr bool OPT = SearchConfig::optimizeSeePruning;
 	// Margins start at Stockfish's, scaled to a pawn of 100 (Stockfish 208): captures and checks 177 * depth,
 	// quiet moves 23 * lmrDepth^2 with the depth of the reduced search
+	// A promotion is never pruned this way: SEE does not see the gain of the promotion
+	if (move.isPromote()) return false;
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
@@ -848,7 +850,6 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
 			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
-				&& !curMove.isPromote()
 				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
