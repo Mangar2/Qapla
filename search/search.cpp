@@ -761,6 +761,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 		return _pruningSee.computeQuietMoveValue(position, move)
 			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
 			// correction needed (prunes a bit less than Stockfish's margin)
+			// SPRT 0.5.0-082 against 081 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11181 games
 			< -tunable<OPT, "seePruneQuiet", 14, 0, 28>() * lmrDepth * lmrDepth;
 	}
 }
