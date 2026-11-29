@@ -2409,3 +2409,6 @@ moves. Not in a mate defence, not with pawns only.
 - **SPRT 082 against 081** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112731:
   **H1 accepted after 11181 games**, W 2492 D 6336 L 2353. Merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-082 158573037 nodes.
+- **Closing run of the SEE pruning series** (CLAUDE.md, more than two SPRTs for one item): 082 against 072, the
+  version the series started from, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112751:
+  **H1 accepted after 1770 games**, W 451 D 999 L 320.
