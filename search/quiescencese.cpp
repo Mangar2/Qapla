@@ -249,6 +249,9 @@ value_t Quiescence::search(bool isPvNode,
 	// a pruned move into bestValue, so a filter has to carry that out with it, and the removal has
 	// to be stable or the ties above change.
 	computeCaptures(position, moveList, lastMove);
+	// The opponent's attacks in this position for the exchange value precheck of the futility: the search of every
+	// capture overwrites the position's attack masks
+	const bitBoard_t opponentAttacks = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
 
 	// 7. Move Loop
 	while (!(move = selectNextCapture(moveList, curMoveNo)).isEmpty()) {
@@ -259,7 +262,7 @@ value_t Quiescence::search(bool isPvNode,
 		// Tested 0.5.0-002, removing it: SPRT h0 = -2, h1 = 3, H0 accepted.
 		if (doFutility && !move.isPromote()) {
 			const value_t threshold = alpha - safeValue;
-			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold);
+			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold, opponentAttacks);
 			if (futilityValue < alpha) {
 				bestValue = std::max(futilityValue, bestValue);
 				continue;

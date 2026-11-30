@@ -164,7 +164,8 @@ namespace QaplaSearch {
 		 * runs with a window around the threshold and stops as soon as the result is safely on
 		 * one side of it, so the value is exact near the threshold and a bound further away.
 		 */
-		value_t valueOfMoveSideToMoveViewNearThreshold(const MoveGenerator& position, Move move, value_t threshold) {
+		value_t valueOfMoveSideToMoveViewNearThreshold(const MoveGenerator& position, Move move, value_t threshold,
+			bitBoard_t opponentAttacks) {
 			const bool wtm = position.isWhiteToMove();
 			// gain and the exchange value are computed from the view of white
 			const value_t whiteThreshold = wtm ? threshold : -threshold;
@@ -180,10 +181,10 @@ namespace QaplaSearch {
 			// it will only return more gain and thus lead to less cuts in quiescence search,
 			// my might search more but we will not miss a move.
 			// H0 after 9000 games [-3, 2]
-			const auto opponent = wtm ? BLACK : WHITE;
-			auto opponentAttackMask = position.attackMask[opponent];
+			// opponentAttacks are the opponent's attacks in this position, kept by the caller before its move loop:
+			// the position's own masks are overwritten by the search of every move
 			auto exchangePositionMask = 1ULL << move.getDestination();
-			if ((opponentAttackMask & exchangePositionMask) == 0) {
+			if ((opponentAttacks & exchangePositionMask) == 0) {
 				return wtm ? gain : -gain;
 			}
 
