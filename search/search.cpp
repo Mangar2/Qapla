@@ -737,6 +737,9 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	return node.bestValue;
 }
 
+// 0.5.0-087: the three margins tuned together on 085 - CLOP (Linux, 29+0.15, each at its 085 value in the middle
+// of its range), values read at 1975 of 3500 samples (Volker: they barely move any more): capture 140.2, quiet
+// 18.0, check 76.5, rounded.
 bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
 	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
 {
@@ -759,7 +762,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
 		// no correction needed (prunes less than Stockfish's margin)
 		// SPRT 0.5.0-081 against 072 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 2817 games
-		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 114, 0, 228>() * depth;
+		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 140, 0, 280>() * depth;
 	}
 	if (isCheck) {
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
@@ -768,7 +771,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 			// no correction needed (prunes a bit more than Stockfish's margin)
 			// SPRT 0.5.0-083 against 081 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 17755 games
 			// SPRT 0.5.0-085 (the same on 082) against 082 at 29+0.15 (Linux): H1 accepted, bounds -2/+3, 5351 games
-			< -tunable<OPT, "seePruneCheck", 77, 0, 154>() * depth;
+			< -tunable<OPT, "seePruneCheck", 76, 0, 152>() * depth;
 	}
 	if constexpr (!SearchConfig::DO_SEE_PRUNING_QUIET) return false;
 	else {
@@ -777,7 +780,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
 			// correction needed (prunes a bit less than Stockfish's margin)
 			// SPRT 0.5.0-082 against 081 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11181 games
-			< -tunable<OPT, "seePruneQuiet", 14, 0, 28>() * lmrDepth * lmrDepth;
+			< -tunable<OPT, "seePruneQuiet", 18, 0, 36>() * lmrDepth * lmrDepth;
 	}
 }
 
