@@ -2412,3 +2412,15 @@ moves. Not in a mate defence, not with pawns only.
 - **Closing run of the SEE pruning series** (CLAUDE.md, more than two SPRTs for one item): 082 against 072, the
   version the series started from, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112751:
   **H1 accepted after 1770 games**, W 451 D 999 L 320.
+
+## 0.5.0-083 — SEE pruning of non capturing checks
+
+Branch `see-check`, on 081 (Volker 2026-11-28): from the second move on, a non capturing check is skipped when its
+exchange value - computed for it - is below −seePruneCheck · depth, as Stockfish's SEE pruning of checks. Not in a mate
+defence, not with pawns only, never for promotions.
+- CLOP (Linux, 2000 samples at 29+0.15, base 081, Stockfish's 177 scaled to a pawn of 100 = 85 in the middle of 0..170,
+  seed 112721): 77.1 → 77.
+- **SPRT 083 against 081** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112741:
+  **H1 accepted after 17755 games**, W 4011 D 9880 L 3864. Started before 082 was decided, so against 081; not merged
+  as it is - the check pruning is put on 082 and tested against it (0.5.0-085).
+- EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-083 169310667 nodes.
