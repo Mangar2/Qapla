@@ -764,7 +764,10 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	if (isCheck) {
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
 		else return _pruningSee.valueOfMoveSideToMoveView(position, move)
-			< -tunable<OPT, "seePruneCheck", 85, 0, 170>() * depth;
+			// 0.5.0-083: CLOP (Linux, 2000 samples at 29+0.15, base 081, 85 in the middle of 0..170): 77.1, rounded,
+			// no correction needed (prunes a bit more than Stockfish's margin)
+			// SPRT 0.5.0-083 against 081 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 17755 games
+			< -tunable<OPT, "seePruneCheck", 77, 0, 154>() * depth;
 	}
 	if constexpr (!SearchConfig::DO_SEE_PRUNING_QUIET) return false;
 	else {
