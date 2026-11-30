@@ -2459,3 +2459,14 @@ such a pawn. The passed pawn test is a bitboard helper in `search/passedpawn.h`,
 - **SPRT 086 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
   112801: **H0 accepted after 11689 games**, W 2403 D 6764 L 2522. Kept as `dead/pp-capture-085`.
 - EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-086 142975444 nodes.
+
+## 0.5.0-087 — SEE pruning margins tuned together
+
+Branch `see-retune-085`, on 085 (Volker 2026-11-30): the three SEE pruning margins of 085 tuned in one CLOP run
+(Linux, 29+0.15, 30 engines, base 085, each margin at its 085 value in the middle of its range: capture 114 in
+0..228, quiet 14 in 0..28, check 77 in 0..154, opening seed 112781). Volker had the SPRT started with the values at
+1975 of 3500 samples, as they barely moved any more: capture 140, quiet 18, check 76. The run ended at 3500 samples
+with capture 140.1, quiet 18.2, check 83.1.
+- **SPRT 087 against 085** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112811:
+  **H0 accepted after 6400 games**, W 1318 D 3641 L 1441. Kept as `dead/see-retune-085`.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-087 141092402 nodes.
