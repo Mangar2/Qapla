@@ -2453,7 +2453,7 @@ was decided.
 ## 0.5.0-086 — captures of advanced passed pawns are never pruned
 
 Branch `pp-capture-085`, on 085 (Volker 2026-11-30): a capture of an opponent's passed pawn on its 5th to 7th rank
-(no pawn of the capturing side in front of it, en passant excluded) is never pruned - not by the futility of the move
+(no pawn of the capturing side ahead of it on its own or an adjacent file, en passant excluded) is never pruned - not by the futility of the move
 loop, not by the SEE pruning, not by the futility of the quiescence. The exchange value knows only the material of
 such a pawn. The passed pawn test is a bitboard helper in `search/passedpawn.h`, not taken from the eval.
 - **SPRT 086 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
