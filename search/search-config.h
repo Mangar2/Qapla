@@ -138,6 +138,7 @@ namespace QaplaSearch {
 		// A capture of a passed pawn of the opponent on its 5th to 7th rank is never pruned: not by the futility of the
 		// move loop, not by the SEE pruning, not by the futility of the quiescence (Volker 2026-11-30). The exchange
 		// value knows only the material of such a pawn. See PassedPawn::capturesAdvancedPassedPawn.
+		// SPRT 0.5.0-086 against 085 at 13.5+0.07 (Studio, tournament depth): H0 accepted, bounds -2/+3, 11689 games
 		static constexpr bool NO_PRUNING_OF_PASSED_PAWN_CAPTURES = true;
 		// Set to true to make the SEE pruning margins settable by UCI, see tunable.h
 		static constexpr bool optimizeSeePruning = false;
