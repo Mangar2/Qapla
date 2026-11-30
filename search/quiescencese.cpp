@@ -24,6 +24,7 @@
 #include "moveprovider.h"
 #include "whatIf.h"
 #include "see.h"
+#include "passedpawn.h"
 
 
 using namespace QaplaInterface;
@@ -259,7 +260,9 @@ value_t Quiescence::search(bool isPvNode,
 		// We compute a possible gain of the move (already including margin) and prune this move search,
 		// if it does not reach alpha.
 		// Tested 0.5.0-002, removing it: SPRT h0 = -2, h1 = 3, H0 accepted.
-		if (doFutility && !move.isPromote()) {
+		// A capture of an advanced passed pawn is never pruned, see SearchConfig::NO_PRUNING_OF_PASSED_PAWN_CAPTURES
+		if (doFutility && !move.isPromote()
+			&& !(SearchConfig::NO_PRUNING_OF_PASSED_PAWN_CAPTURES && PassedPawn::capturesAdvancedPassedPawn(position, move))) {
 			const value_t threshold = alpha - safeValue;
 			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold);
 			if (futilityValue < alpha) {

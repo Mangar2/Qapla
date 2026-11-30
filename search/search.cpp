@@ -756,6 +756,9 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
+		if (SearchConfig::NO_PRUNING_OF_PASSED_PAWN_CAPTURES && PassedPawn::capturesAdvancedPassedPawn(position, move)) {
+			return false;
+		}
 		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
 		// no correction needed (prunes less than Stockfish's margin)
 		// SPRT 0.5.0-081 against 072 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 2817 games

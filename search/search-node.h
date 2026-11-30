@@ -36,6 +36,7 @@
 #include "search-config.h"
 #include "tunable.h"
 #include "extension.h"
+#include "passedpawn.h"
 #include "../eval/eval.h"
 
 #ifdef USE_STOCKFISH_EVAL
@@ -389,6 +390,9 @@ namespace QaplaSearch {
 		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
 			// Only at low depths (more conservative than forward futility)
 			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
+			if (SearchConfig::NO_PRUNING_OF_PASSED_PAWN_CAPTURES && PassedPawn::capturesAdvancedPassedPawn(position, move)) {
+				return false;
+			}
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			

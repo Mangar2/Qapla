@@ -73,6 +73,24 @@ namespace QaplaSearch {
 				: (FRONT_SPAN[BLACK][destination] & board.getPieceBB(WHITE_PAWN)) == 0;
 		}
 
+		/**
+		 * Checks whether the move captures a passed pawn of the opponent on its 5th, 6th or 7th rank, seen from its
+		 * owner: no pawn of the capturing side - the capturing pawn included - stands ahead of it on its own or an
+		 * adjacent file. Such a pawn is often worth far more than its material value, which is all the exchange value
+		 * of a capture knows of it. An en passant victim stands on its 4th rank and never counts.
+		 */
+		static bool capturesAdvancedPassedPawn(const MoveGenerator& board, Move move) {
+			const Piece captured = move.getCapture();
+			if (!isPawn(captured) || move.isEPMove()) return false;
+			const Square square = move.getDestination();
+			const bool whiteVictim = getPieceColor(captured) == WHITE;
+			const Rank rank = whiteVictim ? getRank<WHITE>(square) : getRank<BLACK>(square);
+			if (rank < Rank::R5 || rank > Rank::R7) return false;
+			return whiteVictim
+				? (FRONT_SPAN[WHITE][square] & board.getPieceBB(BLACK_PAWN)) == 0
+				: (FRONT_SPAN[BLACK][square] & board.getPieceBB(WHITE_PAWN)) == 0;
+		}
+
 	private:
 		static constexpr auto& FRONT_SPAN = PassedPawnDetail::FRONT_SPAN;
 	};
