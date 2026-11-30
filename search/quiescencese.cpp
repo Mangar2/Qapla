@@ -37,11 +37,13 @@ using QaplaBasics::MoveList;
 void Quiescence::computeAllCaptureWeight(const MoveGenerator& board, MoveList& moveList, Move previousMove) {
 	for (uint32_t moveNo = 0; moveNo < moveList.getNonSilentMoveAmount(); moveNo++) {
 		Move move = moveList[moveNo];
+		// The weight is the value of the captured piece. A promotion gets no bonus: one without a
+		// capture weighs 0 and comes after every capture.
+		// A bonus that ordered the queen promotions to the front is no longer in the code. Its tests:
+		// against the same code without it: SPRT h0 = -2, h1 = 3, undecided at 20000 games;
+		// 0.5.0-024, removing the bonus: SPRT h0 = -4, h1 = 1, undecided at 20000 games.
 		value_t weight = board.getAbsolutePieceValue(move.getCapture());
-		// Promotions (to queen) ordered to the front.
-		// Tested against the same code without this line: SPRT h0 = -2, h1 = 3, undecided at
-		// 20000 games. 
-		// Tested 0.5.0-024, removing this bonus: SPRT h0 = -4, h1 = 1, undecided at 20000 games.
+		// Recaptures on the square of the previous capture first among captures of the same value.
 		// Tested 0.4.0-039, the stronger form with real piece values that puts every recapture
 		// ahead of every other capture: SPRT rejected it over 10018 games.
 		if (previousMove.isCapture() && (previousMove.getDestination() == move.getDestination())) {
