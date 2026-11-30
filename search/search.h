@@ -366,10 +366,11 @@ namespace QaplaSearch {
 		/**
 		 * SEE pruning: true, if the static exchange value of the move falls below the margin of its kind, see
 		 * SearchConfig::DO_SEE_PRUNING_*. losingCaptureValue is the exchange value of a capture the move ordering
-		 * deferred as loosing, 0 for every other move.
+		 * deferred as loosing, 0 for every other move. Called only for a move whose destination or departure the
+		 * opponent attacks, see the SEE pruning in moveLoop.
 		 */
 		bool seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
-			bitBoard_t opponentAttacks, ply_t depth, ply_t lmr);
+			ply_t depth, ply_t lmr);
 
 		/**
 		 * Opens the node at ply as split point and books a waiting thread for it. This thread

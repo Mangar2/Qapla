@@ -738,21 +738,13 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 }
 
 bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
-	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
+	ply_t depth, ply_t lmr)
 {
 	constexpr bool OPT = SearchConfig::optimizeSeePruning;
 	// Margins start at Stockfish's, scaled to a pawn of 100 (Stockfish 208): captures and checks 177 * depth,
 	// quiet moves 23 * lmrDepth^2 with the depth of the reduced search
 	// A promotion is never pruned this way: SEE does not see the gain of the promotion
 	if (move.isPromote()) return false;
-	// A non capturing move loses nothing, unless the opponent attacks its destination - or its departure: a slider
-	// behind the moving piece reaches the destination through the square it leaves. Neither attacked, the exchange
-	// value is 0 and the move is never pruned, so the SEE is not computed. The attack mask is computed with the own
-	// king removed and holds every attack the SEE sees.
-	if (!move.isCapture()
-		&& (opponentAttacks & (squareToBB(move.getDestination()) | squareToBB(move.getDeparture()))) == 0) {
-		return false;
-	}
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
@@ -862,8 +854,16 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// on, doLmr is false exactly for a check.
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
-			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
-				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
+			// A move loses nothing in the exchange unless the opponent attacks its destination - or its departure: a
+			// slider behind the moving piece reaches the destination through the square it leaves. Neither attacked,
+			// the exchange value is 0 for a quiet move and a check, and a capture gains its victim, so the move is
+			// never pruned and seePrune is not called. The mask holds every attack the SEE sees: it is computed with
+			// the own king removed and includes the squares of the opponent's own pieces.
+			const bitBoard_t moveSquares = squareToBB(curMove.getDestination()) | squareToBB(curMove.getDeparture());
+			const bool opponentAttacksMoveSquares = (node.opponentAttackMask & moveSquares) != 0;
+			if (opponentAttacksMoveSquares && node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE
+				&& position.hasMoreThanPawns()
+				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}

@@ -425,7 +425,7 @@ namespace QaplaSearch {
 
 		/**
 		 * The squares the opponent of the side to move attacks, kept before the move loop: the attack masks of the
-		 * position are overwritten by the search of every move. Read by the SEE pruning, see Search::seePrune.
+		 * position are overwritten by the search of every move. Read by the SEE pruning in Search::moveLoop.
 		 */
 		void computeOpponentAttackMask(const MoveGenerator& position) {
 			opponentAttackMask = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
