@@ -2425,6 +2425,21 @@ defence, not with pawns only, never for promotions.
   as it is - the check pruning is put on 082 and tested against it (0.5.0-085).
 - EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-083 169310667 nodes.
 
+## 0.5.0-084 — undoMove restores the attack masks (quiescence futility fix)
+
+Branch `undo-attack-masks`, on 082 (Volker 2026-11-29): `undoMove` restores the attack masks of both colours from the
+snapshot. The quiescence futility's exchange value precheck read `attackMask[opponent]` left behind by the search of
+the previous capture; with the fix it reads the masks of its own position. Only the quiescence reads the masks after
+an undo, so only it changes.
+- **SPRT 084 against 082** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112761: **stopped undecided by Volker after 14302 games**, LLR −2.05, W 3024 D 8175 L 3101. Kept as
+  `dead/undo-attack-masks`.
+- The same correction without touching `undoMove` - the quiescence keeps the opponent's attacks before its move loop -
+  is branch `qs-attack-mask-082` (on 082) and `qs-attack-mask` (on release0.5): node count identical to 084.
+- Speed, Studio, wmtest depth 18 single threaded, interleaved 082 / 084 / kept mask three times: nodes per second
+  4.72 / 4.71 / 4.71 M - the same; neither implementation costs speed.
+- EPD wmtest depth 18: 0.5.0-082 158573037 → 0.5.0-084 165265529 nodes.
+
 ## 0.5.0-085 — SEE pruning of non capturing checks on 082
 
 Branch `see-check-082`: the check pruning of 083 (−77 · depth, H1 against 081) put on 082, the best version once 083
