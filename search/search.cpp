@@ -739,7 +739,8 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 
 // 0.5.0-087: the three margins tuned together on 085 - CLOP (Linux, 29+0.15, each at its 085 value in the middle
 // of its range), values read at 1975 of 3500 samples (Volker: they barely move any more): capture 140.2, quiet
-// 18.0, check 76.5, rounded.
+// 18.0, check 76.5, rounded. The run ended at 3500 samples with capture 140.1, quiet 18.2, check 83.1.
+// SPRT 0.5.0-087 against 085 at 19.5+0.1 (M4, tournament depth): H0 accepted, bounds -2/+3, 6400 games
 bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
 	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
 {
