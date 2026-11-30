@@ -2424,3 +2424,13 @@ defence, not with pawns only, never for promotions.
   **H1 accepted after 17755 games**, W 4011 D 9880 L 3864. Started before 082 was decided, so against 081; not merged
   as it is - the check pruning is put on 082 and tested against it (0.5.0-085).
 - EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-083 169310667 nodes.
+
+## 0.5.0-085 — SEE pruning of non capturing checks on 082
+
+Branch `see-check-082`: the check pruning of 083 (−77 · depth, H1 against 081) put on 082, the best version once 083
+was decided.
+- **SPRT 085 against 082** (release0.5) at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed
+  112771: **H1 accepted after 5351 games**, W 1286 D 2917 L 1148. Merged into release0.5. All three kinds of the SEE
+  pruning series are in; no second closing run (Volker: each step won against its predecessor, 081 → 082 → 085, and
+  082 passed the closing run against 072).
+- EPD wmtest depth 18: 0.5.0-082 158573037 → 0.5.0-085 140261292 nodes.
