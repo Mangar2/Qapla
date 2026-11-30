@@ -42,7 +42,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 namespace QaplaSearch {
 
@@ -67,7 +67,7 @@ namespace QaplaSearch {
 	 * Registry of all search parameters currently exposed to UCI. Only parameters
 	 * used with the optimize flag set are registered here.
 	 */
-	class TunableParams : public ChessEval::UciParameterProvider {
+	class TunableParams : public QaplaBasics::UciParameterProvider {
 	public:
 		static TunableParams& getUciAccess() {
 			static TunableParams instance;
@@ -80,7 +80,7 @@ namespace QaplaSearch {
 		 * @param valuePtr pointer to the variable holding the current value
 		 * @return always true, the result is only used to trigger the registration
 		 */
-		static bool add(const ChessEval::UciParam& param, int32_t* valuePtr) {
+		static bool add(const QaplaBasics::UciParam& param, int32_t* valuePtr) {
 			for (const auto& entry : entries()) {
 				if (entry.param.name == param.name) {
 					// Two call sites using the same name would only be changeable in part
@@ -92,8 +92,8 @@ namespace QaplaSearch {
 			return true;
 		}
 
-		std::vector<ChessEval::UciParam> getUciParameters() const override {
-			std::vector<ChessEval::UciParam> result;
+		std::vector<QaplaBasics::UciParam> getUciParameters() const override {
+			std::vector<QaplaBasics::UciParam> result;
 			result.reserve(entries().size());
 			for (const auto& entry : entries()) {
 				result.push_back(entry.param);
@@ -113,7 +113,7 @@ namespace QaplaSearch {
 
 	private:
 		struct Entry {
-			ChessEval::UciParam param;
+			QaplaBasics::UciParam param;
 			int32_t* value;
 		};
 

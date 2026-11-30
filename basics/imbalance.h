@@ -25,7 +25,7 @@
 
 #include "../basics/types.h"
 #include "../basics/piecesignature.h"
-#include "../interface/uci-parameter-provider.h"
+#include "uci-parameter-provider.h"
 
 #ifdef PARAM_OPTIMIZE
 #define PARAM_OPTIMIZE_IMBALANCE

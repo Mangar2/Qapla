@@ -24,7 +24,7 @@
 #include <vector>
 #include "../basics/types.h"
 #include "../basics/evalvalue.h"
-#include "../interface/uci-parameter-provider.h"
+#include "uci-parameter-provider.h"
 
 #ifdef PARAM_OPTIMIZE
 //#define PARAM_OPTIMIZE_PST
@@ -42,7 +42,7 @@ namespace QaplaBasics {
 		 * Get UCI parameter access interface
 		 * @return Reference to UCI parameter provider
 		 */
-		static ChessEval::UciParameterProvider& getUciAccess() noexcept;
+		static QaplaBasics::UciParameterProvider& getUciAccess() noexcept;
 
 #ifdef PARAM_OPTIMIZE_PST
 		// Default values for UCI parameters (normalized: 500 keeps values unchanged)
@@ -184,9 +184,9 @@ namespace QaplaBasics {
 	/**
 	 * UCI parameter access implementation for PST scales
 	 */
-	class PST::UciAccess : public ChessEval::UciParameterProvider {
+	class PST::UciAccess : public QaplaBasics::UciParameterProvider {
 	public:
-		std::vector<ChessEval::UciParam> getUciParameters() const override;
+		std::vector<QaplaBasics::UciParam> getUciParameters() const override;
 		bool setUciParameter(const std::string& name, int32_t value) override;
 	};
 }

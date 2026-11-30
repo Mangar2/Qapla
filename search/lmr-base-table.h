@@ -24,7 +24,7 @@
 #pragma once
 
 #include "searchdef.h"
-#include "../eval/array-generator.h"
+#include "../basics/monotone-spline.h"
 
 #include <algorithm>
 #include <array>
@@ -75,7 +75,7 @@ namespace QaplaSearch {
 				points.push_back({ positions[i], static_cast<double>(values[i]) });
 			}
 			std::array<double, SIZE> result{};
-			ChessEval::fillArrayMonotoneSpline(result.data(), SIZE, points);
+			QaplaBasics::fillArrayMonotoneSpline(result.data(), SIZE, points);
 			return result;
 		}
 

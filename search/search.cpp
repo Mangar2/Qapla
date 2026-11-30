@@ -27,7 +27,7 @@
 #include "lmr-base-table.h"
 #include "../basics/materialbalance.h"
 #include "../movegenerator/movegenerator.h"
-#include "../eval/tablebase-value.h"
+#include "../basics/tablebase-value.h"
 #include "../src/syzygy/tbposition-builder.h"
 
 using namespace QaplaSearch;
@@ -186,7 +186,7 @@ bool Search::hasTablebaseCutoff(MoveGenerator& position, SearchNode& node, ply_t
 
 	_computingInfo._tbHits++;
 
-	const value_t value = ChessEval::tablebaseWdlToValue(entry.value);
+	const value_t value = QaplaBasics::tablebaseWdlToValue(entry.value);
 
 	// tb always returns a concrete value, there is no "unknown value" here.
 	if (value > DRAW_VALUE && value < node.beta) {

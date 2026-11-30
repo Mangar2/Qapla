@@ -30,7 +30,7 @@
 #include "../basics/pst.h"
 #include "evalresults.h"
 #include "eval-helper.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include "array-generator.h"
 

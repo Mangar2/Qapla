@@ -33,7 +33,7 @@
 #include "../movegenerator/magics.h"
 #include "../basics/evalvalue.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include <map>
 

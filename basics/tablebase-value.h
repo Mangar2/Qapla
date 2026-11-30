@@ -31,17 +31,11 @@
 
 #pragma once
 
-#include "../basics/evalvalue.h"
-#include "../basics/materialbalance.h"
+#include "evalvalue.h"
+#include "materialbalance.h"
 #include "../src/syzygy/tbprobe.h"
 
-namespace ChessEval {
-
-	using QaplaBasics::value_t;
-	using QaplaBasics::DRAW_VALUE;
-	using QaplaBasics::WINNING_BONUS;
-	using QaplaBasics::MIN_MATE_VALUE;
-	using QaplaBasics::NON_MATE_VALUE_LIMIT;
+namespace QaplaBasics {
 
 	/**
 	 * Value of a position a cursed win or blessed loss leads to, used by the distance

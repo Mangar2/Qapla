@@ -33,7 +33,7 @@
 #include "evalresults.h"
 #include "eval-helper.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #ifdef PARAM_OPTIMIZE
 #define PARAM_OPTIMIZE_ROOK

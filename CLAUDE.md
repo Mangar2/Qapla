@@ -297,7 +297,7 @@ nothing to do with the run.
 
 `ReleaseOpt` is used by neither flow. It only sets `PARAM_OPTIMIZE` globally, and it does not
 compile: `PARAM_OPTIMIZE` turns `MaterialBalance::PAWN_VALUE_EG` into a runtime variable, which
-`eval/tablebase-value.h` uses to initialise the `constexpr TB_CURSED_BONUS`.
+`basics/tablebase-value.h` uses to initialise the `constexpr TB_CURSED_BONUS`.
 
 ### Search parameters only
 

@@ -32,7 +32,7 @@
 #include "pawnrace.h"
 #include "pawntt.h"
 #include "eval-helper.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include "../basics/types.h"
 #include "../basics/pst.h"

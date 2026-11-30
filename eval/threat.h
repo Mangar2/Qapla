@@ -26,7 +26,7 @@
 #include "../basics/evalvalue.h"
 #include "../movegenerator/movegenerator.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include "evalresults.h"
 

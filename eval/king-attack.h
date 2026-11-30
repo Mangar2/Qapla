@@ -31,7 +31,7 @@
 #include "../movegenerator/movegenerator.h"
 #include "evalresults.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 #include "../movegenerator/magics.h"
 
 #ifdef PARAM_OPTIMIZE

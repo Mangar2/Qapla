@@ -24,7 +24,7 @@
 #include <array>
 #include "../basics/types.h"
 #include "../basics/evalvalue.h"
-#include "../interface/uci-parameter-provider.h"
+#include "uci-parameter-provider.h"
 
 #ifdef PARAM_OPTIMIZE
 #define PARAM_OPTIMIZE_MATERIALBALANCE
@@ -41,7 +41,7 @@ namespace QaplaBasics {
 		 * Get UCI parameter access interface
 		 * @return Reference to UCI parameter provider
 		 */
-		static ChessEval::UciParameterProvider& getUciAccess();
+		static QaplaBasics::UciParameterProvider& getUciAccess();
 
 		MaterialBalance() {
 #ifdef PARAM_OPTIMIZE_MATERIALBALANCE

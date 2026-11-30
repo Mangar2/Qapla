@@ -23,7 +23,7 @@
 #include "rootmoves.h"
 #include "moveprovider.h"
 #include "../src/syzygy/tbposition-builder.h"
-#include "../eval/tablebase-value.h"
+#include "../basics/tablebase-value.h"
 
 using namespace QaplaSearch;
 using QaplaSyzygy::Wdl;
@@ -414,8 +414,8 @@ value_t RootMove::getReportedValue() const {
 	// With a distance the value says how far the conversion still is, which is what makes one
 	// win better than another. Without one only the outcome is known.
 	return _tbDistanceKnown
-		? ChessEval::tablebaseDtzToValue(_tbDtz)
-		: ChessEval::tablebaseWdlToValue(Wdl::Win);
+		? QaplaBasics::tablebaseDtzToValue(_tbDtz)
+		: QaplaBasics::tablebaseWdlToValue(Wdl::Win);
 }
 
 bool RootMove::doSearch(const SearchNode& variables) const {
