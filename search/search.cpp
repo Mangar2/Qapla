@@ -695,6 +695,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	}
 
 	node.computeCheckGivingSquares(position);
+	node.computeOpponentAttackMask(position);
 	// 8. Calculate additional node wide search extensions
 	if (TYPE == SearchRegion::PV) depth = node.extendSearch(position, stack[0].remainingDepth);
 
@@ -737,13 +738,21 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 }
 
 bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
-	ply_t depth, ply_t lmr)
+	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
 {
 	constexpr bool OPT = SearchConfig::optimizeSeePruning;
 	// Margins start at Stockfish's, scaled to a pawn of 100 (Stockfish 208): captures and checks 177 * depth,
 	// quiet moves 23 * lmrDepth^2 with the depth of the reduced search
 	// A promotion is never pruned this way: SEE does not see the gain of the promotion
 	if (move.isPromote()) return false;
+	// A non capturing move loses nothing, unless the opponent attacks its destination - or its departure: a slider
+	// behind the moving piece reaches the destination through the square it leaves. Neither attacked, the exchange
+	// value is 0 and the move is never pruned, so the SEE is not computed. The attack mask is computed with the own
+	// king removed and holds every attack the SEE sees.
+	if (!move.isCapture()
+		&& (opponentAttacks & (squareToBB(move.getDestination()) | squareToBB(move.getDeparture()))) == 0) {
+		return false;
+	}
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
@@ -850,7 +859,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
 			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
-				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, depth, lmr)) {
+				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}
@@ -1060,6 +1069,7 @@ void Search::helpAtSplitPoint(SearchThread& self, MoveGenerator& position, Searc
 	stack.fetchForHandover(*job.stack, fromPly, ply, line);
 	stack.replayLine(position, line, fromPly, ply);
 	node.computeCheckGivingSquares(position);
+	node.computeOpponentAttackMask(position);
 
 	moveLoop<TYPE, true>(position, stack, splitNode, job.depth, job.seExtension, ply, Move::EMPTY_MOVE, false, 0);
 

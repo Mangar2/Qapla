@@ -369,7 +369,7 @@ namespace QaplaSearch {
 		 * deferred as loosing, 0 for every other move.
 		 */
 		bool seePrune(MoveGenerator& position, Move move, bool isCheck, value_t losingCaptureValue,
-			ply_t depth, ply_t lmr);
+			bitBoard_t opponentAttacks, ply_t depth, ply_t lmr);
 
 		/**
 		 * Opens the node at ply as split point and books a waiting thread for it. This thread

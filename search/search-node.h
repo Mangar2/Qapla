@@ -424,6 +424,14 @@ namespace QaplaSearch {
 		}
 
 		/**
+		 * The squares the opponent of the side to move attacks, kept before the move loop: the attack masks of the
+		 * position are overwritten by the search of every move. Read by the SEE pruning, see Search::seePrune.
+		 */
+		void computeOpponentAttackMask(const MoveGenerator& position) {
+			opponentAttackMask = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
+		}
+
+		/**
 		 * Search depth remaining
 		 */
 		void setRemainingDepthAtPlyStart(ply_t newDepth) {
@@ -667,6 +675,8 @@ namespace QaplaSearch {
 		PV pv;
 		// Bitmaps to identify checking moves faster
 		std::array<bitBoard_t, Piece::PIECE_AMOUNT / 2> checkGivingSquares;
+		// The squares the opponent attacks in the node's position, see computeOpponentAttackMask
+		bitBoard_t opponentAttackMask = 0;
 
 	private:
 		NodeType _nodeType;
