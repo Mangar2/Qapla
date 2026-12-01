@@ -2483,3 +2483,14 @@ cutoff are replaced by R = (a + b · depth + min(c · (eval − beta), cap)) / 1
 - **SPRT 089 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
   112851: **H1 accepted after 1524 games**, W 420 D 815 L 289. Merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-089 115312549 nodes.
+
+## 0.5.0-090 — null move verification from depth 18
+
+Branch `nullmove-verify18`, on 089 (Volker 2026-12-01): the verification from depth 18, the value the CLOP of 089 found,
+instead of the 10 Volker set (verification is kept for zugzwang positions; the question was whether 10 costs
+something relevant).
+- **SPRT 090 against 089** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds **0/+10**, opening seed
+  112861: **H0 accepted after 6096 games**, W 1277 D 3533 L 1286. The verification from depth 10 stays. Kept as
+  `dead/nullmove-verify18`. Note: 089 and 090 both carry the bug of the failed verification (fixed in 0.5.0-092),
+  which 089 meets more often as it verifies more.
+- EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-090 116767632 nodes.
