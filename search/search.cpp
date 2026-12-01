@@ -273,12 +273,15 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 	// Reduction in 1/1024 plies: a constant, a share of the depth and a share of the margin of the eval over beta, the
 	// latter capped (the form of Stockfish 11: 3.3 + depth / 3.8 + min((eval - beta) / 192, 3) with its pawn of 208).
-	// The defaults reproduce the constant reduction of 4 plies the search used before.
+	// 0.5.0-089: CLOP (Studio, 5000 samples at 13.5+0.07, base 085, each started at the Stockfish 11 value in the middle
+	// of 0..2x): constant 2847, depth 307, eval margin 10.7, cap 3157, verification depth 18.4. Rounded; the
+	// verification depth set to 10 instead (Volker: it is kept for zugzwang positions, never below 10).
+	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
 	constexpr bool OPT = SearchConfig::optimizeNullmove;
 	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
-	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 4096, 0, 8192>()
-		+ tunable<OPT, "nullmoveRDepth", 0, 0, 540>() * depth
-		+ std::min(tunable<OPT, "nullmoveREval", 0, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 0, 0, 6144>());
+	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 2847, 0, 5694>()
+		+ tunable<OPT, "nullmoveRDepth", 307, 0, 614>() * depth
+		+ std::min(tunable<OPT, "nullmoveREval", 11, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 3157, 0, 6314>());
 	const ply_t R = reduction1024 / 1024;
 
 	childNode.doMove(position, Move::NULL_MOVE);
@@ -291,7 +294,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	bool isCutoff = node.bestValue >= node.beta;
 	
 	// A cutoff is verified by a search of the node itself from a minimum depth on (Stockfish 11: 13)
-	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 0, 0, 26>()) {
+	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 10, 0, 20>()) {
 		position.computeAttackMasksForBothColors();
 		node.isVerifyingNullmove = true;
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
