@@ -277,12 +277,13 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// of 0..2x): constant 2847, depth 307, eval margin 10.7, cap 3157, verification depth 18.4. Rounded; the
 	// verification depth set to 10 instead (Volker: it is kept for zugzwang positions, never below 10).
 	// SPRT 0.5.0-089 against 085 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 1524 games
+	// 0.5.0-091: without the eval margin share (eval margin factor and cap 0), constant and depth share unchanged
 	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
 	constexpr bool OPT = SearchConfig::optimizeNullmove;
 	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
 	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 2847, 0, 5694>()
 		+ tunable<OPT, "nullmoveRDepth", 307, 0, 614>() * depth
-		+ std::min(tunable<OPT, "nullmoveREval", 11, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 3157, 0, 6314>());
+		+ std::min(tunable<OPT, "nullmoveREval", 0, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 0, 0, 6314>());
 	const ply_t R = reduction1024 / 1024;
 
 	childNode.doMove(position, Move::NULL_MOVE);
