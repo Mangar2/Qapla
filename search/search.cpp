@@ -278,6 +278,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// verification depth set to 10 instead (Volker: it is kept for zugzwang positions, never below 10).
 	// SPRT 0.5.0-089 against 085 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 1524 games
 	// 0.5.0-090: the verification from depth 18 (the CLOP value) against 10 (Volker: is 10 a relevant loss?)
+	// SPRT 0.5.0-090 against 089 at 13.5+0.07 (Studio): H0 accepted, bounds 0/+10, 6096 games - 10 stays
 	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
 	constexpr bool OPT = SearchConfig::optimizeNullmove;
 	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
