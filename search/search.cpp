@@ -271,7 +271,15 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	assert(!position.isInCheck());
 	SearchNode& childNode = stack[ply + 1];
 
-	ply_t R = SearchConfig::getNullmoveReduction(ply, depth, node.betaAtPlyStart, node.adjustedEval, node.isImproving);
+	// Reduction in 1/1024 plies: a constant, a share of the depth and a share of the margin of the eval over beta, the
+	// latter capped (the form of Stockfish 11: 3.3 + depth / 3.8 + min((eval - beta) / 192, 3) with its pawn of 208).
+	// The defaults reproduce the constant reduction of 4 plies the search used before.
+	constexpr bool OPT = SearchConfig::optimizeNullmove;
+	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
+	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 4096, 0, 8192>()
+		+ tunable<OPT, "nullmoveRDepth", 0, 0, 540>() * depth
+		+ std::min(tunable<OPT, "nullmoveREval", 0, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 0, 0, 6144>());
+	const ply_t R = reduction1024 / 1024;
 
 	childNode.doMove(position, Move::NULL_MOVE);
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
@@ -282,7 +290,8 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	childNode.undoMove(position);
 	bool isCutoff = node.bestValue >= node.beta;
 	
-	if (isCutoff && depth - R - 1 >= 0) {
+	// A cutoff is verified by a search of the node itself from a minimum depth on (Stockfish 11: 13)
+	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 0, 0, 26>()) {
 		position.computeAttackMasksForBothColors();
 		node.isVerifyingNullmove = true;
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);

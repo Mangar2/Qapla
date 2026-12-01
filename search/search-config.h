@@ -32,18 +32,6 @@ namespace QaplaSearch {
 	public:
 
 		/**
-		 * Calculates the reduction by nullmove
-		 */
-		constexpr static uint32_t getNullmoveReduction(
-			[[maybe_unused]]ply_t ply, 
-			[[maybe_unused]]int32_t depth, 
-			[[maybe_unused]]value_t beta, 
-			[[maybe_unused]]value_t staticEval,
-			[[maybe_unused]]bool isImproving) {
-			return 4;
-		}
-
-		/**
 		 * Calculates the depth for nullmove verification searches
 		 */
 		constexpr static uint32_t getNullmoveVerificationDepthReduction(
@@ -137,6 +125,8 @@ namespace QaplaSearch {
 		static constexpr bool DO_SEE_PRUNING_QUIET = true;
 		// Set to true to make the SEE pruning margins settable by UCI, see tunable.h
 		static constexpr bool optimizeSeePruning = false;
+		// Set to true to make the null move reduction and verification depth settable by UCI, see tunable.h
+		static constexpr bool optimizeNullmove = false;
 
 		// Set to true to make the history (butterfly board) bonus and gravity settable by UCI, see tunable.h
 		static constexpr bool optimizeHistory = false;
