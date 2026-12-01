@@ -123,58 +123,68 @@ Imbalance::DeltaLookup Imbalance::generateOppAddLookup(const CoeffMatrix& coeff)
 void Imbalance::rebuildLookups() {
 	OWN_ADD_LOOKUP = generateOwnAddLookup(OWN_COEFF);
 	OPP_ADD_LOOKUP = generateOppAddLookup(OPP_COEFF);
+	OWN_ADD_LOOKUP_EG = generateOwnAddLookup(OWN_COEFF_EG);
+	OPP_ADD_LOOKUP_EG = generateOppAddLookup(OPP_COEFF_EG);
 }
 
 class ImbalanceUciAccess : public UciParameterProvider {
 public:
 	std::vector<UciParam> getUciParameters() const override {
 		std::vector<UciParam> params;
-		params.reserve(20);
+		params.reserve(40);
+		addParameters(params, "imbalanceOwn", "imbalanceOpp", Imbalance::OWN_COEFF, Imbalance::OPP_COEFF);
+		addParameters(params, "imbalanceEgOwn", "imbalanceEgOpp", Imbalance::OWN_COEFF_EG, Imbalance::OPP_COEFF_EG);
+		return params;
+	}
 
+	bool setUciParameter(const std::string& name, int32_t value) override {
+		return setParameter(name, value, "imbalanceOwn", "imbalanceOpp", Imbalance::OWN_COEFF, Imbalance::OPP_COEFF)
+			|| setParameter(name, value, "imbalanceEgOwn", "imbalanceEgOpp", Imbalance::OWN_COEFF_EG,
+				Imbalance::OPP_COEFF_EG);
+	}
+
+private:
+	static void addParameters(std::vector<UciParam>& params, const std::string& ownPrefix,
+		const std::string& oppPrefix, const Imbalance::CoeffMatrix& own, const Imbalance::CoeffMatrix& opp) {
 		for (uint32_t target = 0; target < Imbalance::PIECE_KIND_COUNT; ++target) {
 			for (uint32_t source = 0; source <= target; ++source) {
 				params.push_back({
-					.name = makeName("imbalanceOwn", target, source),
-					.defaultValue = Imbalance::OWN_COEFF[target][source],
+					.name = makeName(ownPrefix, target, source),
+					.defaultValue = own[target][source],
 					.minValue = -1000,
 					.maxValue = 1000
 					});
 				if (target != source) {
 					params.push_back({
-						.name = makeName("imbalanceOpp", target, source),
-						.defaultValue = Imbalance::OPP_COEFF[target][source],
+						.name = makeName(oppPrefix, target, source),
+						.defaultValue = opp[target][source],
 						.minValue = -1000,
 						.maxValue = 1000
 						});
 				}
 			}
 		}
-
-		return params;
 	}
 
-	bool setUciParameter(const std::string& name, int32_t value) override {
+	static bool setParameter(const std::string& name, int32_t value, const std::string& ownPrefix,
+		const std::string& oppPrefix, Imbalance::CoeffMatrix& own, Imbalance::CoeffMatrix& opp) {
 		for (uint32_t target = 0; target < Imbalance::PIECE_KIND_COUNT; ++target) {
 			for (uint32_t source = 0; source <= target; ++source) {
-				if (name == makeName("imbalanceOwn", target, source)) {
-					Imbalance::OWN_COEFF[target][source] = value;
+				if (name == makeName(ownPrefix, target, source)) {
+					own[target][source] = value;
 					Imbalance::rebuildLookups();
 					return true;
 				}
-				if (target != source) {
-					if (name == makeName("imbalanceOpp", target, source)) {
-						Imbalance::OPP_COEFF[target][source] = value;
-						Imbalance::rebuildLookups();
-						return true;
-					}
+				if (target != source && name == makeName(oppPrefix, target, source)) {
+					opp[target][source] = value;
+					Imbalance::rebuildLookups();
+					return true;
 				}
 			}
 		}
-
 		return false;
 	}
 
-private:
 	static std::string makeName(const std::string& prefix, uint32_t target, uint32_t source) {
 		return prefix + pieceName(target) + pieceName(source);
 	}
