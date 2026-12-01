@@ -28,6 +28,8 @@
 #include "../basics/movelist.h"
 #include "computinginfo.h"
 #include "see.h"
+#include "search-config.h"
+#include "tunable.h"
 #include "../search/tt.h"
 #include "../eval/pawntt.h"
 #include "../movegenerator/movegenerator.h"
@@ -101,6 +103,21 @@ namespace QaplaSearch {
 		 * up. curMoveNo is the amount of moves already provided and is advanced by one per call.
 		 */
 		static Move selectNextCapture(QaplaBasics::MoveList& moveList, uint32_t& curMoveNo);
+
+		/**
+		 * Safety margin of the futility pruning of a capture: added to the stand pat value before the exchange value,
+		 * one coefficient per kind of captured piece. All start at the single margin 50 they replace.
+		 */
+		static value_t captureMargin(Piece captured) {
+			constexpr bool OPT = SearchConfig::optimizeQS;
+			switch (getPieceType(captured)) {
+			case PAWN: return tunable<OPT, "qsMarginPawn", 50, 0, 100>();
+			case KNIGHT: return tunable<OPT, "qsMarginKnight", 50, 0, 100>();
+			case BISHOP: return tunable<OPT, "qsMarginBishop", 50, 0, 100>();
+			case ROOK: return tunable<OPT, "qsMarginRook", 50, 0, 100>();
+			default: return tunable<OPT, "qsMarginQueen", 50, 0, 100>();
+			}
+		}
 
 		/**
 		 * Calculate the weight (winning material in centi-pawn) of a capture move for more ordering
