@@ -405,9 +405,11 @@ void MoveGenerator::genNonPinnedMovesForAllPieces(MoveList& moveList) {
 	else {
 		genSilentPawnMoves<COLOR>(moveList);
 	}
+	// Pieces in ascending value: among captures of the same victim the move ordering keeps this order, so the
+	// cheaper attacker comes first (Volker 2026-12-01: bishop before rook)
 	genMovesForPiece<KNIGHT + COLOR, TYPE>(moveList);
-	genMovesForPiece<ROOK + COLOR, TYPE>(moveList);
 	genMovesForPiece<BISHOP + COLOR, TYPE>(moveList);
+	genMovesForPiece<ROOK + COLOR, TYPE>(moveList);
 	genMovesForPiece<QUEEN + COLOR, TYPE>(moveList);
 	genMovesForPiece<KING + COLOR, TYPE>(moveList);
 }
