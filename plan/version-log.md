@@ -2470,3 +2470,16 @@ with capture 140.1, quiet 18.2, check 83.1.
 - **SPRT 087 against 085** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112811:
   **H0 accepted after 6400 games**, W 1318 D 3641 L 1441. Kept as `dead/see-retune-085`.
 - EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-087 141092402 nodes.
+
+## 0.5.0-089 — null move reduction in the form of Stockfish 11, tuned
+
+Branch `nullmove-sf`, on 085 (Volker 2026-12-01). The constant reduction of 4 plies and the verification of every
+cutoff are replaced by R = (a + b · depth + min(c · (eval − beta), cap)) / 1024 and a verification from depth v on
+(Stockfish 11: 3.3 + depth / 3.8 + min((eval − beta) / 192, 3), verification from depth 13). The reformulation alone
+(fc8991e, defaults a 4096, b c cap v 0) has the node count of 085 with the tuning flag off and on.
+- CLOP on the Studio, 13.5+0.07, 12 engines, 5000 samples, base 085, each value started at its Stockfish 11 value in
+  the middle of 0..2x (a 3390, b 270, c 11, cap 3072, v 13), opening seed 112821: a 2847, b 307, c 10.7, cap 3157,
+  v 18.4. Rounded; v set to 10 (Volker: verification is kept for zugzwang positions, never below 10).
+- **SPRT 089 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112851: **H1 accepted after 1524 games**, W 420 D 815 L 289. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-089 115312549 nodes.
