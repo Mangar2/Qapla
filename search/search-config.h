@@ -116,8 +116,8 @@ namespace QaplaSearch {
 		// Set to true to make the futility margins settable by UCI, see tunable.h
 		static constexpr bool optimizeFutility = false;
 
-		// SEE pruning (Volker 2026-11-28): a move whose static exchange value falls below a margin is skipped, as
-		// in Stockfish. Three kinds, each switchable on its own: captures (the value comes from the move ordering,
+		// SEE pruning (Volker 2026-11-28): a move whose static exchange value falls below a margin is skipped.
+		// Three kinds, each switchable on its own: captures (the value comes from the move ordering,
 		// only captures it deferred as loosing have one below 0), non capturing checks and the other quiet moves.
 		// Promotions are never pruned this way.
 		static constexpr bool DO_SEE_PRUNING_CAPTURES = true;

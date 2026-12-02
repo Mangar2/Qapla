@@ -272,9 +272,9 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	SearchNode& childNode = stack[ply + 1];
 
 	// Reduction in 1/1024 plies: a constant, a share of the depth and a share of the margin of the eval over beta, the
-	// latter capped (the form of Stockfish 11: 3.3 + depth / 3.8 + min((eval - beta) / 192, 3) with its pawn of 208).
-	// 0.5.0-089: CLOP (Studio, 5000 samples at 13.5+0.07, base 085, each started at the Stockfish 11 value in the middle
-	// of 0..2x): constant 2847, depth 307, eval margin 10.7, cap 3157, verification depth 18.4. Rounded; the
+	// latter capped.
+	// 0.5.0-089: CLOP (Studio, 5000 samples at 13.5+0.07, base 085, each started at 3390 / 270 / 11 / 3072 / 13 in the
+	// middle of 0..2x): constant 2847, depth 307, eval margin 10.7, cap 3157, verification depth 18.4. Rounded; the
 	// verification depth set to 10 instead (Volker: it is kept for zugzwang positions, never below 10).
 	// SPRT 0.5.0-089 against 085 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 1524 games
 	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
@@ -294,7 +294,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	childNode.undoMove(position);
 	bool isCutoff = node.bestValue >= node.beta;
 	
-	// A cutoff is verified by a search of the node itself from a minimum depth on (Stockfish 11: 13)
+	// A cutoff is verified by a search of the node itself from a minimum depth on
 	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 10, 0, 20>()) {
 		position.computeAttackMasksForBothColors();
 		node.isVerifyingNullmove = true;
@@ -397,9 +397,9 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	int32_t numerator = lmrBaseTable<OPT>().get(depth, moveNo);
 
 	// One divisor per node type: PV, a node that ever was on the PV (tt pv bit), cut and all.
-	// CLOP (Linux, 4000 samples at 29+0.15, node types as in Stockfish; start values PV 512, tt pv 512, cut 261,
+	// CLOP (Linux, 4000 samples at 29+0.15; start values PV 512, tt pv 512, cut 261,
 	// all 261, each in the middle of its range): PV 619.8, tt pv 432.0, cut 206.9, all 279.6, rounded, no correction
-	// needed (PV reduced least, then tt pv, all, cut most, as in Stockfish).
+	// needed (PV reduced least, then tt pv, all, cut most).
 	constexpr bool OPT_DIVISOR = SearchConfig::optimizeLmrDivisor;
 	int32_t divisor = node.isPVNode() ? tunable<OPT_DIVISOR, "lmrPvDivisor", 620, 256, 768>()
 		: node.ttPv ? tunable<OPT_DIVISOR, "lmrTtPvDivisor", 432, 133, 768>()
@@ -416,8 +416,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	if (!node.isImproving && numerator >= divisor) {
 		numerator += tunable<OPT, "lmrNotImprovingAdd", 133, 0, 266>();
 	}
-	// A move with a good history is reduced less, one with a bad history more, as Stockfish does with
-	// its statScore. The butterfly values saturate at about +-historyGravity (14000), so at a factor
+	// A move with a good history is reduced less, one with a bad history more. The butterfly values saturate at about +-historyGravity (14000), so at a factor
 	// of 19 the strongest history shifts the reduction by about one ply of a non PV node (divisor 261).
 	// The factor belongs to the history group: its scale is the history's scale.
 	// CLOP (M4, 2000 samples at 3.3+0.007, range -64..64 around 0): 39.78.
@@ -472,12 +471,11 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 		if (node.hasPVMove()) return 0;
 		// Every node is reduced: PV, cut and all nodes. Up to 0.5.0-066 the node types were swapped (see
 		// childNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
-		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only, as Stockfish does (!allNode),
+		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only
 		// lost: 0.5.0-070, H0 after 2503 games, with node count +57 %. In Qapla the reduction in all nodes saves
-		// most, as every move of an all node is searched. Stockfish gets that saving elsewhere: its LMR reduces
-		// all nodes more (the allNode term).
-		// TODO: test a reduction for all nodes in the LMR (as Stockfish's allNode term) - it may do better what the
-		// IIR does in all nodes here, and then the IIR could follow Stockfish and leave all nodes out.
+		// most, as every move of an all node is searched.
+		// TODO: test a reduction for all nodes in the LMR - it may do better what the IIR does in all nodes here,
+		// and then the IIR could leave all nodes out.
 		// Tested 0.4.0-060: PV nodes only, (real) all nodes left out: -8.4 Elo, 5597 games
 		// Tested 0.4.0-053: the same idea as a pre search (IID) in (real) all nodes: -7.0 Elo, 7049 games
 
@@ -754,8 +752,8 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
 {
 	constexpr bool OPT = SearchConfig::optimizeSeePruning;
-	// Margins start at Stockfish's, scaled to a pawn of 100 (Stockfish 208): captures and checks 177 * depth,
-	// quiet moves 23 * lmrDepth^2 with the depth of the reduced search
+	// Start margins: captures and checks 177 * depth, quiet moves 23 * lmrDepth^2 with the depth of the reduced
+	// search
 	// A promotion is never pruned this way: SEE does not see the gain of the promotion
 	if (move.isPromote()) return false;
 	// A non capturing move loses nothing, unless the opponent attacks its destination - or its departure: a slider
@@ -770,7 +768,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
 		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
-		// no correction needed (prunes less than Stockfish's margin)
+		// no correction needed
 		// SPRT 0.5.0-081 against 072 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 2817 games
 		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 114, 0, 228>() * depth;
 	}
@@ -778,7 +776,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
 		else return _pruningSee.valueOfMoveSideToMoveView(position, move)
 			// 0.5.0-083: CLOP (Linux, 2000 samples at 29+0.15, base 081, 85 in the middle of 0..170): 77.1, rounded,
-			// no correction needed (prunes a bit more than Stockfish's margin)
+			// no correction needed
 			// SPRT 0.5.0-083 against 081 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 17755 games
 			// SPRT 0.5.0-085 (the same on 082) against 082 at 29+0.15 (Linux): H1 accepted, bounds -2/+3, 5351 games
 			< -tunable<OPT, "seePruneCheck", 77, 0, 154>() * depth;
@@ -788,7 +786,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 		const value_t lmrDepth = std::max(0, depth - 1 - lmr);
 		return _pruningSee.valueOfMoveSideToMoveView(position, move)
 			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
-			// correction needed (prunes a bit less than Stockfish's margin)
+			// correction needed
 			// SPRT 0.5.0-082 against 081 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11181 games
 			< -tunable<OPT, "seePruneQuiet", 14, 0, 28>() * lmrDepth * lmrDepth;
 	}
@@ -871,7 +869,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 		}
 
-		// 3. SEE pruning, from the second move on and for checks as well, as in Stockfish. Within the second move
+		// 3. SEE pruning, from the second move on and for checks as well. Within the second move
 		// on, doLmr is false exactly for a check.
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {

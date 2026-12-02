@@ -60,7 +60,7 @@ namespace QaplaSearch {
 			setEval(eval);
 			setValue(positionValue, alpha, beta, ply);
 			// The pv flag is sticky: once a pv node stored the position, the flag stays as long as the entry holds
-			// the same position (Stockfish's ttPv). Must be read before setTT replaces the hash.
+			// the same position. Must be read before setTT replaces the hash.
 			setPV(isPV || (hasHash(hashKey) && this->isPV()));
 			// Keep the hash move, if the hash keys are identical and the new entry does not provide a move
 			if (!move.isEmpty() || !hasHash(hashKey)) {
