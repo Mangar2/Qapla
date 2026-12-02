@@ -190,6 +190,83 @@ namespace QaplaSearch {
 			noNullmove = from.noNullmove;
 		}
 
+		/**
+		 * What the null move verification overwrites when it searches this node again at a lower depth
+		 * (setFromParentNode, probeTT, the move selection), see Search::isNullmoveCutoff. Without restoring it the
+		 * node went on after a failed verification with adjustedEval NO_VALUE (every quiet move from the fourth on cut
+		 * by the move loop futility), isImproving false and the depth of the verification in the tt entry.
+		 * Bug fix SPRT, the buggy 089 against 0.5.0-092 at 13.5+0.07 (Studio): stopped undecided after 23748 games,
+		 * bounds -2/+3, LLR -1.99; the fix stays.
+		 */
+		enum class NodeType {
+			PV, CUT, ALL, COUNT
+		};
+
+		struct VerificationSnapshot {
+			value_t eval;
+			value_t adjustedEval;
+			bool isImproving;
+			ply_t remainingDepth;
+			ply_t remainingDepthAtPlyStart;
+			value_t alphaAtPlyStart;
+			value_t betaAtPlyStart;
+			Cutoff cutoff;
+			NodeType nodeType;
+			bool noNullmove;
+			Move bestMove;
+			Move pvMove;
+			Move ttMove;
+			value_t ttValue;
+			ply_t ttDepth;
+			bool ttPv;
+			bool ttValueIsGreaterOrEqualBeta;
+			bool ttValueIsLessOrEqualAlpha;
+		};
+
+		VerificationSnapshot saveBeforeVerification() const {
+			return {
+				.eval = eval,
+				.adjustedEval = adjustedEval,
+				.isImproving = isImproving,
+				.remainingDepth = remainingDepth,
+				.remainingDepthAtPlyStart = remainingDepthAtPlyStart,
+				.alphaAtPlyStart = alphaAtPlyStart,
+				.betaAtPlyStart = betaAtPlyStart,
+				.cutoff = cutoff,
+				.nodeType = _nodeType,
+				.noNullmove = noNullmove,
+				.bestMove = bestMove,
+				.pvMove = pvMove,
+				.ttMove = ttMove,
+				.ttValue = ttValue,
+				.ttDepth = ttDepth,
+				.ttPv = ttPv,
+				.ttValueIsGreaterOrEqualBeta = ttValueIsGreaterOrEqualBeta,
+				.ttValueIsLessOrEqualAlpha = ttValueIsLessOrEqualAlpha
+			};
+		}
+
+		void restoreAfterVerification(const VerificationSnapshot& snapshot) {
+			eval = snapshot.eval;
+			adjustedEval = snapshot.adjustedEval;
+			isImproving = snapshot.isImproving;
+			remainingDepth = snapshot.remainingDepth;
+			remainingDepthAtPlyStart = snapshot.remainingDepthAtPlyStart;
+			alphaAtPlyStart = snapshot.alphaAtPlyStart;
+			betaAtPlyStart = snapshot.betaAtPlyStart;
+			cutoff = snapshot.cutoff;
+			_nodeType = snapshot.nodeType;
+			noNullmove = snapshot.noNullmove;
+			bestMove = snapshot.bestMove;
+			pvMove = snapshot.pvMove;
+			ttMove = snapshot.ttMove;
+			ttValue = snapshot.ttValue;
+			ttDepth = snapshot.ttDepth;
+			ttPv = snapshot.ttPv;
+			ttValueIsGreaterOrEqualBeta = snapshot.ttValueIsGreaterOrEqualBeta;
+			ttValueIsLessOrEqualAlpha = snapshot.ttValueIsLessOrEqualAlpha;
+		}
+
 		void setToPlyStart() {
 			pv.setEmpty(ply);
 			pv.setEmpty(ply + 1);
@@ -588,9 +665,6 @@ namespace QaplaSearch {
 		}
 
 
-		enum class NodeType {
-			PV, CUT, ALL, COUNT
-		};
 
 
 		/**

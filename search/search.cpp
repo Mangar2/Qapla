@@ -295,9 +295,12 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// A cutoff is verified by a search of the node itself from a minimum depth on
 	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 10, 0, 20>()) {
 		position.computeAttackMasksForBothColors();
+		// The verification searches this node again and overwrites its state, see VerificationSnapshot
+		const auto snapshot = node.saveBeforeVerification();
 		node.isVerifyingNullmove = true;
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
 		node.isVerifyingNullmove = false;
+		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
 	}
 	
