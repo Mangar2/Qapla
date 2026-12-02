@@ -73,14 +73,14 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 		node.isImproving = node.adjustedEval > evalBefore && evalBefore != NO_VALUE;
 	}
 	// Must be after node.probeTT, because futility uses the information from TT
-	// Tested 0.5.0-028-3: fail low futility on the evaluation (eval + margin <= alpha), CLOP values 186/179/120/22:
+	// Tested 0.5.0-028-3: fail low futility on the evaluation (eval + margin <= alpha):
 	// H0 accepted, bounds -3/+2, 514 games, 32.49 %. Removed.
 	if (node.forewardFutility(position)) {
 		node.setCutoff(Cutoff::FUTILITY);
 		return true;
 	} 
-	// Tested 0.5.0-028-3: fail low futility on a null window quiescence value (qvalue <= alpha - margin), CLOP values
-	// 106/109/107/17: undecided, bounds -3/+2, 20000 games. Removed.
+	// Tested 0.5.0-028-3: fail low futility on a null window quiescence value (qvalue <= alpha - margin):
+	// undecided, bounds -3/+2, 20000 games. Removed.
 	if (TYPE == SearchRegion::INNER && isNullmoveCutoff(position, stack, depth, ply)) {
 		node.setCutoff(Cutoff::NULL_MOVE);
 		return true;
@@ -273,9 +273,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 	// Reduction in 1/1024 plies: a constant, a share of the depth and a share of the margin of the eval over beta, the
 	// latter capped.
-	// 0.5.0-089: CLOP (Studio, 5000 samples at 13.5+0.07, base 085, each started at 3390 / 270 / 11 / 3072 / 13 in the
-	// middle of 0..2x): constant 2847, depth 307, eval margin 10.7, cap 3157, verification depth 18.4. Rounded; the
-	// verification depth set to 10 instead (Volker: it is kept for zugzwang positions, never below 10).
+	// The verification depth is 10 (Volker: it is kept for zugzwang positions, never below 10).
 	// SPRT 0.5.0-089 against 085 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 1524 games
 	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
 	constexpr bool OPT = SearchConfig::optimizeNullmove;
@@ -313,15 +311,14 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 namespace {
 	// Values of the move number curve of the reduction at LmrBaseTable::MOVE_POINTS (moves 2, 5, 9, 16, 30)
-	// 0.5.0-054 with the untuned start values 0 / 25 / 48 / 55 / 55 and 7 / 13 / 21 / 35: H0 accepted against 038 at
-	// 19.5+0.1, bounds -2/+3, 6285 games. 0.5.0-060 (Volker): read from the CLOP still running on the M4 at about 2000
-	// of 5000 samples (-6.8 / 11.8 / 43.1 / 73.5 / 68.8 and 9.1 / 19.3 / 21.2 / 32.5) and made monotone: the move
-	// curve no longer falls at its end (move 30 = move 16 = 70), move 5 lower (10), move 2 at -2.
+	// 0.5.0-054 with the values 0 / 25 / 48 / 55 / 55 and 7 / 13 / 21 / 35: H0 accepted against 038 at 19.5+0.1,
+	// bounds -2/+3, 6285 games. 0.5.0-060 (Volker): monotone curves, the move curve no longer falls at its end
+	// (move 30 = move 16 = 70), move 5 lower (10), move 2 at -2.
 	// SPRT 0.5.0-060 against 038 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11791 games.
-	// 0.5.0-061 (on 0.5.0-055): the CLOP at 3375 of 5000 samples, rounded, no correction needed (both curves rise):
-	// moves -7.1 / 11.8 / 45.2 / 71.0 / 77.2, depths 9.4 / 17.8 / 19.9 / 31.3. Stopped undecided against 055 after 7231.
-	// 0.5.0-063 (Volker): the values of 060 (Volker's) on 055, to be proven against 055 - a proof against 038 cannot be
-	// carried over. SPRT 0.5.0-063 against 055 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3,
+	// 0.5.0-061 (on 0.5.0-055): moves -7 / 12 / 45 / 71 / 77, depths 9 / 18 / 20 / 31. Stopped undecided against 055
+	// after 7231 games.
+	// 0.5.0-063 (Volker): the values of 060 on 055, to be proven against 055 - a proof against 038 cannot be carried
+	// over. SPRT 0.5.0-063 against 055 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3,
 	// 3170 games.
 	template <bool OPT>
 	std::array<int32_t, LmrBaseTable::POINTS> lmrMoveValues() {
@@ -396,10 +393,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// apart. It replaces two clamped linear ramps whose move ramp jumped from 23 to 51 between moves 6 and 7.
 	int32_t numerator = lmrBaseTable<OPT>().get(depth, moveNo);
 
-	// One divisor per node type: PV, a node that ever was on the PV (tt pv bit), cut and all.
-	// CLOP (Linux, 4000 samples at 29+0.15; start values PV 512, tt pv 512, cut 261,
-	// all 261, each in the middle of its range): PV 619.8, tt pv 432.0, cut 206.9, all 279.6, rounded, no correction
-	// needed (PV reduced least, then tt pv, all, cut most).
+	// One divisor per node type: PV, a node that ever was on the PV (tt pv bit), cut and all. PV is reduced least, then
+	// tt pv, all, cut most.
 	constexpr bool OPT_DIVISOR = SearchConfig::optimizeLmrDivisor;
 	int32_t divisor = node.isPVNode() ? tunable<OPT_DIVISOR, "lmrPvDivisor", 620, 256, 768>()
 		: node.ttPv ? tunable<OPT_DIVISOR, "lmrTtPvDivisor", 432, 133, 768>()
@@ -419,10 +414,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// A move with a good history is reduced less, one with a bad history more. The butterfly values saturate at about +-historyGravity (14000), so at a factor
 	// of 19 the strongest history shifts the reduction by about one ply of a non PV node (divisor 261).
 	// The factor belongs to the history group: its scale is the history's scale.
-	// CLOP (M4, 2000 samples at 3.3+0.007, range -64..64 around 0): 39.78.
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
-	// At tournament depth (CLAUDE.md), on 0.5.0-036: CLOP (Studio, 2000 samples at 13.5+0.07, range 0..80 around 40): 51.92.
-	// 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
+	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
 	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
@@ -752,8 +745,7 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	bitBoard_t opponentAttacks, ply_t depth, ply_t lmr)
 {
 	constexpr bool OPT = SearchConfig::optimizeSeePruning;
-	// Start margins: captures and checks 177 * depth, quiet moves 23 * lmrDepth^2 with the depth of the reduced
-	// search
+	// Quiet moves use lmrDepth, the depth of the reduced search
 	// A promotion is never pruned this way: SEE does not see the gain of the promotion
 	if (move.isPromote()) return false;
 	// A non capturing move loses nothing, unless the opponent attacks its destination - or its departure: a slider
@@ -767,16 +759,12 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	if (move.isCapture()) {
 		// A capture the ordering did not defer has the value 0 here and is never pruned
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CAPTURES) return false;
-		// 0.5.0-081: CLOP (Linux, 2000 samples at 29+0.15, base 072, 85 in the middle of 0..170): 113.9, rounded,
-		// no correction needed
 		// SPRT 0.5.0-081 against 072 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 2817 games
 		else return losingCaptureValue < -tunable<OPT, "seePruneCapture", 114, 0, 228>() * depth;
 	}
 	if (isCheck) {
 		if constexpr (!SearchConfig::DO_SEE_PRUNING_CHECKS) return false;
 		else return _pruningSee.valueOfMoveSideToMoveView(position, move)
-			// 0.5.0-083: CLOP (Linux, 2000 samples at 29+0.15, base 081, 85 in the middle of 0..170): 77.1, rounded,
-			// no correction needed
 			// SPRT 0.5.0-083 against 081 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 17755 games
 			// SPRT 0.5.0-085 (the same on 082) against 082 at 29+0.15 (Linux): H1 accepted, bounds -2/+3, 5351 games
 			< -tunable<OPT, "seePruneCheck", 77, 0, 154>() * depth;
@@ -785,8 +773,6 @@ bool Search::seePrune(MoveGenerator& position, Move move, bool isCheck, value_t 
 	else {
 		const value_t lmrDepth = std::max(0, depth - 1 - lmr);
 		return _pruningSee.valueOfMoveSideToMoveView(position, move)
-			// 0.5.0-082: CLOP (Studio, 2000 samples at 13.5+0.07, base 072, 11 in the middle of 0..22): 13.7, rounded, no
-			// correction needed
 			// SPRT 0.5.0-082 against 081 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 11181 games
 			< -tunable<OPT, "seePruneQuiet", 14, 0, 28>() * lmrDepth * lmrDepth;
 	}

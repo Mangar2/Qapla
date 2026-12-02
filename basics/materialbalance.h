@@ -137,10 +137,8 @@ namespace QaplaBasics {
 		// lost the final tournament against 0.4.0-025a - a comparison that was worthless, 025a had
 		// won 150 games on time in a broken run and was rated far too high.
 		//
-		// Tested 0.4.0-087: the run repeated for that reason, CLOP over 5000 samples with the pawn
-		// left fixed, giving N 365/310, B 365/330, R 575/565, Q 1070/1060: about -5 Elo, 8666 games.
-		// Both runs agree that the minor pieces want 365 in the midgame; neither set survives a game
-		// result. The rollback had no basis, its outcome holds anyway.
+		// Tested 0.4.0-087 (N 365/310, B 365/330, R 575/565, Q 1070/1060): about -5 Elo, 8666 games.
+		// Neither set survives a game result. The rollback had no basis, its outcome holds anyway.
 		constexpr static value_t PAWN_VALUE_MG_DEFAULT = 80;
 		constexpr static value_t PAWN_VALUE_EG_DEFAULT = 95;
 		constexpr static value_t KNIGHT_VALUE_MG_DEFAULT = 360;
