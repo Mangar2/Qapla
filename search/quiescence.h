@@ -107,8 +107,6 @@ namespace QaplaSearch {
 		/**
 		 * Safety margin of the futility pruning of a capture: added to the stand pat value before the exchange value,
 		 * one coefficient per kind of captured piece, which replace the single margin 50.
-		 * 0.5.0-093: CLOP (Linux, 5000 samples at 29+0.15, on the fixed attack mask, each at 50 in the middle of
-		 * 0..100): pawn 58.0, knight 53.8, bishop 58.0, rook 33.6, queen 57.8, rounded, no correction needed.
 		 */
 		static value_t captureMargin(Piece captured) {
 			constexpr bool OPT = SearchConfig::optimizeQS;
