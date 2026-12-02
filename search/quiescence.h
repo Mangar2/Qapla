@@ -106,16 +106,18 @@ namespace QaplaSearch {
 
 		/**
 		 * Safety margin of the futility pruning of a capture: added to the stand pat value before the exchange value,
-		 * one coefficient per kind of captured piece. All start at the single margin 50 they replace.
+		 * one coefficient per kind of captured piece, which replace the single margin 50.
+		 * 0.5.0-093: CLOP (Linux, 5000 samples at 29+0.15, on the fixed attack mask, each at 50 in the middle of
+		 * 0..100): pawn 58.0, knight 53.8, bishop 58.0, rook 33.6, queen 57.8, rounded, no correction needed.
 		 */
 		static value_t captureMargin(Piece captured) {
 			constexpr bool OPT = SearchConfig::optimizeQS;
 			switch (getPieceType(captured)) {
-			case PAWN: return tunable<OPT, "qsMarginPawn", 50, 0, 100>();
-			case KNIGHT: return tunable<OPT, "qsMarginKnight", 50, 0, 100>();
-			case BISHOP: return tunable<OPT, "qsMarginBishop", 50, 0, 100>();
-			case ROOK: return tunable<OPT, "qsMarginRook", 50, 0, 100>();
-			default: return tunable<OPT, "qsMarginQueen", 50, 0, 100>();
+			case PAWN: return tunable<OPT, "qsMarginPawn", 58, 0, 116>();
+			case KNIGHT: return tunable<OPT, "qsMarginKnight", 54, 0, 108>();
+			case BISHOP: return tunable<OPT, "qsMarginBishop", 58, 0, 116>();
+			case ROOK: return tunable<OPT, "qsMarginRook", 34, 0, 68>();
+			default: return tunable<OPT, "qsMarginQueen", 58, 0, 116>();
 			}
 		}
 
