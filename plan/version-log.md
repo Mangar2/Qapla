@@ -2505,3 +2505,20 @@ something relevant).
   `dead/nullmove-verify18`. Note: 089 and 090 both carry the bug of the failed verification (fixed in 0.5.0-092),
   which 089 meets more often as it verifies more.
 - EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-090 116767632 nodes.
+
+## 0.5.0-091 — null move reduction without the eval margin share (not run)
+
+Tag on 089: R = (2847 + 307 · depth) / 1024, the eval margin share removed (Volker 2026-12-01). Not run on 089: the
+null move verification bugs found meanwhile came first. The same change ran on the fixed base as 0.5.0-095.
+
+## 0.5.0-092 — the null move verification restores the node state
+
+Branch `nullmove-verify-fix`, on 089 (found by Fable 5.2, 2026-12-01): the verification `negaMaxPreSearch` searches the
+same node again and its `setFromParentNode` / `probeTT` overwrote the node. After a failed verification the node went
+on with adjustedEval NO_VALUE (the move loop futility cut every quiet move from the fourth on at a remaining depth
+below 7), isImproving false, the depth of the verification (also in its tt entry), the tt flags of that depth and a
+consumed pvMove. Now the node state is saved before and restored after the verification.
+- **Bug fix SPRT, the buggy 089 against 092** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112871: **stopped undecided after 23748 games** (Volker), LLR −1.99, W 4980 D 13724
+  L 5044 (089's view). The fix stays (bug fix rule) and is merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-092 114943814 nodes.
