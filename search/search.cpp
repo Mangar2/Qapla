@@ -280,7 +280,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
 	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 2847, 0, 5694>()
 		+ tunable<OPT, "nullmoveRDepth", 307, 0, 614>() * depth
-		+ std::min(tunable<OPT, "nullmoveREval", 11, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 3157, 0, 6314>());
+		+ std::min(tunable<OPT, "nullmoveREval", 0, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 0, 0, 6314>());
 	const ply_t R = reduction1024 / 1024;
 
 	childNode.doMove(position, Move::NULL_MOVE);
