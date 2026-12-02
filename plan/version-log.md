@@ -2471,6 +2471,17 @@ with capture 140.1, quiet 18.2, check 83.1.
   **H0 accepted after 6400 games**, W 1318 D 3641 L 1441. Kept as `dead/see-retune-085`.
 - EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-087 141092402 nodes.
 
+## 0.5.0-088 — bishop moves generated before rook moves
+
+Branch `gen-bishop-first`, on 085 (Volker 2026-12-01). Captures are ordered by the value of the victim (plus 10 for a
+recapture), ties keep the generation order - which was pawn, knight, rook, bishop, queen, king, so a rook took before
+a bishop on the same victim. Now bishop before rook: the cheaper attacker first. Quiet moves of equal history weight
+change their order as well.
+- **SPRT 088 against 085** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112831:
+  **undecided after 20000 games**, LLR +0.69, W 4351 D 11347 L 4302. Taken as a fix of the ordering (Volker: an
+  undecided result keeps it) and put on release0.5 (089) without a run of its own there.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-088 141525835 nodes.
+
 ## 0.5.0-089 — null move reduction in the form of Stockfish 11, tuned
 
 Branch `nullmove-sf`, on 085 (Volker 2026-12-01). The constant reduction of 4 plies and the verification of every
