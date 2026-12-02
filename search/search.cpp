@@ -299,7 +299,6 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		position.computeAttackMasksForBothColors();
 		// The verification searches this node again and overwrites its state, see VerificationSnapshot
 		const auto snapshot = node.saveBeforeVerification();
-		node.isVerifyingNullmove = true;
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
 		node.isVerifyingNullmove = false;
 		node.restoreAfterVerification(snapshot);
@@ -437,6 +436,9 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	SearchNode& node = stack[ply];
 	SearchNode& childNode = stack[ply + 1];
 	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, false);
+	// The verification of a null move cutoff: no null move in its whole subtree, the children take the flag over in
+	// setFromParentNode. Set here, as setFromParentNode copies the flag of the parent into this node.
+	node.isVerifyingNullmove = true;
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
 	computeMoves(position, node);
