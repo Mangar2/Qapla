@@ -407,6 +407,8 @@ void MoveGenerator::genNonPinnedMovesForAllPieces(MoveList& moveList) {
 	}
 	// Pieces in ascending value: among captures of the same victim the move ordering keeps this order, so the
 	// cheaper attacker comes first (Volker 2026-12-01: bishop before rook)
+	// SPRT 0.5.0-088 against 085 at 19.5+0.1 (M4): undecided after 20000 games, bounds -2/+3, LLR +0.69; taken as a
+	// fix of the ordering (Volker), an undecided result keeps it
 	genMovesForPiece<KNIGHT + COLOR, TYPE>(moveList);
 	genMovesForPiece<BISHOP + COLOR, TYPE>(moveList);
 	genMovesForPiece<ROOK + COLOR, TYPE>(moveList);
