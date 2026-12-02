@@ -2522,3 +2522,12 @@ consumed pvMove. Now the node state is saved before and restored after the verif
   maxgames 50000, opening seed 112871: **stopped undecided after 23748 games** (Volker), LLR −1.99, W 4980 D 13724
   L 5044 (089's view). The fix stays (bug fix rule) and is merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-092 114943814 nodes.
+
+## 0.5.0-095 — null move reduction without the eval margin share
+
+Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
+1024, the eval margin share of 089 removed.
+- **SPRT 095 against release0.5 4d918d3** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112901:
+  **stopped by Volker after 224 games** (he had taken the eval share for already rejected; it is part of 089, which
+  won its SPRT). Kept as `dead/nullmove-no-eval-095`.
+- EPD wmtest depth 18: release0.5 4d918d3 109623880 → 0.5.0-095 134756742 nodes.
