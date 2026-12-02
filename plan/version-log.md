@@ -2531,3 +2531,10 @@ Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2
   **stopped by Volker after 224 games** (he had taken the eval share for already rejected; it is part of 089, which
   won its SPRT). Kept as `dead/nullmove-no-eval-095`.
 - EPD wmtest depth 18: release0.5 4d918d3 109623880 → 0.5.0-095 134756742 nodes.
+
+## 0.5.0-096 — tournament candidate
+
+Tag on release0.5 4dfd4f1 (Volker 2026-12-02): 089 (null move reduction tuned) + 088 (bishop before rook) + 092 (the
+null move verification restores the node state), built on Linux (clang 18) and put into ~/chess/release05/versions as
+Qapla_0.5.0-096 for the qcg tournament. No SPRT of its own; the parts were tested as listed above.
+- EPD wmtest depth 18: 109623880 nodes (Linux and Studio alike).
