@@ -181,10 +181,23 @@ namespace ChessEval {
 			{{ 106, 27, -4, 21, 0 }}
 		}};
 
-		// The endgame tables start as copies of the midgame tables (Volker 2026-12-01: piece against pawns in the
-		// endgame, see test/eval-weakness/piece-vs-pawns.py)
-		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = OWN_COEFF_DEFAULT;
-		static constexpr CoeffMatrix OPP_COEFF_EG_DEFAULT = OPP_COEFF_DEFAULT;
+		// The endgame tables differ from the midgame ones in the pawn coefficients of knight, bishop and rook
+		// (Volker 2026-12-02: in the endgame the side with pawns for a minor piece was rated too high, see
+		// test/eval-weakness/piece-vs-pawns.py)
+		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
+			{{ 15, 0, 0, 0, 0 }},
+			{{ 125, -13, 0, 0, 0 }},
+			{{ 53, 40, 14, 0, 0 }},
+			{{ 28, 42, 83, 16, 0 }},
+			{{ 2, -36, -23, -46, 80 }}
+		}};
+		static constexpr CoeffMatrix OPP_COEFF_EG_DEFAULT = {{
+			{{ 0, 0, 0, 0, 0 }},
+			{{ 82, 0, 0, 0, 0 }},
+			{{ 126, 5, 0, 0, 0 }},
+			{{ 176, -18, -47, 0, 0 }},
+			{{ 106, 27, -4, 21, 0 }}
+		}};
 
 	#ifdef PARAM_OPTIMIZE_IMBALANCE
 		inline static CoeffMatrix OWN_COEFF = OWN_COEFF_DEFAULT;
