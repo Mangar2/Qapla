@@ -253,6 +253,8 @@ value_t Quiescence::search(bool isPvNode,
 	computeCaptures(position, moveList, lastMove);
 	// The opponent's attacks in this position for the exchange value precheck of the futility: the search of every
 	// capture overwrites the position's attack masks
+	// Bug fix SPRT, the buggy 092 against 0.5.0-093 (this fix and the margin per captured piece) at 29+0.15 (Linux):
+	// H1 accepted for the buggy 092, bounds -2/+3, 29704 games - the fix is not merged yet
 	const bitBoard_t opponentAttacks = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
 
 	// 7. Move Loop
