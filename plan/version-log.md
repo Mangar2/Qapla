@@ -2537,14 +2537,6 @@ piece, tuned on the fix: pawn 58, knight 54, bishop 58, rook 34, queen 58.
   the work continues on the fixed version (branch kept).
 - EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-093 112836155 nodes.
 
-## 0.5.0-098 — quiescence: pawn captures without exchange value
-
-Branch `qs-fix-pawn-098`, on 093 (Volker 2026-12-03): after 093 lost, a pawn capture counts with the whole pawn in the
-quiescence futility, without an exchange value (the bug only ever made the futility prune less).
-- **Bug fix SPRT, the buggy 092 against 098** at 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112941:
-  **stopped by Volker after 1434 games**, LLR +1.37, W 346 D 805 L 284 (092's view). Kept as `dead/qs-fix-pawn-098`.
-- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-098 141603356 nodes.
-
 ## 0.5.0-095 — null move reduction without the eval margin share
 
 Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
@@ -2577,6 +2569,25 @@ flag off and on). Tuned in the endgame table: the pawn coefficients of knight, b
 - **SPRT 097 against 096** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
   112931: **H1 accepted after 5776 games**, W 1324 D 3263 L 1189. Merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-096 109623880 → 0.5.0-097 116813346 nodes.
+
+## 0.5.0-098 — quiescence: pawn captures without exchange value
+
+Branch `qs-fix-pawn-098`, on 093 (Volker 2026-12-03): after 093 lost, a pawn capture counts with the whole pawn in the
+quiescence futility, without an exchange value (the bug only ever made the futility prune less).
+- **Bug fix SPRT, the buggy 092 against 098** at 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112941:
+  **stopped by Volker after 1434 games**, LLR +1.37, W 346 D 805 L 284 (092's view). Kept as `dead/qs-fix-pawn-098`.
+- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-098 141603356 nodes.
+
+## 0.5.0-099 — quiescence: defenders used twice keep the full victim value
+
+Branch `qs-fix-overload-099`, on 093 (Volker 2026-12-02/03): the exchange computation collects the defenders it used;
+when a capture's exchange needs a defender that an earlier capture of the same node already used (overload), the
+capture keeps the full victim value in the quiescence futility.
+- **Bug fix SPRT, the buggy 092 against 099** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112951: **H1 accepted for the buggy 092 after 11234 games**, W 2537 D 6306 L 2391
+  (092's view). The fix is blocked. Volker 2026-12-03: the bug stays, documented at the exchange precheck in
+  search/see.h; `qs-fix-092` (093) and `qs-fix-overload-099` kept as `dead/qs-fix-092` and `dead/qs-fix-overload-099`.
+- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-099 120220298 nodes.
 
 ## 0.5.0-100 — the endgame pawn coefficients in the midgame imbalance table as well
 
