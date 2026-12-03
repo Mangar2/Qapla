@@ -162,11 +162,12 @@ namespace ChessEval {
 	#endif
 
 		// PP, PN, PB, PR, PQ, NP, NN, NB, NR, NQ, BP, BN, BB, BR, BQ, RP, RN, RB, RR, RQ, QP, QN, QB, QR, QQ
+		// 0.5.0-100: the pawn coefficients of knight, bishop and rook of the endgame table in the midgame as well
 		static constexpr CoeffMatrix OWN_COEFF_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
-			{{ 86, -13, 0, 0, 0 }},
-			{{ 9, 40, 14, 0, 0 }},
-			{{ 60, 42, 83, 16, 0 }},
+			{{ 125, -13, 0, 0, 0 }},
+			{{ 53, 40, 14, 0, 0 }},
+			{{ 28, 42, 83, 16, 0 }},
 			{{ 2, -36, -23, -46, 80 }}
 		}};
 
@@ -175,9 +176,9 @@ namespace ChessEval {
 		// so exposing/tuning them has no effect.
 		static constexpr CoeffMatrix OPP_COEFF_DEFAULT = {{
 			{{ 0, 0, 0, 0, 0 }},
-			{{ 23, 0, 0, 0, 0 }},
-			{{ 51, 5, 0, 0, 0 }},
-			{{ -18, -18, -47, 0, 0 }},
+			{{ 82, 0, 0, 0, 0 }},
+			{{ 126, 5, 0, 0, 0 }},
+			{{ 176, -18, -47, 0, 0 }},
 			{{ 106, 27, -4, 21, 0 }}
 		}};
 
