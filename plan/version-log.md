@@ -2577,3 +2577,11 @@ flag off and on). Tuned in the endgame table: the pawn coefficients of knight, b
 - **SPRT 097 against 096** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
   112931: **H1 accepted after 5776 games**, W 1324 D 3263 L 1189. Merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-096 109623880 → 0.5.0-097 116813346 nodes.
+
+## 0.5.0-100 — the endgame pawn coefficients in the midgame imbalance table as well
+
+Branch `imbalance-mg-same`, on 097 (Volker 2026-12-03: are two tables needed?): the midgame table gets the same pawn
+coefficients of knight, bishop and rook as the endgame table of 097 (125 / 53 / 28 and 82 / 126 / 176).
+- **SPRT 100 against 097** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112961:
+  **H0 accepted after 1542 games**, W 350 D 696 L 496. The two tables stay. Kept as `dead/imbalance-mg-same`.
+- EPD wmtest depth 18: 0.5.0-097 116813346 → 0.5.0-100 127700334 nodes.
