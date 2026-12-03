@@ -16,7 +16,8 @@
  * @author Volker Böhm
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
- * Incremental Stockfish-like imbalance term (without bishop pair)
+ * Incremental Stockfish-like imbalance term (without bishop pair), with one coefficient table for the midgame and
+ * one for the endgame, mixed by the game phase like every other term
  */
 
 #pragma once
@@ -24,6 +25,7 @@
 #include <array>
 
 #include "../basics/types.h"
+#include "../basics/evalvalue.h"
 #include "../basics/piecesignature.h"
 #include "uci-parameter-provider.h"
 
@@ -47,6 +49,7 @@ namespace ChessEval {
 
 		inline void clear() {
 			_imbalance = 0;
+			_imbalanceEg = 0;
 			_whiteSignature = 0;
 			_blackSignature = 0;
 		}
@@ -59,9 +62,8 @@ namespace ChessEval {
 			updateByDelta<false>(piece, pieceSignature);
 		}
 
-		inline value_t getValue() const {
-			return _imbalance / 16;
-			//return 0;
+		inline EvalValue getValue() const {
+			return EvalValue(_imbalance / 16, _imbalanceEg / 16);
 		}
 
 		/**
@@ -74,6 +76,7 @@ namespace ChessEval {
 		 */
 		struct State {
 			value_t          imbalance;
+			value_t          imbalanceEg;
 			pieceSignature_t whiteSignature;
 			pieceSignature_t blackSignature;
 
@@ -81,11 +84,12 @@ namespace ChessEval {
 		};
 
 		inline State getState() const {
-			return { _imbalance, _whiteSignature, _blackSignature };
+			return { _imbalance, _imbalanceEg, _whiteSignature, _blackSignature };
 		}
 
 		inline void setState(const State& state) {
 			_imbalance = state.imbalance;
+			_imbalanceEg = state.imbalanceEg;
 			_whiteSignature = state.whiteSignature;
 			_blackSignature = state.blackSignature;
 		}
@@ -128,15 +132,20 @@ namespace ChessEval {
 
 			value_t delta = OWN_ADD_LOOKUP[pieceIndex][ownSignature]
 				+ OPP_ADD_LOOKUP[pieceIndex][oppSignature];
+			value_t deltaEg = OWN_ADD_LOOKUP_EG[pieceIndex][ownSignature]
+				+ OPP_ADD_LOOKUP_EG[pieceIndex][oppSignature];
 
 			if constexpr (!ADD) {
 				delta = -delta;
+				deltaEg = -deltaEg;
 			}
 			if (color == BLACK) {
 				delta = -delta;
+				deltaEg = -deltaEg;
 			}
 
 			_imbalance += delta;
+			_imbalanceEg += deltaEg;
 
 			_whiteSignature = whiteSignature;
 			_blackSignature = blackSignature;
@@ -172,19 +181,45 @@ namespace ChessEval {
 			{{ 106, 27, -4, 21, 0 }}
 		}};
 
+		// The endgame tables differ from the midgame ones in the pawn coefficients of knight, bishop and rook
+		// (Volker 2026-12-02: in the endgame the side with pawns for a minor piece was rated too high, see
+		// test/eval-weakness/piece-vs-pawns.py)
+		// SPRT 0.5.0-097 against 096 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 5776 games
+		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
+			{{ 15, 0, 0, 0, 0 }},
+			{{ 125, -13, 0, 0, 0 }},
+			{{ 53, 40, 14, 0, 0 }},
+			{{ 28, 42, 83, 16, 0 }},
+			{{ 2, -36, -23, -46, 80 }}
+		}};
+		static constexpr CoeffMatrix OPP_COEFF_EG_DEFAULT = {{
+			{{ 0, 0, 0, 0, 0 }},
+			{{ 82, 0, 0, 0, 0 }},
+			{{ 126, 5, 0, 0, 0 }},
+			{{ 176, -18, -47, 0, 0 }},
+			{{ 106, 27, -4, 21, 0 }}
+		}};
+
 	#ifdef PARAM_OPTIMIZE_IMBALANCE
 		inline static CoeffMatrix OWN_COEFF = OWN_COEFF_DEFAULT;
 		inline static CoeffMatrix OPP_COEFF = OPP_COEFF_DEFAULT;
+		inline static CoeffMatrix OWN_COEFF_EG = OWN_COEFF_EG_DEFAULT;
+		inline static CoeffMatrix OPP_COEFF_EG = OPP_COEFF_EG_DEFAULT;
 		inline static DeltaLookup OWN_ADD_LOOKUP = generateOwnAddLookup(OWN_COEFF);
 		inline static DeltaLookup OPP_ADD_LOOKUP = generateOppAddLookup(OPP_COEFF);
+		inline static DeltaLookup OWN_ADD_LOOKUP_EG = generateOwnAddLookup(OWN_COEFF_EG);
+		inline static DeltaLookup OPP_ADD_LOOKUP_EG = generateOppAddLookup(OPP_COEFF_EG);
 	#else
 		inline static const CoeffMatrix OWN_COEFF = OWN_COEFF_DEFAULT;
 		inline static const CoeffMatrix OPP_COEFF = OPP_COEFF_DEFAULT;
 		inline static const DeltaLookup OWN_ADD_LOOKUP = generateOwnAddLookup(OWN_COEFF_DEFAULT);
 		inline static const DeltaLookup OPP_ADD_LOOKUP = generateOppAddLookup(OPP_COEFF_DEFAULT);
+		inline static const DeltaLookup OWN_ADD_LOOKUP_EG = generateOwnAddLookup(OWN_COEFF_EG_DEFAULT);
+		inline static const DeltaLookup OPP_ADD_LOOKUP_EG = generateOppAddLookup(OPP_COEFF_EG_DEFAULT);
 	#endif
 
 		value_t _imbalance;
+		value_t _imbalanceEg;
 		pieceSignature_t _whiteSignature;
 		pieceSignature_t _blackSignature;
 	};
