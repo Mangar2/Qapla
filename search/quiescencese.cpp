@@ -267,7 +267,10 @@ value_t Quiescence::search(bool isPvNode,
 		if (doFutility && !move.isPromote()) {
 			const value_t safeValue = futilityBase + captureMargin(move.getCapture());
 			const value_t threshold = alpha - safeValue;
-			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold, opponentAttacks);
+			// A pawn capture counts with the whole pawn, without an exchange value (Volker 2026-12-03)
+			auto futilityValue = safeValue + (isPawn(move.getCapture())
+				? std::abs(position.getPieceValueForMoveSorting(move.getCapture()))
+				: _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold, opponentAttacks));
 			if (futilityValue < alpha) {
 				bestValue = std::max(futilityValue, bestValue);
 				continue;
