@@ -180,6 +180,16 @@ namespace QaplaSearch {
 			// it will only return more gain and thus lead to less cuts in quiescence search,
 			// my might search more but we will not miss a move.
 			// H0 after 9000 games [-3, 2]
+			//
+			// Known bug, kept on purpose: undoMove does not restore attackMask. In the quiescence move loop
+			// the mask is correct for the first capture only; from the second capture on it is the mask of
+			// the child position searched before. It then reports attacks that do not exist (costs only
+			// the exchange computation below) and misses real ones (the capture keeps the full victim value
+			// and is pruned less). Every fix played weaker than the bug, all SPRTs bounds -2/+3:
+			// 0.5.0-084 undoMove restores the masks, against 082: stopped undecided after 14302 games
+			// 0.5.0-093 correct mask + margin per captured piece type: H1 for the buggy 092 after 29704 games
+			// 0.5.0-098 093 + pawn captures without exchange: stopped after 1434 games, buggy 092 ahead
+			// 0.5.0-099 093 + defenders used twice (overload) keep the full value: H1 for the buggy 092 after 11234 games
 			const auto opponent = wtm ? BLACK : WHITE;
 			auto opponentAttackMask = position.attackMask[opponent];
 			auto exchangePositionMask = 1ULL << move.getDestination();
