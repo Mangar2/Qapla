@@ -256,6 +256,9 @@ value_t Quiescence::search(bool isPvNode,
 	// Bug fix SPRT, the buggy 092 against 0.5.0-093 (this fix and the margin per captured piece) at 29+0.15 (Linux):
 	// H1 accepted for the buggy 092, bounds -2/+3, 29704 games - the fix is not merged yet
 	const bitBoard_t opponentAttacks = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
+	// The opponent's pieces the exchange values of the captures so far needed as defenders (Volker 2026-12-03). A
+	// capture whose exchange needs one of them again meets an overloaded defender: its exchange value is not trusted.
+	bitBoard_t usedDefenders = 0;
 
 	// 7. Move Loop
 	while (!(move = selectNextCapture(moveList, curMoveNo)).isEmpty()) {
@@ -267,7 +270,12 @@ value_t Quiescence::search(bool isPvNode,
 		if (doFutility && !move.isPromote()) {
 			const value_t safeValue = futilityBase + captureMargin(move.getCapture());
 			const value_t threshold = alpha - safeValue;
-			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold, opponentAttacks);
+			value_t exchangeValue = _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold, opponentAttacks);
+			if (_see.usedDefenders & usedDefenders) {
+				exchangeValue = std::abs(position.getPieceValueForMoveSorting(move.getCapture()));
+			}
+			usedDefenders |= _see.usedDefenders;
+			auto futilityValue = safeValue + exchangeValue;
 			if (futilityValue < alpha) {
 				bestValue = std::max(futilityValue, bestValue);
 				continue;

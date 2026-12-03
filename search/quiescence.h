@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <tuple>
 #include "../basics/evalvalue.h"
 #include "../basics/movelist.h"

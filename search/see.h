@@ -167,6 +167,7 @@ namespace QaplaSearch {
 		value_t valueOfMoveSideToMoveViewNearThreshold(const MoveGenerator& position, Move move, value_t threshold,
 			bitBoard_t opponentAttacks) {
 			const bool wtm = position.isWhiteToMove();
+			usedDefenders = 0;
 			// gain and the exchange value are computed from the view of white
 			const value_t whiteThreshold = wtm ? threshold : -threshold;
 			// Gain is the current value of the position gain, changing with each capture
@@ -191,12 +192,16 @@ namespace QaplaSearch {
 
 			allPiecesLeft = position.getAllPiecesBB();
 			allPiecesLeft &= ~(1ULL << move.getDeparture());
+			const bitBoard_t piecesBefore = allPiecesLeft;
 			whiteToMove = !wtm;
 			clear();
 			// Must be after clear, it resets the window
 			const value_t exchangeValue = exchangeWhiteViewNearThreshold(position, move.getDestination(),
 				position.getPieceValueForMoveSorting(move.getMovingPiece()),
 				whiteThreshold);
+			// Every piece that captured in the exchange was taken out of allPiecesLeft
+			usedDefenders = piecesBefore & ~allPiecesLeft
+				& (wtm ? position.getPiecesOfOneColorBB<BLACK>() : position.getPiecesOfOneColorBB<WHITE>());
 			return wtm ? exchangeValue : -exchangeValue;
 		}
 
@@ -482,6 +487,13 @@ namespace QaplaSearch {
 		bitBoard_t pieceToTryBitBoard[2];
 
 		bitBoard_t allPiecesLeft;
+	public:
+		/**
+		 * The opponent's pieces that captured in the last valueOfMoveSideToMoveViewNearThreshold, 0 if it computed no
+		 * exchange. Read by the quiescence to find a defender that is needed for two captures.
+		 */
+		bitBoard_t usedDefenders = 0;
+	private:
 		value_t valueOfNextPieceOnTargetField;
 		bool whiteToMove;
 		value_t gain;
