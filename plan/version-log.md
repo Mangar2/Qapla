@@ -2537,6 +2537,14 @@ piece, tuned on the fix: pawn 58, knight 54, bishop 58, rook 34, queen 58.
   the work continues on the fixed version (branch kept).
 - EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-093 112836155 nodes.
 
+## 0.5.0-098 — quiescence: pawn captures without exchange value
+
+Branch `qs-fix-pawn-098`, on 093 (Volker 2026-12-03): after 093 lost, a pawn capture counts with the whole pawn in the
+quiescence futility, without an exchange value (the bug only ever made the futility prune less).
+- **Bug fix SPRT, the buggy 092 against 098** at 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112941:
+  **stopped by Volker after 1434 games**, LLR +1.37, W 346 D 805 L 284 (092's view). Kept as `dead/qs-fix-pawn-098`.
+- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-098 141603356 nodes.
+
 ## 0.5.0-095 — null move reduction without the eval margin share
 
 Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
