@@ -2523,6 +2523,20 @@ consumed pvMove. Now the node state is saved before and restored after the verif
   L 5044 (089's view). The fix stays (bug fix rule) and is merged into release0.5.
 - EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-092 114943814 nodes.
 
+## 0.5.0-093 — quiescence attack mask fix with a futility margin per captured piece
+
+Branch `qs-fix-092`, on 092 (Volker 2026-11-30 / 12-01): the exchange value precheck of the quiescence futility read
+`position.attackMask[opponent]`, which the search of the previous capture had overwritten; the fix keeps the
+opponent's attacks before the move loop. With the fix, the single safety margin 50 is replaced by one per captured
+piece, tuned on the fix: pawn 58, knight 54, bishop 58, rook 34, queen 58.
+- CLOP on Linux, 29+0.15, 30 engines, 5000 samples, each at 50 in the middle of 0..100, opening seed 112841: pawn 58.0,
+  knight 53.8, bishop 58.0, rook 33.6, queen 57.8.
+- **Bug fix SPRT, the buggy 092 against 093** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112881 (paused for Volker's tournament at 29249 games, then continued): **H1 accepted
+  for the buggy 092 after 29704 games**, W 6552 D 16758 L 6394 (092's view). By the bug fix rule the fix is blocked;
+  the work continues on the fixed version (branch kept).
+- EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-093 112836155 nodes.
+
 ## 0.5.0-095 — null move reduction without the eval margin share
 
 Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
