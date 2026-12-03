@@ -2560,3 +2560,20 @@ Tag on release0.5 4dfd4f1 (Volker 2026-12-02): 089 (null move reduction tuned) +
 null move verification restores the node state), built on Linux (clang 18) and put into ~/chess/release05/versions as
 Qapla_0.5.0-096 for the qcg tournament. No SPRT of its own; the parts were tested as listed above.
 - EPD wmtest depth 18: 109623880 nodes (Linux and Studio alike).
+
+## 0.5.0-097 — an imbalance table of its own for the endgame
+
+Branch `imbalance-eg-2`, on 096 (Volker 2026-12-01/02): the analysis of the Spike games (test/eval-weakness/
+piece-vs-pawns.py, part-03b, 191108 endgames) showed that Qapla rated the side with pawns for a minor piece too high
+in the endgame, by more the more pawns it had. The imbalance gets one coefficient table for the midgame and one for the
+endgame, mixed by the game phase; the endgame table started as a copy (node count identical to 096 with the tuning
+flag off and on). Tuned in the endgame table: the pawn coefficients of knight, bishop and rook.
+- CLOP round 1 on the Studio (each in 0..2x of its value) stopped by Volker at 875 samples: the ranges could move the
+  value of e.g. R+B+P against R+4P by at most about 25 cp.
+- CLOP round 2 on the Studio, 13.5+0.07, 12 engines, 5000 samples, all six starting at 100 in −100..300 (Volker),
+  opening seed 112921: own pawns with knight 125.1, bishop 53.4, rook 28.4; opponent pawns against knight 81.7,
+  bishop 126.4, rook 175.5 (before 86 / 9 / 60 and 23 / 51 / −18). R+B+P against R+4P now about +62 cp for the piece
+  side (before −1 cp).
+- **SPRT 097 against 096** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112931: **H1 accepted after 5776 games**, W 1324 D 3263 L 1189. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-096 109623880 → 0.5.0-097 116813346 nodes.
