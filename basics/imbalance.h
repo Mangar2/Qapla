@@ -163,6 +163,7 @@ namespace ChessEval {
 
 		// PP, PN, PB, PR, PQ, NP, NN, NB, NR, NQ, BP, BN, BB, BR, BQ, RP, RN, RB, RR, RQ, QP, QN, QB, QR, QQ
 		// 0.5.0-100: the pawn coefficients of knight, bishop and rook of the endgame table in the midgame as well
+		// SPRT 0.5.0-100 against 097 at 13.5+0.07 (Studio): H0 accepted, bounds -2/+3, 1542 games
 		static constexpr CoeffMatrix OWN_COEFF_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
 			{{ 125, -13, 0, 0, 0 }},
