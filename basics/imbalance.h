@@ -184,6 +184,7 @@ namespace ChessEval {
 		// The endgame tables differ from the midgame ones in the pawn coefficients of knight, bishop and rook
 		// (Volker 2026-12-02: in the endgame the side with pawns for a minor piece was rated too high, see
 		// test/eval-weakness/piece-vs-pawns.py)
+		// SPRT 0.5.0-097 against 096 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 5776 games
 		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
 			{{ 125, -13, 0, 0, 0 }},
