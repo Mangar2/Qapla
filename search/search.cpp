@@ -430,6 +430,8 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, false);
 	// The verification of a null move cutoff: no null move in its whole subtree, the children take the flag over in
 	// setFromParentNode. Set here, as setFromParentNode copies the flag of the parent into this node.
+	// Bug fix SPRT 0.5.0-094, the old 092 (verification with null moves) as challenger, 19.5+0.1, bounds -2/+3:
+	// LLR +2.92 of 2.94 after 29993 games for the old 092. Kept by Volker's decision: the verification is wanted.
 	node.isVerifyingNullmove = true;
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
