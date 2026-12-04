@@ -2537,6 +2537,17 @@ piece, tuned on the fix: pawn 58, knight 54, bishop 58, rook 34, queen 58.
   the work continues on the fixed version (branch kept).
 - EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-093 112836155 nodes.
 
+## 0.5.0-094 — the null move verification really searches without null moves
+
+Branch `nullmove-verify-flag`, on 092 (Volker 2026-12-02): `isVerifyingNullmove` was set before `negaMaxPreSearch`,
+whose `setFromParentNode` copied the parent's `false` over it, so the verification searched with null moves. The flag
+is now set inside `negaMaxPreSearch` after `setFromParentNode`.
+- **Bug fix SPRT, the old 092 as challenger against 094** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds
+  −2/+3, maxgames 50000, opening seed 112891: **H1 accepted for the old 092 after 30918 games**, W 6679 D 17718 L 6521
+  (092's view). By the bug fix rule the fix would be blocked; Volker 2026-12-04: merged into release0.5 anyway
+  ("ich will Verifikation", the verification is meant to cost something).
+- EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-094 116046796 nodes.
+
 ## 0.5.0-095 — null move reduction without the eval margin share
 
 Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
