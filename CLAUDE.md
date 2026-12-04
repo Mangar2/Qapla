@@ -366,16 +366,11 @@ CLOP cannot move only clutters the option list.
 Samples: ~2000 for a single parameter, ~5000 from five parameters upwards. Each sample costs
 `gamespersample` games — 5000 samples took ~3.2 hours here.
 
-**The current value must sit exactly in the middle between `min` and `max`.** Only one of the
-two bounds is a free choice, the other one follows from it: with a current value of 17 and
-`min=0`, `max` is necessarily 34. A range that is not centred on the current value biases the
-run towards one direction and makes the result unusable.
-
 CLOP estimates a value the more precisely the narrower the interval it has to explore. Pick the
 width from the change to be expected: wide for a value that was never tuned, narrow when
 re-optimizing a value that is already good.
 
-The UCI option must accept that whole range (0 to 34 in the example above). If its own limits
+The UCI option must accept that whole range. If its own limits
 are narrower, widen the limits of the UCI parameter and rebuild — otherwise CLOP proposes
 values the engine never actually plays with.
 
@@ -419,7 +414,7 @@ by default. Set one to true only for a tuning run. Node count must be identical 
 states as long as all values are at their defaults.
 
 `MIN` and `MAX` are the limits reported to the UCI interface and thus the range a CLOP run can
-explore — see the range rule in the CLOP section above.
+explore — see the CLOP section above.
 
 Do not add search parameters via the eval-style `UciParameterProvider` classes; those stay
 for eval only.
