@@ -236,8 +236,12 @@ for the same depth, by the factor of the table above:
 | machine | engines in parallel | short time control |
 |---|---|---|
 | Linux | 30 | 5+0.01 |
-| Studio | 12 | 2.3+0.005 |
-| M4 | 8 | 3.4+0.007 |
+| Studio | 12 | 2.1+0.01 |
+| M4 | 8 | 3.2+0.01 |
+
+qet takes the increment in steps of 10 ms (2.3+0.005 becomes 2.3+0.01), so the scaling goes into the base time:
+5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, M4 0.67),
+minus the 0.4 s of the increment.
 
 Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
 SPRT — otherwise play at different depths, and a difference between them cannot be told apart from
