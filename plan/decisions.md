@@ -235,3 +235,7 @@ Decision: 0.5.0-109 = release0.5 + the spline form, fitted as close as possible 
 material factor 5 folded into the file value): deviations up to ~18 cp (a6 with the king seven files away: 142
 instead of 160). EPD 118021429. CLOP on Linux of file P4 (10, 0..40), rank P4 (32, 0..160), rank P6 (96, 0..400),
 5+0.01, 30 engines, 3000 samples, seed 113131; its SPRT against release0.5 follows on Linux.
+
+**2026-12-05 ~20:30 - SPRT 108 undecided at 20000 games, LLR +2.01.** CLAUDE.md: when the LLR is still close to a bound
+at the ini's 20000 games, continue with a raised limit and the same state file. Continued on the Studio to 30000
+(same call, same time control 2.3+0.01). The Studio stays on it; no other run waits for it.
