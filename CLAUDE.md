@@ -185,24 +185,22 @@ the thousands say nothing, do not read a tendency into them.
 qet signals the result via its exit code: 14 = H1 accepted, 15 = H0 accepted, 16 = undecided
 within maxgames. A non-zero exit code here is a result, not an error.
 
-### Short time control or tournament depth: decided per change
+### Short time control or tournament depth: depends on the search depth
 
-A short time control measures a change at low search depth. **Before every SPRT and every CLOP,
-decide whether the effect of the change can shift with search depth** — by weighing it, not by
-copying the setting of the last run.
+**What the code of a change depends on the search depth is tested at tournament depth; everything
+else at the 5+0.01 of the ini.** Check it in the code, do not guess, and do not copy the setting of
+the last run. The dependency counts both ways:
 
-- **A shift is to be expected** for changes whose worth grows or shrinks with depth: search
-  parameters (reductions, pruning, extensions, move ordering) and eval terms that stand in for what
-  a deeper search finds by itself (tactics, king attack, passed pawn races). These run at tournament
-  depth from the start; a result at the short time control says nothing about them.
-- **Otherwise** screen at the 5+0.01 of the ini: many candidates, the bad ones leave quickly with H0.
-  An H1 there makes a candidate, not a release change. **Before it goes into the release branch it
-  is confirmed by an SPRT at tournament depth** against the same baseline.
+- **directly:** the depth (or ply, or the remaining time) is part of the formula. Example: the null
+  move reduction R = (2847 + 307 · depth + …) / 1024 — at a short time control the large depths never
+  occur and a CLOP sets the coefficients for the wrong depths.
+- **indirectly:** the code reads something whose state is built up by the search and therefore
+  depends on how deep it searches. Example: the history tables — every update is computed from the
+  depth (`computeChange(depth + 1)` in `search/butterfly-boards.h`), and how full the tables get, and
+  so how good they are, depends on the size of the search. 0.5.0-036 won its SPRT at 2+0.004 and was
+  worth nothing at tournament depth (2000 games: −3 ± 10 Elo).
 
-That the shift is real: 0.5.0-036 won its SPRT at 2+0.004 and was worth nothing at tournament depth
-(2000 games: −3 ± 10 Elo); the 0.5.0-036 chain gained its Elo in short self play and lost it in the
-tournament. Tournament depth costs about seven times the games per hour (Linux: ~0.4 against ~2.9
-games/s), which is why it is spent on the changes that need it and on the few winners.
+Tournament depth costs about seven times the games per hour (Linux: ~0.4 against ~2.9 games/s).
 
 The reference is the qcg tournament on Linux, which plays 15 games in parallel; an engine there
 searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is

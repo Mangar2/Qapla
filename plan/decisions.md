@@ -35,3 +35,10 @@ The list of change kinds is removed.
 **Check.** Does the corrected text still decide for me? No — it asks the question per change and states the evidence.
 Will results soon change it? A short-TC H1 among 0.5.0-101/102/103 followed by its tournament-depth confirmation would
 be the first measurement of a depth shift for an eval term; its outcome is to be added here.
+
+**Final decision (Volker 2026-12-05).** My nine "criteria" for the time control were general considerations that decided
+nothing, and the one that decides was missing. Volker: a change is tested at tournament depth when the code it touches
+depends on the search depth - directly (depth, ply or remaining time in the formula, e.g. the null move R) or indirectly
+(state built up by the search, e.g. the fill level and so the quality of the history tables). Everything else runs at the
+ini's 5+0.01. The criterion is checked in the code, not guessed. CLAUDE.md section rewritten accordingly; the
+two-step "screen short, confirm at tournament depth" and the list of change kinds are gone.
