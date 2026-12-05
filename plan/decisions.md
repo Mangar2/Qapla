@@ -54,3 +54,39 @@ shown at once.
 **Lesson.** A candidate criterion is only written down after it has been tested against the known cases of the project:
 does it put each of them on the side the measurements put it? A list that has not been through that test is not a
 result of a decision, it is a guess.
+
+## 2026-12-05 — What the two group 2 SPRTs (0.5.0-101, 0.5.0-102) mean (assumption: 102 also ends undecided)
+
+**Question.** What follows from the method test on the endgame imbalance group 2 (own/opponent BN, RN, RB), and what
+is the most efficient next step?
+
+**My default.** Continue the pattern: the next planned run (a third CLOP with another seed, or the next group 3/4).
+
+**What is known.**
+- Narrow CLOP (code ±200, ~3500 samples): no estimate moved more than ~2.4 cp - stopped.
+- Wide CLOP Linux (random opponent) and Studio (opponent 0), both −2000..2000: the results agree within 1-4 cp for
+  OwnRN, OwnBN, OppBN, differ by 8 cp (OppRB), 24 cp (OppRN) and 35 cp (OwnRB).
+- 0.5.0-101 (Linux values, 15-24 cp away from the code in four coefficients): undecided after 20000 games at 5+0.01,
+  LLR +0.85, 50.2 %. 0.5.0-102 (Studio values, far from both the code and 101 in OwnRB/OppRN): at 16718 games LLR
+  −0.94, 49.9 % - assumed undecided.
+- For comparison, group 1 in the endgame (pieces against pawns): 0.5.0-097 H1 after 5776 games; 0.5.0-100 H0 after
+  1542 games. There the values do matter.
+- No earlier test of group 2 in the project.
+
+**Conclusion.** Three value sets for group 2 - the code values and two CLOP results that differ from them and from
+each other by 15-35 cp per pair - play equally strong within 20000 games each. Within this region playing strength
+does not depend measurably on these six coefficients. That also explains the CLOPs: there is no optimum to find, so
+where an estimate lands is not a statement about these values. Not the method failed, the parameters carry no
+strength.
+
+**Decision (proposal).**
+- Group 2 in the endgame is finished: the code values stay, 101 and 102 are not merged (no gain, no reason to change)
+  and go to `dead/` with this record.
+- No third CLOP of group 2: it would cost ~15 h to locate an optimum that does not exist.
+- The lesson for the remaining groups: before a CLOP, check whether the coefficients can carry strength at all. The
+  cheap test for that is one SPRT with clearly shifted values (e.g. the group at 0 or at a far point) against the
+  baseline - if even that is not distinguishable, the group is not tuned.
+
+**Check.** Does it follow a default? It stops a pattern instead of continuing it. Will a result soon change it? 102
+ending H0 would not (only says the Studio values are worse); 102 ending H1 would - then the decision is open again.
+103 concerns group 1 in the midgame and does not touch this. CLAUDE.md: no rule broken.
