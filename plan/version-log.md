@@ -2732,3 +2732,18 @@ pat work with the corrected value. chGrain (16) and chDepthDivisor (8) are tunab
 - Tournament candidate: release0.5 with 111 tagged as 0.5.0-112 for the big qcg tournament on Linux (Volker).
 - Merged into release0.5 (Volker 2026-12-05); release0.5 now 113052993 nodes.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-111 113052993 nodes.
+
+## 0.5.0-112 — tournament candidate: release0.5 with the correction history
+
+Tag on release0.5 6a2cea3 (play as 0.5.0-111 merged, d867426). Built on Linux with NATIVE=1 and copied to
+~/chess/release05/versions/Qapla_0.5.0-112 for the big qcg tournament (Volker). EPD wmtest depth 18: 113052993.
+
+## 0.5.0-113 — correction history by material signature
+
+Branch `correction-history-material`, on 0.5.0-112. Idea 19, second index: a second correction table by side to move
+and the hashed material signature (24 bits), with its own grain chMatGrain (16) and depth divisor chMatDepthDivisor (8).
+Both tables learn the same difference between search result and corrected static eval; the correction is the sum.
+- EPD wmtest depth 18: with the material update disabled 113052993 (identical to 112), active 123340983.
+- SPRT 113 against 0.5.0-112 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113181:
+  running since 2026-12-06 00:20.
+
