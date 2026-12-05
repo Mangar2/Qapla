@@ -2720,4 +2720,5 @@ pat work with the corrected value. chGrain (16) and chDepthDivisor (8) are tunab
 - **SPRT 111 against release0.5 89cd626** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
   opening seed 113151: **H1 accepted after 988 games**, W 299 D 532 L 157.
 - A second SPRT of the same pairing with bounds 23/28 (Volker) runs on the Studio, seed 113161.
+- Merged into release0.5 (Volker 2026-12-05); release0.5 now 113052993 nodes.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-111 113052993 nodes.
