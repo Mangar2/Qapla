@@ -286,5 +286,5 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
   committed; EPD at defaults 113052993 = release0.5). Ranges chGrain 4..40, chDepthDivisor 2..20 (wide: never tuned),
   2000 samples (two parameters), seed 113171. Not a pair that cancels: chGrain scales how the table is read,
   chDepthDivisor how fast it learns and how close it gets to the limit.
-- **Conflict:** if 23/28 reaches H1, the tournament takes Linux; the CLOP is then stopped (it cannot be resumed) or
+- **Conflict:** if 23/28 reaches H1, the tournament takes Linux; the CLOP is then stopped or
   the tournament waits — decided when the result is in.
