@@ -46,6 +46,15 @@ report to Volker:
   0.8-0.7 cost 79 Elo, 0.95 helped) and the lambda of nnue-pytorch/Stockfish (default 1.0, trainer README: towards
   0.7 from the second generation).
 
+## 2b. Compare the result with what was expected
+
+Before drawing a conclusion, write down what result was expected and why. When the result differs, the difference is
+the finding - not the result itself. Ask why it happened and collect hypotheses that can be checked, cheapest first; a
+bug in the code is always one of them. A description of the result ("these values carry no strength") is not an
+explanation, and without an explanation there is no idea how to gain strength. Example 2026-12-05: three value sets of
+the endgame imbalance group 2, 15-35 cp apart, played equally strong in two SPRTs of 20000 games; my first proposal was
+to close the group, Volker: first find out why the expected difference did not appear.
+
 ## 3. Make the decision
 
 Ask: on the basis of all of this, what is the most efficient next step - the one that brings the most information or
