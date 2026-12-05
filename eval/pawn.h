@@ -564,8 +564,8 @@ namespace ChessEval {
 		// let file and rank value scale against each other; the rank value carries the size.
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P4 = 10;
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P7 = 40;
-		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 32;
-		static constexpr int32_t OUTSIDE_PASSER_RANK_P6 = 96;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 27;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P6 = 169;
 
 		static std::array<value_t, 8> computeOutsidePasserCurve(int32_t midIndex, int32_t midValue, int32_t endIndex,
 			int32_t endValue)
