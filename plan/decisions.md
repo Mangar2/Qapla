@@ -117,3 +117,13 @@ difference of the group 2 share (white minus black, /16):
 
 The midgame values are unchanged, as they should be. The coefficients act as intended in the eval; hypothesis 1 is
 excluded at the level of the evaluation. SPRT 0.5.0-104 (arbitrary ±300) runs on Linux for hypothesis 2/3.
+
+**Volker's suspicion (2026-12-05) and the next test.** SPRT 104 (arbitrary ±300) shows after ~1500 games that nothing
+broke badly - no loss of the order of 40 Elo. Suspicion: the range is still too small. ±2000 is at most ±125 cp per
+pair and only with the endgame share of the phase; against passed pawns, attacks and the rest of the eval this may be
+noise that does not change how the engine uses imbalances in real games. Test: a CLOP of the three opponent values only
+(OppBN, OppRN, OppRB), the own values stay at the code, with ten times the last range: −20000..20000 (up to ±1250 cp per
+pair). This excludes, if it finds a clear optimum, both a range problem and a damping by the combination of own and
+opponent values. UCI limits widened to ±30000 (026b7c9). Machine: the Studio as soon as SPRT 102 ends (~10:10); time
+control 5+0.01 (the imbalance does not depend on the search depth); opponent at the code values; 4000 samples (3
+parameters).
