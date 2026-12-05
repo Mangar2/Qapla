@@ -2640,8 +2640,8 @@ Studio (2026-12-03/04), base 097, 13.5+0.07, 12 engines, 5000 samples, all start
 try at 100 in −100..300 stopped after 20 min), seed 112971: own NP 29.6, BP 14.8, RP 31.9; opponent NP 59.7, BP 19.7,
 RP 10.5 (before 86 / 9 / 60 and 23 / 51 / −18). Rounded to 30 / 15 / 32 and 60 / 20 / 10.
 - **SPRT 103 against release0.5** (binary of 3d853c5, plays as 89cd626) at 5+0.01 on the M4, 8 engines, bounds −2/+3,
-  maxgames 20000, opening seed 113041: **undecided after 20000 games**, LLR −1.17, W 4956 D 10052 L 4992. Branch kept,
-  Volker decides.
+  maxgames 20000, opening seed 113041: **undecided after 20000 games**, LLR −1.17, W 4956 D 10052 L 4992. Kept as
+  `dead/imbalance-mg-pawns-103` (Volker 2026-12-05: imbalance tuning ends).
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-103 119354720 nodes.
 
 ## 0.5.0-104 — endgame imbalance of knight, bishop and rook against each other at arbitrary ±300 (test)
