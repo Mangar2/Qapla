@@ -151,15 +151,15 @@ private:
 				params.push_back({
 					.name = makeName(ownPrefix, target, source),
 					.defaultValue = own[target][source],
-					.minValue = -3000,
-					.maxValue = 3000
+					.minValue = -30000,
+					.maxValue = 30000
 					});
 				if (target != source) {
 					params.push_back({
 						.name = makeName(oppPrefix, target, source),
 						.defaultValue = opp[target][source],
-						.minValue = -3000,
-						.maxValue = 3000
+						.minValue = -30000,
+						.maxValue = 30000
 						});
 				}
 			}
