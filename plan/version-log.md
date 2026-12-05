@@ -2607,3 +2607,17 @@ coefficients of knight, bishop and rook as the endgame table of 097 (125 / 53 / 
 - **SPRT 100 against 097** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112961:
   **H0 accepted after 1542 games**, W 350 D 696 L 496. The two tables stay. Kept as `dead/imbalance-mg-same`.
 - EPD wmtest depth 18: 0.5.0-097 116813346 → 0.5.0-100 127700334 nodes.
+
+## 0.5.0-101 — endgame imbalance of knight, bishop and rook against each other, wide CLOP with a random opponent
+
+Branch `imbalance-eg-minor-101`, on release0.5 89cd626 (097 + 094). Method test (Volker 2026-12-04): the first CLOP of
+the six endgame coefficients (own BN/RN/RB, opponent BN/RN/RB) with ranges code value ±200 was stopped at ~3500 samples -
+no estimate moved more than ~2.4 cp from its start. Second CLOP on Linux: all six in −2000..2000, the fixed opponent
+playing with random values (−158/−544/−581, 33/−596/317) instead of the code values, 29+0.15, 30 engines, 5000 samples,
+seed 112991 (UCI limits widened to ±3000 for it): own BN −193, RN −126, RB −291; opponent BN −47, RN 46, RB −309
+(before 40 / 42 / 83 and 5 / −18 / −47). A control CLOP on the Studio with the opponent at 0 gave 0.5.0-102.
+- SPRT 101 against release0.5 at 29+0.15 on Linux (seed 113001): stopped after ~3960 games (LLR −0.15) as too slow; the
+  imbalance does not depend on the search depth, so the ini time control is the right one (Volker 2026-12-05).
+- **SPRT 101 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113021: **undecided after 20000 games**, LLR +0.85, W 5373 D 9317 L 5310. Branch kept, Volker decides.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-101 106572708 nodes.
