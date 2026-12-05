@@ -162,11 +162,12 @@ namespace ChessEval {
 	#endif
 
 		// PP, PN, PB, PR, PQ, NP, NN, NB, NR, NQ, BP, BN, BB, BR, BQ, RP, RN, RB, RR, RQ, QP, QN, QB, QR, QQ
+		// Knight, bishop and rook against pawns in the midgame (own NP/BP/RP, opponent NP/BP/RP) retuned in 0.5.0-103
 		static constexpr CoeffMatrix OWN_COEFF_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
-			{{ 86, -13, 0, 0, 0 }},
-			{{ 9, 40, 14, 0, 0 }},
-			{{ 60, 42, 83, 16, 0 }},
+			{{ 30, -13, 0, 0, 0 }},
+			{{ 15, 40, 14, 0, 0 }},
+			{{ 32, 42, 83, 16, 0 }},
 			{{ 2, -36, -23, -46, 80 }}
 		}};
 
@@ -175,9 +176,9 @@ namespace ChessEval {
 		// so exposing/tuning them has no effect.
 		static constexpr CoeffMatrix OPP_COEFF_DEFAULT = {{
 			{{ 0, 0, 0, 0, 0 }},
-			{{ 23, 0, 0, 0, 0 }},
-			{{ 51, 5, 0, 0, 0 }},
-			{{ -18, -18, -47, 0, 0 }},
+			{{ 60, 0, 0, 0, 0 }},
+			{{ 20, 5, 0, 0, 0 }},
+			{{ 10, -18, -47, 0, 0 }},
 			{{ 106, 27, -4, 21, 0 }}
 		}};
 
