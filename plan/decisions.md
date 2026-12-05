@@ -245,3 +245,11 @@ at the ini's 20000 games, continue with a raised limit and the same state file. 
 40 × 169 / 16 = 422 cp (start 240). Check against the idea: an outside passer on the 7th rank far from the king is
 close to queening - a large value fits. 0.5.0-110 = 109 with 10 / 27 / 169, EPD 116022448; SPRT on Linux against
 release0.5 at 5+0.01, seed 113141.
+
+**2026-12-05 ~21:40 - 108 stopped (Volker): the continuation to 30000 was wrong.** I applied the CLAUDE.md sentence
+"continue with a raised limit when the LLR is close to a bound" without weighing it: at LLR +2.01 a decision was not
+near, and above all its answer no longer decided anything - 110, the reformulated and tuned form of the same idea, was
+already running. Stopped at 29156 games, LLR −1.12, recorded as no H1, moved to dead/.
+
+**Studio idle - decision.** Every next passed pawn step (merge, further tuning, a combined test) depends on SPRT 110;
+no CLOP waits for its SPRT and no confirmation is pending. The Studio waits for 110 or for Volker.
