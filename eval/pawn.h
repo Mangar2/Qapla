@@ -389,6 +389,7 @@ namespace ChessEval {
 		 * files between the two outermost passers and with how far the less advanced of them has come. When that advance
 		 * is not larger than the distance between their files (smaller, if the opponent is to move), the king cannot
 		 * reach both in time and a race bonus is added. A pawn on its second rank counts as on its third (double step).
+		 * SPRT 0.5.0-107 against release0.5 89cd626 at 5+0.01: H0 accepted after 17613 games, bounds -2/+3.
 		 */
 		template <Piece COLOR>
 		static value_t computeSeparatedPassedPawns(const MoveGenerator& position, bitBoard_t passedPawns) {
