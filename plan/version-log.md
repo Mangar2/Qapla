@@ -2685,3 +2685,25 @@ larger than the file distance (smaller, if the opponent is to move) - the lone k
 - **SPRT 107 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113111: **H0
   accepted after 17613 games**, W 4591 D 8304 L 4718. Moved to `dead/pawn-separated-passers-107`.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-107 119119742 nodes.
+
+## 0.5.0-108 — outside passed pawn, tables taken over
+
+Branch `dead/pawn-outside-passer-108`, on release0.5 (play as 89cd626). A passed pawn far from the opponent king gets
+material factor × file factor × rank factor, midgame and endgame alike (factors 0,0,0,1,2,3,5,8 by opponent material
+points / files to the opponent king, 0,1,1,2,2,4,6,6 by rank); also with pieces on the board.
+- **SPRT 108 against release0.5 89cd626** at 2.3+0.01 on the Studio, 12 engines, bounds −2/+3, opening seed 113121:
+  undecided at 20000 games (LLR +2.01), continued towards 30000 and stopped by Volker at 29156 games, LLR −1.12,
+  W 7795 D 13541 L 7820: **no H1**. The continuation was a mistake - H1 was hardly reachable and the reformulated,
+  tuned form (0.5.0-110) already ran. Moved to `dead/pawn-outside-passer-108`.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-108 115111242 nodes.
+
+## 0.5.0-109 — outside passed pawn as splines, endgame only (CLOP base)
+
+Branch `pawn-outside-passer-spline-109`, on release0.5. Volker's reformulation of 108: material factor out, endgame
+only (the game phase takes its role), file value × rank value / 16, both monotone splines through 0 and two points;
+the file value at 7 files is fixed at 40 so that file and rank cannot scale against each other. Start values fitted
+to 108 with a knight on the board (largest deviation ~18 cp): file 10 at 4 files, rank 32 / 96 at index 4 / 6.
+No SPRT of its own; the CLOP ran on it.
+- CLOP on Linux, 5+0.01, 30 engines, 3000 samples, seed 113131, file P4 0..40, rank P4 0..160, rank P6 0..400:
+  file P4 10.5, rank P4 26.7, rank P6 168.7.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-109 118021429 nodes.
