@@ -42,3 +42,15 @@ depends on the search depth - directly (depth, ply or remaining time in the form
 (state built up by the search, e.g. the fill level and so the quality of the history tables). Everything else runs at the
 ini's 5+0.01. The criterion is checked in the code, not guessed. CLAUDE.md section rewritten accordingly; the
 two-step "screen short, confirm at tournament depth" and the list of change kinds are gone.
+
+**How the nine "criteria" came about - no decision process at all.** Asked which criteria decide the time control, I
+did not use the explicit-decision skill, did not look into the code and did not test a single candidate criterion
+against a known case of this project. I listed what general knowledge offered (purpose of the run, tournament
+conditions, effect size, games per hour, queue, CLOP depth, game quality, machine). Tested against two known cases -
+the null move R (depth in the formula) and the history tables (filled by the search) - every one of the nine would have
+failed to tell them apart from the imbalance, and the deciding criterion, dependence on the search depth, would have
+shown at once.
+
+**Lesson.** A candidate criterion is only written down after it has been tested against the known cases of the project:
+does it put each of them on the side the measurements put it? A list that has not been through that test is not a
+result of a decision, it is a guess.
