@@ -183,3 +183,11 @@ is not able to find the optimum of these material relations among the six values
 much depends on each other. The confirmation starts when the Studio is free (SPRT 105 ends at ~19:20 at the latest).
 Changed (Volker): the confirmation on the Studio runs at the same unscaled 5+0.01 as 105, on purpose - it also checks
 whether the double node rate of the Studio at the same time control changes anything (Volker expects it does not).
+
+**SPRT 0.5.0-105 (Studio CLOP ×10 values 70/20/−199): H0 accepted after 12283 games** (2026-12-05 ~17:35).
+
+**Studio free while SPRT 106 (Linux) still runs - decision.** Default: wait for 106 (~45 min), since the confirmation
+is ordered only for an H1. Against it: waiting costs those 45 min for sure. Starting the confirmation run of 106 on the
+Studio now costs the same 45 min at most if 106 does not end with H1 (then it is stopped), and saves 45 min if it does.
+Decision: build 0.5.0-106 on the Studio and start its confirmation now (unscaled 5+0.01, as ordered); stop it if 106
+on Linux ends without H1.
