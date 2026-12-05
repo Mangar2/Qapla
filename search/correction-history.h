@@ -16,8 +16,9 @@
  * @author Volker Böhm
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
- * Correction history: learns, per pawn structure and side to move, how far the search result of a node lies from its
- * static evaluation, and corrects the static evaluation by it.
+ * Correction history: learns, per pawn structure and per previous move (moving piece and target square), each with the
+ * side to move, how far the search result of a node lies from its static evaluation, and corrects the static evaluation
+ * by it.
  */
 
 #pragma once
@@ -29,41 +30,40 @@
 
 #include "../basics/types.h"
 #include "../basics/evalvalue.h"
+#include "../basics/board.h"
+#include "../basics/move.h"
 #include "search-config.h"
 #include "tunable.h"
 
 namespace QaplaSearch {
 
 	/**
-	 * SPRT 0.5.0-111 against release0.5 89cd626 at 13.5+0.07 (Studio, tournament depth): H1 accepted after 988 games,
-	 * bounds -2/+3. A second SPRT of the same pairing with bounds 23/28: H1 accepted after 1693 games.
+	 * One table of the correction history: entries by side to move and the low bits of a key. GRAIN divides an entry
+	 * into centipawns, DIVISOR scales the learning bonus by depth.
 	 */
-	class CorrectionHistory {
+	template <ParamName GRAIN, int32_t GRAIN_DEFAULT, ParamName DIVISOR, int32_t DIVISOR_DEFAULT>
+	class CorrectionTable {
 	public:
-		/**
-		 * Forgets everything learned, for a new game
-		 */
 		void clear() {
 			_table.fill(0);
 		}
 
 		/**
-		 * Corrects a static evaluation from the view of the side to move. Values near a win or a mate stay as they are.
+		 * The correction in centipawns for the side to move
 		 */
-		value_t correct(value_t eval, bool whiteToMove, uint64_t pawnHash) const {
-			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
-			return eval + value_t(_table[index(whiteToMove, pawnHash)]
-				/ tunable<SearchConfig::optimizeCorrectionHistory, "chGrain", 16, 2, 64>());
+		int32_t correction(bool whiteToMove, uint64_t key) const {
+			return _table[index(whiteToMove, key)]
+				/ tunable<SearchConfig::optimizeCorrectionHistory, GRAIN, GRAIN_DEFAULT, 2, 64>();
 		}
 
 		/**
 		 * Learns the difference between the search result of a node and its corrected static evaluation. The bonus grows
 		 * with the depth of the node and is limited; the entry moves towards it and never leaves +-LIMIT.
 		 */
-		void update(bool whiteToMove, uint64_t pawnHash, value_t difference, ply_t depth) {
+		void update(bool whiteToMove, uint64_t key, value_t difference, ply_t depth) {
 			const int32_t bonus = std::clamp(int32_t(difference) * int32_t(depth)
-				/ tunable<SearchConfig::optimizeCorrectionHistory, "chDepthDivisor", 8, 1, 32>(), -LIMIT / 4, LIMIT / 4);
-			int16_t& entry = _table[index(whiteToMove, pawnHash)];
+				/ tunable<SearchConfig::optimizeCorrectionHistory, DIVISOR, DIVISOR_DEFAULT, 1, 32>(), -LIMIT / 4, LIMIT / 4);
+			int16_t& entry = _table[index(whiteToMove, key)];
 			entry = int16_t(entry + bonus - int32_t(entry) * std::abs(bonus) / LIMIT);
 		}
 
@@ -71,11 +71,57 @@ namespace QaplaSearch {
 		static constexpr uint32_t SIZE = 16384;
 		static constexpr int32_t LIMIT = 1024;
 
-		static uint32_t index(bool whiteToMove, uint64_t pawnHash) {
-			return (whiteToMove ? 0 : SIZE) + uint32_t(pawnHash & (SIZE - 1));
+		static uint32_t index(bool whiteToMove, uint64_t key) {
+			return (whiteToMove ? 0 : SIZE) + uint32_t(key & (SIZE - 1));
 		}
 
 		std::array<int16_t, 2 * SIZE> _table{};
+	};
+
+	/**
+	 * Pawn table: SPRT 0.5.0-111 against release0.5 89cd626 at 13.5+0.07 (Studio, tournament depth): H1 accepted after
+	 * 988 games, bounds -2/+3. A second SPRT of the same pairing with bounds 23/28: H1 accepted after 1693 games.
+	 */
+	class CorrectionHistory {
+	public:
+		/**
+		 * Forgets everything learned, for a new game
+		 */
+		void clear() {
+			_pawn.clear();
+			_continuation.clear();
+		}
+
+		/**
+		 * Corrects a static evaluation from the view of the side to move. Values near a win or a mate stay as they are.
+		 */
+		value_t correct(value_t eval, const QaplaBasics::Board& position, QaplaBasics::Move previousMove) const {
+			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
+			const bool whiteToMove = position.isWhiteToMove();
+			return eval + value_t(_pawn.correction(whiteToMove, position.getPawnHash())
+				+ _continuation.correction(whiteToMove, continuationKey(previousMove)));
+		}
+
+		/**
+		 * Both tables learn the same difference between search result and corrected static evaluation
+		 */
+		void update(const QaplaBasics::Board& position, QaplaBasics::Move previousMove, value_t difference, ply_t depth) {
+			const bool whiteToMove = position.isWhiteToMove();
+			_pawn.update(whiteToMove, position.getPawnHash(), difference, depth);
+			_continuation.update(whiteToMove, continuationKey(previousMove), difference, depth);
+		}
+
+	private:
+		/**
+		 * Moving piece and target square of the previous move; the root, a null move and no move share slot 0
+		 */
+		static uint64_t continuationKey(QaplaBasics::Move previousMove) {
+			if (previousMove.isEmpty() || previousMove.isNullMove()) return 0;
+			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
+		}
+
+		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8> _pawn;
+		CorrectionTable<"chContGrain", 16, "chContDepthDivisor", 8> _continuation;
 	};
 
 }
