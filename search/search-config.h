@@ -113,6 +113,9 @@ namespace QaplaSearch {
 
 		static const bool DO_PASSED_PAWN_EXTENSIONS = false;
 
+		// Set to true to make the correction history values settable by UCI, see tunable.h and correction-history.h
+		static constexpr bool optimizeCorrectionHistory = false;
+
 		// Set to true to make the futility margins settable by UCI, see tunable.h
 		static constexpr bool optimizeFutility = false;
 
