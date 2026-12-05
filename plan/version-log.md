@@ -2632,3 +2632,12 @@ own BN −229, RN −113, RB 270; opponent BN −114, RN −339, RB −181 (befo
   seed 113031: **no H1** - ended by Volker at 19187 games, where H1 was out of reach (LLR −1.29, W 4618 D 9908 L 4661).
   Branch kept, Volker decides.
 - EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-102 112195776 nodes.
+
+## 0.5.0-104 — endgame imbalance of knight, bishop and rook against each other at arbitrary ±300 (test)
+
+Branch `imbalance-eg-minor-chaos-104`, on release0.5 89cd626. Test (Volker 2026-12-05) whether the group carries
+strength at all, after 101 and 102 (two CLOP results 15-35 cp apart) gave no decision against the baseline: the six
+coefficients set to alternating ±300 (own BN −300, RN +300, RB +300; opponent BN +300, RN −300, RB −300).
+- **SPRT 104 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113051: **H0
+  accepted after 4018 games**, W 1004 D 1864 L 1150. Test only, not meant for merging.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-104 116587394 nodes.
