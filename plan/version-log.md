@@ -2652,3 +2652,13 @@ coefficients set to alternating ±300 (own BN −300, RN +300, RB +300; opponent
 - **SPRT 104 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113051: **H0
   accepted after 4018 games**, W 1004 D 1864 L 1150. Test only, not meant for merging.
 - EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-104 116587394 nodes.
+
+## 0.5.0-105 — endgame imbalance, opponent knight/bishop/rook from the CLOP with ten times the range
+
+Branch `imbalance-eg-opp-105`, on release0.5 (play as 89cd626). CLOP on the Studio (2026-12-05) of the three endgame
+opponent values only, own values at the code: −20000..20000 (UCI limits ±30000), opponent at the code values, 5+0.01
+(not scaled to the Studio), 12 engines, 4000 samples, seed 113061: opponent BN 70, RN 20, RB −199 (before 5 / −18 /
+−47).
+- **SPRT 105 against release0.5 89cd626** at 5+0.01 on the Studio (not scaled), 12 engines, bounds −2/+3, opening seed
+  113071: **H0 accepted after 12283 games**, W 2878 D 6402 L 3003.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-105 108014636 nodes.
