@@ -210,7 +210,8 @@ value_t Quiescence::search(bool isPvNode,
 
 	// 2. Compute stand-pat value
 	value_t bestValue, standPatValue;
-	bestValue = standPatValue = ttEval != NO_VALUE ? ttEval : Eval::eval(position, _pawnTT, ply, alpha);
+	bestValue = standPatValue = _correctionHistory->correct(ttEval != NO_VALUE ? ttEval : Eval::eval(position, _pawnTT, ply, alpha),
+		position.isWhiteToMove(), position.getPawnHash());
 
 	// 3. Beta cut-off: If the stand-pat value is already above beta, we can return it immediately.
 	if (standPatValue >= beta) {

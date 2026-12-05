@@ -54,6 +54,7 @@ namespace QaplaSearch {
 		Search() : _clockManager(0) {
 			_pawnTT.setSizeInKilobytes(1024);
 			_quiescence.setPawnTT(&_pawnTT);
+			_quiescence.setCorrectionHistory(&_correctionHistory);
 		}
 
 		/**
@@ -62,6 +63,7 @@ namespace QaplaSearch {
 		 */
 		void clearMemories() {
 			_pawnTT.clear();
+			_correctionHistory.clear();
 		}
 
 		/**
@@ -285,6 +287,24 @@ namespace QaplaSearch {
 		bool checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchStack& stack, SearchNode& node, ply_t depth, ply_t ply);
 
 		/**
+		 * Teaches the correction history the difference between the search result of a node and its corrected static
+		 * evaluation, where that result says something about the static evaluation: not in check, no capture or
+		 * promotion as best move (the material change is the search's, not the eval's), no mate value, and the bound
+		 * must allow it - a fail high below the eval or a fail low above it bounds the true value on the wrong side.
+		 */
+		void updateCorrectionHistory(const MoveGenerator& position, const SearchNode& node, ply_t depth) {
+			if (node.sideToMoveIsInCheck || node.eval == NO_VALUE) return;
+			if (!node.bestMove.isEmpty() && node.bestMove.isCaptureOrPromote()) return;
+			const value_t bestValue = node.bestValue;
+			if (bestValue >= MIN_MATE_VALUE || bestValue <= -MIN_MATE_VALUE) return;
+			const bool whiteToMove = position.isWhiteToMove();
+			const value_t staticEval = _correctionHistory.correct(node.eval, whiteToMove, position.getPawnHash());
+			if (bestValue >= node.betaAtPlyStart && bestValue <= staticEval) return;
+			if (bestValue <= node.alphaAtPlyStart && bestValue >= staticEval) return;
+			_correctionHistory.update(whiteToMove, position.getPawnHash(), bestValue - staticEval, depth);
+		}
+
+		/**
 		 * Internal iterative reduction: the plies a node is searched shallower by because it has
 		 * no move to try first, neither from the hash nor from the previous iteration. Runs in PV
 		 * and in cut nodes, never in all nodes.
@@ -422,6 +442,8 @@ namespace QaplaSearch {
 	private:
 		Quiescence _quiescence;
 		ChessEval::PawnTT _pawnTT;
+		// Per thread, like the pawn hash: what the search taught about the static evaluation of a pawn structure
+		CorrectionHistory _correctionHistory;
 		ComputingInfo _computingInfo;
 		ClockManager* _clockManager;
 

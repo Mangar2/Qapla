@@ -69,7 +69,8 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 		if (node.eval == NO_VALUE) {
 			node.eval = Eval::eval(position, &_pawnTT);
 		}
-		node.adjustedEval = node.eval;
+		// The static eval as the search has taught it for this pawn structure, see CorrectionHistory
+		node.adjustedEval = _correctionHistory.correct(node.eval, position.isWhiteToMove(), position.getPawnHash());
 		node.isImproving = node.adjustedEval > evalBefore && evalBefore != NO_VALUE;
 	}
 	// Must be after node.probeTT, because futility uses the information from TT
@@ -721,6 +722,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		// time the ply terminates every move tried below has been taken back.
 		assert(node.positionHash == position.computeBoardHash());
 		node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
+		updateCorrectionHistory(position, node, depth);
 		if (!node.bestMove.isEmpty()) {
 			node.killerMove.setKiller(node.bestMove);
 			// The best move of a node in check is an evasion: it says little about the quiet moves of the
