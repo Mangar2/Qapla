@@ -2708,6 +2708,14 @@ No SPRT of its own; the CLOP ran on it.
   file P4 10.5, rank P4 26.7, rank P6 168.7.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-109 118021429 nodes.
 
+## 0.5.0-110 — outside passed pawn as splines with the CLOP values
+
+Branch `pawn-outside-passer-110`, on 0.5.0-109: file 0 / 10 / 40 at 0 / 4 / 7 files, rank 0 / 27 / 169 at index
+0 / 4 / 6 (CLOP on 109), endgame only.
+- **SPRT 110 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113141: **undecided after 20000 games**, LLR −0.41, W 5724 D 8552 L 5724.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-110 116022448 nodes.
+
 ## 0.5.0-111 — correction history by pawn structure
 
 Branch `correction-history`, on release0.5 (play as 89cd626). Volker 2026-12-05, idea 19: a table per search thread
