@@ -124,6 +124,8 @@ namespace ChessEval {
 			value_t result = position.getMaterialAndPSTValue().endgame();
 			result += computePawnValueNoPieceButPawn<WHITE>(position, results, moveRay);
 			result -= computePawnValueNoPieceButPawn<BLACK>(position, results, moveRay);
+			result += computeSeparatedPassedPawns<WHITE>(position, results.passedPawns[WHITE]);
+			result -= computeSeparatedPassedPawns<BLACK>(position, results.passedPawns[BLACK]);
 
 			PawnRace pawnRace;
 			value_t runnerValue = pawnRace.runnerRace(position, 
@@ -383,6 +385,38 @@ namespace ChessEval {
 		}
 
 		/**
+		 * Two passed pawns far apart in a pawn endgame: a lone king cannot stop both. The bonus grows with the number of
+		 * files between the two outermost passers and with how far the less advanced of them has come. When that advance
+		 * is not larger than the distance between their files (smaller, if the opponent is to move), the king cannot
+		 * reach both in time and a race bonus is added. A pawn on its second rank counts as on its third (double step).
+		 */
+		template <Piece COLOR>
+		static value_t computeSeparatedPassedPawns(const MoveGenerator& position, bitBoard_t passedPawns) {
+			std::array<value_t, uint32_t(File::COUNT)> advance{};
+			for (bitBoard_t pp = passedPawns; pp != 0; pp &= pp - 1) {
+				const Square pawnSquare = lsb(pp);
+				value_t rank = value_t(getRank<COLOR>(pawnSquare));
+				if (rank == value_t(Rank::R2)) rank = value_t(Rank::R3);
+				value_t& fileAdvance = advance[uint32_t(getFile(pawnSquare))];
+				fileAdvance = std::max(fileAdvance, rank);
+			}
+			int32_t left = 0;
+			while (left < int32_t(File::COUNT) && advance[left] == 0) left++;
+			int32_t right = int32_t(File::COUNT) - 1;
+			while (right > left && advance[right] == 0) right--;
+			if (left >= right) return 0;
+
+			const value_t gap = value_t(right - left);
+			const value_t progress = std::min(advance[left], advance[right]);
+			value_t result = progress * SEPARATED_PASSERS_GAP_VALUE * (gap - 1);
+			const bool toMove = (COLOR == WHITE) == position.isWhiteToMove();
+			if (toMove ? progress <= gap : progress < gap) {
+				result += progress * SEPARATED_PASSERS_RACE_VALUE;
+			}
+			return result;
+		}
+
+		/**
 		 * Checks, if a passed pawn is connected to another passed pawn
 		 * The other passed pawn must be in an adjacent row - the file is not relevant.
 		 */
@@ -553,6 +587,9 @@ namespace ChessEval {
 		}
 
 		static const value_t RUNNER_BONUS = 300;
+		// Two passed pawns far apart in a pawn endgame, see computeSeparatedPassedPawns
+		static constexpr value_t SEPARATED_PASSERS_GAP_VALUE = 30;
+		static constexpr value_t SEPARATED_PASSERS_RACE_VALUE = 100;
 		
 		static const uint32_t LOOKUP_TABLE_SIZE = 1 << NORTH;
 		static const bitBoard_t LOOKUP_TABLE_MASK = LOOKUP_TABLE_SIZE - 1;
