@@ -33,6 +33,7 @@
 #include "pawntt.h"
 #include "eval-helper.h"
 #include "../basics/uci-parameter-provider.h"
+#include "../basics/monotone-spline.h"
 
 #include "../basics/types.h"
 #include "../basics/pst.h"
@@ -465,10 +466,13 @@ namespace ChessEval {
 			bitBoard_t supported = position.attackMask[COLOR] & ~position.attackMask[OPPONENT];
 			bitBoard_t stopped = position.getPiecesOfOneColorBB<OPPONENT>() |
 				(position.attackMask[OPPONENT] & ~position.attackMask[COLOR]);
+			const File opponentKingFile = getFile(position.getKingSquare<OPPONENT>());
 
 			for (bitBoard_t pp = results.passedPawns[COLOR]; pp != 0; pp &= pp - 1) {
 				Square pawnSquare = lsb(pp);
 				Rank rank = getRank<COLOR>(pawnSquare);
+				const uint32_t fileDistance = uint32_t(std::abs(int32_t(getFile(pawnSquare)) - int32_t(opponentKingFile)));
+				value += EvalValue(0, outsidePasserFileValues[fileDistance] * outsidePasserRankValues[uint32_t(rank)] / 16);
 				if (rank <= Rank::R3) continue;
 				uint32_t index = uint32_t(rank);
 				bool isAttacked = (position.attackMask[OPPONENT] & squareToBB(pawnSquare)) != 0;
@@ -553,6 +557,37 @@ namespace ChessEval {
 		}
 
 		static const value_t RUNNER_BONUS = 300;
+
+		// Passed pawn far from the opponent king (outside passed pawn), endgame only (the game phase takes the role of
+		// the material): file value (files between the pawn and the opponent king) * rank value / 16. Both are monotone
+		// splines through a few points, 0 at index 0. The file value at 7 files is fixed - the product would otherwise
+		// let file and rank value scale against each other; the rank value carries the size.
+		static constexpr int32_t OUTSIDE_PASSER_FILE_P4 = 10;
+		static constexpr int32_t OUTSIDE_PASSER_FILE_P7 = 40;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 32;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P6 = 96;
+
+		static std::array<value_t, 8> computeOutsidePasserCurve(int32_t midIndex, int32_t midValue, int32_t endIndex,
+			int32_t endValue)
+		{
+			std::array<double, 8> curve{};
+			fillArrayMonotoneSpline(curve.data(), curve.size(), { { 0, 0.0 }, { midIndex, double(midValue) },
+				{ endIndex, double(endValue) } });
+			std::array<value_t, 8> result{};
+			for (size_t i = 0; i < result.size(); ++i) result[i] = value_t(std::lround(curve[i]));
+			return result;
+		}
+#ifndef PARAM_OPTIMIZE_PAWN
+		inline static const std::array<value_t, 8> outsidePasserFileValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_FILE_P4, 7, OUTSIDE_PASSER_FILE_P7);
+		inline static const std::array<value_t, 8> outsidePasserRankValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_RANK_P4, 6, OUTSIDE_PASSER_RANK_P6);
+#else
+		inline static std::array<value_t, 8> outsidePasserFileValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_FILE_P4, 7, OUTSIDE_PASSER_FILE_P7);
+		inline static std::array<value_t, 8> outsidePasserRankValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_RANK_P4, 6, OUTSIDE_PASSER_RANK_P6);
+#endif
 		
 		static const uint32_t LOOKUP_TABLE_SIZE = 1 << NORTH;
 		static const bitBoard_t LOOKUP_TABLE_MASK = LOOKUP_TABLE_SIZE - 1;
