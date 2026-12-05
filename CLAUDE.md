@@ -434,6 +434,11 @@ tune them. Choosing "reasonable looking" new values and tuning from there mixes 
 have to be measured separately — afterwards nobody can say whether a gain came from the new shape
 or from the new values.
 
+When the new form cannot reproduce the old values exactly — a monotone spline with a few control
+points through a table of eight values, say — its defaults are fitted **as close as possible** to
+the old values, and the tuning run starts from there. The node count is then not identical; state
+the largest deviation from the old values with the change.
+
 If two of the new coefficients coincide at that starting point and a third one therefore has no
 effect, that is not a reason to move them apart by hand. Tune the two that do have an effect
 first, then the third one against the values they reached.
