@@ -268,3 +268,23 @@ depends on the search depth. SPRT on the Studio at 13.5+0.07, 12 engines, seed 1
 
 **SPRT 0.5.0-111: H1 after 988 games** (22:47, within Volker's condition of ~23:00). The second SPRT of the same pairing
 with bounds 23/28 started on the Studio at once (seed 113161, 13.5+0.07, 12 engines). Merge only with Volker's OK.
+
+**Merge (Volker, ~23:00):** 111 merged into release0.5 (d867426). If the 23/28 SPRT also reaches H1, the merged
+version plays a test in the big qcg tournament on Linux, started there as the next run once Linux is free.
+
+## 2026-12-05 ~23:30 — Linux after SPRT 110: CLOP of the correction history
+
+SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was free.
+
+- **My default:** the next passed pawn step, or waiting for the 23/28 result on the Studio. Every passed pawn step
+  depends on 110, which decided nothing; waiting costs ~0.4 games/s × hours at tournament depth.
+- **What does not depend on the open answer:** 111 is merged, so its two values chGrain (16) and chDepthDivisor (8)
+  are in release0.5 whatever 23/28 shows. They were set by hand, never tuned. A CLOP of them is useful either way.
+- **Time control:** tournament depth 29+0.15, 30 engines. The table is filled by the search (bonus ∝ depth, fill level
+  grows with the size of the search), so the values depend on the search depth indirectly and directly.
+- **Setup:** binary new-versions/Qapla-corrhist-clop (release0.5 35a2a3c with optimizeCorrectionHistory = true, not
+  committed; EPD at defaults 113052993 = release0.5). Ranges chGrain 4..40, chDepthDivisor 2..20 (wide: never tuned),
+  2000 samples (two parameters), seed 113171. Not a pair that cancels: chGrain scales how the table is read,
+  chDepthDivisor how fast it learns and how close it gets to the limit.
+- **Conflict:** if 23/28 reaches H1, the tournament takes Linux; the CLOP is then stopped (it cannot be resumed) or
+  the tournament waits — decided when the result is in.
