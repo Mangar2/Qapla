@@ -134,3 +134,20 @@ separated, towards H0, after 4018. So the coefficients of group 2 do act on the 
 of this size are not as good as the baseline. Hypothesis 2 ("irrelevant") does not hold in this form: the CLOPs found
 value sets that are not worse, but none that is shown to be better. Open: hypothesis 3 (CLOP cannot find an optimum
 among the six), which the running CLOP of the three opponent values with ten times the range addresses.
+
+**Result of the CLOP of the three opponent values with ten times the range (Studio, 2026-12-05 13:42).** −20000..20000,
+own values at the code, opponent at the code values, 5+0.01, 4000 samples: OppBN 70, OppRN 20, OppRB −199 (code
+5 / −18 / −47). Expected if the range had been the limit: estimates far outside ±2000. Observed: all three within
+±200 of the code region, settled in the last hour (≤ 3 cp per hour).
+
+The three CLOPs side by side (cp per pair = value / 16):
+
+| | Linux (opp random, 6 values) | Studio (opp 0, 6 values) | Studio (opp code, 3 values, ×10) | code |
+|---|---|---|---|---|
+| OppBN | −47 | −114 | 70 | 5 |
+| OppRN | 46 | −339 | 20 | −18 |
+| OppRB | −309 | −181 | −199 | −47 |
+
+- The range was not the limit: with ±20000 available, the estimates stay near the code values.
+- OppRB lands in all three runs at −180..−310, i.e. 8-16 cp below the code - the one value the runs agree on.
+- OppBN spreads over 184 points (11 cp), OppRN over 385 points (24 cp), the latter only through the Studio 6-value run.
