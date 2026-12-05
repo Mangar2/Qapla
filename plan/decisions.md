@@ -90,3 +90,16 @@ strength.
 **Check.** Does it follow a default? It stops a pattern instead of continuing it. Will a result soon change it? 102
 ending H0 would not (only says the Studio values are worse); 102 ending H1 would - then the decision is open again.
 103 concerns group 1 in the midgame and does not touch this. CLAUDE.md: no rule broken.
+
+**Revised (Volker 2026-12-05).** The conclusion "the parameters carry no strength" describes the observation, it does not
+explain it - and without an explanation there is no idea how to gain strength. Expected was that three value sets
+15-35 cp apart play differently; that this did not happen is the finding to be explained. Hypotheses, each testable:
+1. the coefficients do not act as intended (a bug) - check: evaluate a few positions (R vs B+N, R+N vs R+B, B vs N)
+   with the baseline, 101 and 102 and compare with the hand-computed difference; minutes;
+2. the phase damps them - configurations with rooks and minors on both sides carry much material, so the endgame
+   share of the phase is small - check: measure in the search with which endgame share these terms count;
+3. they are rarely non-zero at the leaves of the search, as quiescence resolves exchanges - check: count in the eval
+   how often the group 2 contribution is relevant at the leaves;
+4. other terms (piece values, bishop pair, mobility) cover the same - follows if 1-3 explain nothing.
+Next: 1 first (almost free, and a bug would invalidate everything else), then 2 and 3 with a counting build. Closing
+group 2 is withdrawn until the cause is known.
