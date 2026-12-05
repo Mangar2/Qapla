@@ -225,3 +225,13 @@ files first - build both, SPRT, maybe CLOP. One factor per comparison: two versi
 - 0.5.0-108 = B (piece / file / rank factors as products), SPRT on the Studio at the scaled short time control. qet
   rounds the increment to 10 ms, so it runs at 2.3+0.01 instead of 2.3+0.005 (about 7 % more time per game than the
   Linux equivalent); CLAUDE.md now gives 2.1+0.01 for the Studio. EPD 115111242.
+
+**2026-12-05 ~20:10 - 107 H0; Linux free -> CLOP of the reformulated outside passer (109).** 0.5.0-107 (separated
+passers in pawn endgames): H0 after 17613 games, moved to dead/. Linux free while 108 still runs on the Studio.
+Default: wait for 108. Against it: Volker's reformulation of the outside passer (material factor out, endgame only,
+monotone splines through 0 / index 4 / last index, file value at 7 fixed because the product would let file and rank
+scale against each other) is what he wants to tune whatever 108 shows; its CLOP does not depend on 108's outcome.
+Decision: 0.5.0-109 = release0.5 + the spline form, fitted as close as possible to 108 for a knight on the board (the
+material factor 5 folded into the file value): deviations up to ~18 cp (a6 with the king seven files away: 142
+instead of 160). EPD 118021429. CLOP on Linux of file P4 (10, 0..40), rank P4 (32, 0..160), rank P6 (96, 0..400),
+5+0.01, 30 engines, 3000 samples, seed 113131; its SPRT against release0.5 follows on Linux.
