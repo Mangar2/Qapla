@@ -200,3 +200,16 @@ durch"). The confirmation on the Studio is stopped at 2047 games (LLR −0.41), 
 another CLOP setup, closing group 2) depends on what Volker concludes from the group 2 series - that is the open
 question, and it is his. No CLOP waits for its SPRT, no confirmation is pending, and nothing else is queued that does
 not depend on that answer. Decision: the Studio waits for Volker; reason stated in the report.
+
+## 2026-12-05 ~18:10 — Imbalance tuning ends (Volker)
+
+Volker: the one success (0.5.0-097, endgame pawn coefficients of knight, bishop and rook) fixed a weakness he had seen
+in games - Qapla felt comfortable with extra pawns for a piece and then lost them one by one to the two pieces. All
+further tuning (group 1 midgame 103; group 2 endgame 101, 102, 105, 106 from four CLOPs with different ranges,
+opponents and seeds) found value sets that are not worse but none that is better; only clearly wrong values (104)
+are worse. The imbalance is good enough as it is; further optimising it is given up.
+
+My addition: the success started from an observed misjudgement (games, then test/eval-weakness/piece-vs-pawns.py),
+the failures from tuning groups on suspicion. If the imbalance is touched again, then only where a concrete
+misjudgement is visible in games - this also holds for the never tested groups 3 (queen) and 4 (diagonal).
+Branches 101-106 stay until Volker decides whether they go to dead/.
