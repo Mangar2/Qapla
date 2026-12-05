@@ -562,6 +562,7 @@ namespace ChessEval {
 		// the material): file value (files between the pawn and the opponent king) * rank value / 16. Both are monotone
 		// splines through a few points, 0 at index 0. The file value at 7 files is fixed - the product would otherwise
 		// let file and rank value scale against each other; the rank value carries the size.
+		// SPRT 0.5.0-110 against release0.5 89cd626 at 5+0.01: undecided after 20000 games (maxgames), LLR -0.41, bounds -2/+3
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P4 = 10;
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P7 = 40;
 		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 27;
