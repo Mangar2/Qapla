@@ -2675,3 +2675,13 @@ opponent BN 148, RN −26, RB −11 (before 5 / −18 / −47; the Studio run ga
   values, unscaled 5+0.01, seed 113101) was stopped at 2047 games (LLR −0.41) once H1 was out of reach on Linux.
 - EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-106 116239482 nodes.
 - Kept as `dead/imbalance-eg-opp-106` (Volker 2026-12-05: imbalance tuning ends).
+
+## 0.5.0-107 — two passed pawns far apart in pawn endgames
+
+Branch `dead/pawn-separated-passers-107`, on release0.5 (play as 89cd626). Volker 2026-12-05 saw Qapla misjudge passed
+pawns on both wings. In pawn endgames (K+Ps against K+Ps) a bonus for the two outermost passed pawns of a side: 30 per
+file between them (minus one) times the progress of the less advanced one, plus 100 times that progress when it is not
+larger than the file distance (smaller, if the opponent is to move) - the lone king cannot reach both.
+- **SPRT 107 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113111: **H0
+  accepted after 17613 games**, W 4591 D 8304 L 4718. Moved to `dead/pawn-separated-passers-107`.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-107 119119742 nodes.
