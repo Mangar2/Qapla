@@ -163,6 +163,7 @@ namespace ChessEval {
 
 		// PP, PN, PB, PR, PQ, NP, NN, NB, NR, NQ, BP, BN, BB, BR, BQ, RP, RN, RB, RR, RQ, QP, QN, QB, QR, QQ
 		// Knight, bishop and rook against pawns in the midgame (own NP/BP/RP, opponent NP/BP/RP) retuned in 0.5.0-103
+		// SPRT 0.5.0-103 against release0.5 at 5+0.01 (M4): undecided after 20000 games (maxgames), LLR -1.17, bounds -2/+3
 		static constexpr CoeffMatrix OWN_COEFF_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
 			{{ 30, -13, 0, 0, 0 }},
