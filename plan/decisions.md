@@ -316,3 +316,14 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
   against 0.5.0-112. chMatGrain and chMatDepthDivisor start at the pawn values (16 / 8), untuned.
 - **Coupling with the Linux CLOP:** both tables add to the same corrected eval, so the CLOP values (tuned without the
   material table) apply to 112 and the combination has to be measured once both results are in.
+
+## 2026-12-06 ~00:30 — M4: correction history by previous move (0.5.0-114)
+
+- **My default:** M4 idle ("no independent run open").
+- **Against it:** the third index of idea 19, the move continuation, is independent of both running results and can be
+  measured against 0.5.0-112 like 113. Idle time is a loss.
+- **Form:** one table by side to move and moving piece + target square of the previous move (root, null move: slot 0).
+  Only the previous move: quiescence has it at hand (lastMove), the move before it not. Own grain/divisor
+  chContGrain 16, chContDepthDivisor 8, untuned. Built on 112 without the material table - one factor per test.
+- **Proof of the wiring:** continuation update disabled → 113052993 (identical to 112), active → 114629159.
+- **Settings:** tournament depth for the M4, 19.5+0.1, 8 engines, bounds -2/+3, seed 113191, against 0.5.0-112.
