@@ -65,6 +65,21 @@ The two free threads are not spare capacity, they are for qapla-engine-tester it
 but it drives every engine process, writes the pgn and keeps the state file — a run that claims
 every thread starves its own driver.
 
+## Waiting for Volker is a decision too
+
+**Leaving a machine idle until Volker decides is a decision like any other and goes through the
+explicit-decision skill.** It needs a reason that can be stated: which open question only Volker can
+answer, why no run is useful without that answer, and what the waiting costs. "Volker has not said
+anything yet" is not such a reason; neither is carrying an instruction that was given for one
+situation ("start nothing after these two SPRTs") over to the next.
+
+**Waiting time is a real loss.** Every hour a machine stands idle is an hour of games that is gone
+for good — on Linux at 5+0.01 that is around 10000 games. So before leaving a machine idle, look for
+the most useful run that does not depend on the open answer: the SPRT that belongs to a finished
+CLOP, a run that measures something the decision will need anyway, a pending confirmation. Only when
+no such run exists is waiting the right decision, and the reason is written into
+`plan/decisions.md` and stated in the report.
+
 ## Mandatory: node-count comparison run for behaviour-neutral engine changes
 
 Any change to the engine that is **not supposed to change how it plays** (refactorings,
