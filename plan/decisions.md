@@ -213,3 +213,15 @@ My addition: the success started from an observed misjudgement (games, then test
 the failures from tuning groups on suspicion. If the imbalance is touched again, then only where a concrete
 misjudgement is visible in games - this also holds for the never tested groups 3 (queen) and 4 (diagonal).
 Branches 101-106 stay until Volker decides whether they go to dead/.
+
+## 2026-12-05 ~18:30 — Passed pawn terms from Spike (Volker)
+
+Volker saw Qapla misjudge a game where the opponent had passed pawns on both wings, without pieces or with a knight.
+Qapla has a distant passed pawn bonus (pawn endgames only), the pawn race (pawn endgames only) and kingNearPassedPawn
+(king distance only up to 3 squares). Missing: (A) two passed pawns far apart in pawn endgames, (B) an outside passed
+pawn term that also works with pieces and grows with the distance of the opponent king. Volker: no measurement in game
+files first - build both, SPRT, maybe CLOP. One factor per comparison: two versions.
+- 0.5.0-107 = A (gap value 30, race value 100), SPRT on Linux at 5+0.01, EPD 119119742.
+- 0.5.0-108 = B (piece / file / rank factors as products), SPRT on the Studio at the scaled short time control. qet
+  rounds the increment to 10 ms, so it runs at 2.3+0.01 instead of 2.3+0.005 (about 7 % more time per game than the
+  Linux equivalent); CLAUDE.md now gives 2.1+0.01 for the Studio. EPD 115111242.
