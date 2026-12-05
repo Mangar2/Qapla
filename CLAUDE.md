@@ -229,6 +229,20 @@ searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
 
 Give it as `--each tc=...` before the `--engine` blocks, as described above.
 
+**The short time control is scaled per machine in the same way.** The ini's 5+0.01 is meant for Linux
+with 30 engines; the other machines search more nodes per second per engine and need a shorter time
+for the same depth, by the factor of the table above:
+
+| machine | engines in parallel | short time control |
+|---|---|---|
+| Linux | 30 | 5+0.01 |
+| Studio | 12 | 2.3+0.005 |
+| M4 | 8 | 3.4+0.007 |
+
+Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
+SPRT — otherwise play at different depths, and a difference between them cannot be told apart from
+the difference in depth.
+
 ### An SPRT has exactly one output
 
 **H0 accepted, H1 accepted, or undecided. Nothing else.**
