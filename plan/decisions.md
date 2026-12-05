@@ -288,3 +288,15 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
   chDepthDivisor how fast it learns and how close it gets to the limit.
 - **Conflict:** if 23/28 reaches H1, the tournament takes Linux; the CLOP is then stopped or
   the tournament waits — decided when the result is in.
+
+## 2026-12-06 00:10 — SPRT 111 bounds 23/28: H1 after 1693 games; Linux CLOP against the tournament
+
+0.5.0-112 = release0.5 with 111 (EPD 113052993, identical), built on Linux with NATIVE=1 and copied to
+~/chess/release05/versions/Qapla_0.5.0-112. Volker's order: it plays in the big qcg tournament on Linux next.
+
+- **Conflict:** Linux runs the correction history CLOP (175/2000 samples at 23:52, ~03:45 to go).
+- **My default:** stop my run at once, because the order says "next".
+- **Against it:** the tournament runs in Volker's qcg, whose remote control does not answer. It starts only when
+  Volker starts it. Stopping the CLOP now would leave Linux idle until then and throw away the samples so far.
+- **Decision:** the CLOP keeps running. When Volker starts the tournament, the CLOP is stopped at the same moment, so
+  the tournament still comes next and gets the whole machine.
