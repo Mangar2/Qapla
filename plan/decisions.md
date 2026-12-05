@@ -151,3 +151,22 @@ The three CLOPs side by side (cp per pair = value / 16):
 - The range was not the limit: with ±20000 available, the estimates stay near the code values.
 - OppRB lands in all three runs at −180..−310, i.e. 8-16 cp below the code - the one value the runs agree on.
 - OppBN spreads over 184 points (11 cp), OppRN over 385 points (24 cp), the latter only through the Studio 6-value run.
+
+## 2026-12-05 ~14:45 — Idle machines after the group 2 results
+
+**Question.** Linux and the M4 are idle; Volker has not yet decided on group 2. Wait, or run something?
+
+**My default.** Wait for Volker ("nothing without him") - carried over from an instruction for another situation.
+
+**Known.** Volker 2026-12-04 asked for the same CLOP to be repeated with another seed to see whether the same comes
+out. The opponent-only CLOP with ten times the range (Studio, seed 113061) is finished, its SPRT 0.5.0-105 runs on the
+Studio. A repetition with another seed tells whether its estimates reproduce - useful whatever Volker decides and
+whatever 105 shows. Idle time is a loss (CLAUDE.md, Volker 2026-12-05). The M4 is excluded from imbalance work by
+Volker (too slow), apart from runs he names.
+
+**Decision.** Linux: repeat the opponent-only CLOP ×10 with seed 113081, otherwise identical (5+0.01, 30 engines,
+4000 samples). M4: stays idle - the only reason is Volker's standing exclusion from imbalance work; nothing else
+independent of the open answer is pending for it.
+
+**Check.** Not chained behind a measurement: the repetition does not depend on the result of 105. Its SPRT follows
+on Linux as soon as it ends.
