@@ -2664,3 +2664,14 @@ opponent values only, own values at the code: −20000..20000 (UCI limits ±3000
   113071: **H0 accepted after 12283 games**, W 2878 D 6402 L 3003.
 - EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-105 108014636 nodes.
 - Kept as `dead/imbalance-eg-opp-105` (Volker 2026-12-05: imbalance tuning ends).
+
+## 0.5.0-106 — endgame imbalance, opponent knight/bishop/rook from the repeated CLOP with ten times the range
+
+Branch `dead/imbalance-eg-opp-106`, on release0.5 (play as 89cd626). Repetition of the 0.5.0-105 CLOP on Linux with
+another seed (113081), otherwise identical (opponent values only, −20000..20000, 5+0.01, 30 engines, 4000 samples):
+opponent BN 148, RN −26, RB −11 (before 5 / −18 / −47; the Studio run gave 70 / 20 / −199).
+- **SPRT 106 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113091: **undecided after 20000 games**, LLR +0.36, W 5278 D 9482 L 5240. A confirmation run on the Studio (same
+  values, unscaled 5+0.01, seed 113101) was stopped at 2047 games (LLR −0.41) once H1 was out of reach on Linux.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-106 116239482 nodes.
+- Kept as `dead/imbalance-eg-opp-106` (Volker 2026-12-05: imbalance tuning ends).
