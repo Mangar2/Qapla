@@ -186,6 +186,7 @@ namespace ChessEval {
 		// test/eval-weakness/piece-vs-pawns.py)
 		// SPRT 0.5.0-097 against 096 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 5776 games
 		// Knight, bishop and rook against each other in the endgame (own BN/RN/RB, opponent BN/RN/RB) retuned in 0.5.0-101
+		// SPRT 0.5.0-101 against release0.5 89cd626 at 5+0.01 (Linux): undecided after 20000 games (maxgames), LLR +0.85, bounds -2/+3
 		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
 			{{ 125, -13, 0, 0, 0 }},
