@@ -127,3 +127,10 @@ pair). This excludes, if it finds a clear optimum, both a range problem and a da
 opponent values. UCI limits widened to ±30000 (026b7c9). Machine: the Studio as soon as SPRT 102 ends (~10:10); time
 control 5+0.01 (the imbalance does not depend on the search depth); opponent at the code values; 4000 samples (3
 parameters).
+
+**Result of SPRT 0.5.0-104 (arbitrary ±300), 2026-12-05.** H0 accepted after 4018 games (W 1004 D 1864 L 1150). The
+two CLOP value sets (101, 102) were not separated from the baseline in ~20000 games each; the arbitrary set was
+separated, towards H0, after 4018. So the coefficients of group 2 do act on the playing strength - arbitrary values
+of this size are not as good as the baseline. Hypothesis 2 ("irrelevant") does not hold in this form: the CLOPs found
+value sets that are not worse, but none that is shown to be better. Open: hypothesis 3 (CLOP cannot find an optimum
+among the six), which the running CLOP of the three opponent values with ten times the range addresses.
