@@ -185,18 +185,19 @@ namespace ChessEval {
 		// (Volker 2026-12-02: in the endgame the side with pawns for a minor piece was rated too high, see
 		// test/eval-weakness/piece-vs-pawns.py)
 		// SPRT 0.5.0-097 against 096 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 5776 games
+		// Knight, bishop and rook against each other in the endgame (own BN/RN/RB, opponent BN/RN/RB) retuned in 0.5.0-101
 		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
 			{{ 15, 0, 0, 0, 0 }},
 			{{ 125, -13, 0, 0, 0 }},
-			{{ 53, 40, 14, 0, 0 }},
-			{{ 28, 42, 83, 16, 0 }},
+			{{ 53, -193, 14, 0, 0 }},
+			{{ 28, -126, -291, 16, 0 }},
 			{{ 2, -36, -23, -46, 80 }}
 		}};
 		static constexpr CoeffMatrix OPP_COEFF_EG_DEFAULT = {{
 			{{ 0, 0, 0, 0, 0 }},
 			{{ 82, 0, 0, 0, 0 }},
-			{{ 126, 5, 0, 0, 0 }},
-			{{ 176, -18, -47, 0, 0 }},
+			{{ 126, -47, 0, 0, 0 }},
+			{{ 176, 46, -309, 0, 0 }},
 			{{ 106, 27, -4, 21, 0 }}
 		}};
 
