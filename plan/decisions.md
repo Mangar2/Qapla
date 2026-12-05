@@ -300,3 +300,19 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
   Volker starts it. Stopping the CLOP now would leave Linux idle until then and throw away the samples so far.
 - **Decision:** the CLOP keeps running. When Volker starts the tournament, the CLOP is stopped at the same moment, so
   the tournament still comes next and gets the whole machine.
+
+## 2026-12-06 00:20 — Studio after 111/23-28: correction history by material (0.5.0-113)
+
+- **My default:** "M4/Studio free - no independent run open", as written for the M4 before.
+- **Against it:** idea 19 (Volker's order) names three indices - pawn key, material, move continuation; 111 built only
+  the pawn key. The other two are the rest of the same order, and they do not depend on the Linux CLOP: they can be
+  measured against 0.5.0-112 with the pawn table at its defaults.
+- **Which first:** material. The board carries a material signature already, so search and quiescence get it the same
+  way as the pawn hash. Continuation needs the moves of the stack, which quiescence does not have at hand.
+- **Proof of the wiring:** with the material update disabled the node count is identical to release0.5 (113052993),
+  active 123340983. The first two M4 checks were invalid: tmp/make-hce.sh without arguments builds Debug, the Release
+  binary was the old one; repeated with `Release -j`.
+- **Settings:** tournament depth 13.5+0.07 (the table is filled by the search), 12 engines, bounds -2/+3, seed 113181,
+  against 0.5.0-112. chMatGrain and chMatDepthDivisor start at the pawn values (16 / 8), untuned.
+- **Coupling with the Linux CLOP:** both tables add to the same corrected eval, so the CLOP values (tuned without the
+  material table) apply to 112 and the combination has to be measured once both results are in.
