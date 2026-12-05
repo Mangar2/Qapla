@@ -383,6 +383,21 @@ namespace ChessEval {
 		}
 
 		/**
+		 * Material points of a side for the outside passed pawn: 1 + max(0, 6 - 3 * queens - rooks - bishops - knights),
+		 * one more for a lone queen. The fewer pieces the side has, the higher, so the more an opponent passed pawn
+		 * far from its king counts.
+		 */
+		template <Piece COLOR>
+		static uint32_t computeOutsidePasserPiecePoints(const MoveGenerator& position) {
+			const int32_t queens = int32_t(popCount(position.getPieceBB(QUEEN + COLOR)));
+			const int32_t rooks = int32_t(popCount(position.getPieceBB(ROOK + COLOR)));
+			const int32_t minors = int32_t(popCount(position.getPieceBB(BISHOP + COLOR) | position.getPieceBB(KNIGHT + COLOR)));
+			int32_t points = std::max(0, 6 - 3 * queens - rooks - minors) + 1;
+			if (queens == 1 && rooks == 0 && minors == 0) points++;
+			return uint32_t(std::min(points, 7));
+		}
+
+		/**
 		 * Checks, if a passed pawn is connected to another passed pawn
 		 * The other passed pawn must be in an adjacent row - the file is not relevant.
 		 */
@@ -465,10 +480,16 @@ namespace ChessEval {
 			bitBoard_t supported = position.attackMask[COLOR] & ~position.attackMask[OPPONENT];
 			bitBoard_t stopped = position.getPiecesOfOneColorBB<OPPONENT>() |
 				(position.attackMask[OPPONENT] & ~position.attackMask[COLOR]);
+			const uint32_t opponentPiecePoints = computeOutsidePasserPiecePoints<OPPONENT>(position);
+			const File opponentKingFile = getFile(position.getKingSquare<OPPONENT>());
 
 			for (bitBoard_t pp = results.passedPawns[COLOR]; pp != 0; pp &= pp - 1) {
 				Square pawnSquare = lsb(pp);
 				Rank rank = getRank<COLOR>(pawnSquare);
+				const uint32_t fileDistance = uint32_t(std::abs(int32_t(getFile(pawnSquare)) - int32_t(opponentKingFile)));
+				const value_t outsideValue = OUTSIDE_PASSER_PIECE_FACTOR[opponentPiecePoints]
+					* OUTSIDE_PASSER_FILE_FACTOR[fileDistance] * OUTSIDE_PASSER_RANK_FACTOR[uint32_t(rank)];
+				value += EvalValue(outsideValue, outsideValue);
 				if (rank <= Rank::R3) continue;
 				uint32_t index = uint32_t(rank);
 				bool isAttacked = (position.attackMask[OPPONENT] & squareToBB(pawnSquare)) != 0;
@@ -553,6 +574,12 @@ namespace ChessEval {
 		}
 
 		static const value_t RUNNER_BONUS = 300;
+		// Passed pawn far from the opponent king (outside passed pawn), for midgame and endgame alike:
+		// piece factor (opponent material points) * file factor (files between the pawn and the opponent king)
+		// * rank factor (rank of the pawn)
+		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_PIECE_FACTOR = { 0, 0, 0, 1, 2, 3, 5, 8 };
+		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_FILE_FACTOR = { 0, 0, 0, 1, 2, 3, 5, 8 };
+		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_RANK_FACTOR = { 0, 1, 1, 2, 2, 4, 6, 6 };
 		
 		static const uint32_t LOOKUP_TABLE_SIZE = 1 << NORTH;
 		static const bitBoard_t LOOKUP_TABLE_MASK = LOOKUP_TABLE_SIZE - 1;
