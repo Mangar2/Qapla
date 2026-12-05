@@ -181,3 +181,5 @@ chance. If SPRT 0.5.0-106 (Linux, 5+0.01) ends with H1, the same values are test
 Studio-scaled time control 2.3+0.005, 12 engines, a new seed. If that also ends with H1, the conclusion is that CLOP
 is not able to find the optimum of these material relations among the six values together - probably because too
 much depends on each other. The confirmation starts when the Studio is free (SPRT 105 ends at ~19:20 at the latest).
+Changed (Volker): the confirmation on the Studio runs at the same unscaled 5+0.01 as 105, on purpose - it also checks
+whether the double node rate of the Studio at the same time control changes anything (Volker expects it does not).
