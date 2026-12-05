@@ -2747,3 +2747,12 @@ Both tables learn the same difference between search result and corrected static
 - SPRT 113 against 0.5.0-112 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113181:
   running since 2026-12-06 00:20.
 
+## 0.5.0-114 — correction history by previous move
+
+Branch `correction-history-continuation`, on 0.5.0-112 (without 113). Idea 19, third index: a second correction table by
+side to move and moving piece + target square of the previous move, with its own grain chContGrain (16) and depth
+divisor chContDepthDivisor (8). Both tables learn the same difference; the correction is the sum.
+- EPD wmtest depth 18: with the continuation update disabled 113052993 (identical to 112), active 114629159.
+- SPRT 114 against 0.5.0-112 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191: running
+  since 2026-12-06 ~00:30.
+
