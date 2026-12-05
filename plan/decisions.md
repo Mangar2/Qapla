@@ -253,3 +253,15 @@ already running. Stopped at 29156 games, LLR −1.12, recorded as no H1, moved t
 
 **Studio idle - decision.** Every next passed pawn step (merge, further tuning, a combined test) depends on SPRT 110;
 no CLOP waits for its SPRT and no confirmation is pending. The Studio waits for 110 or for Volker.
+
+## 2026-12-05 ~22:00 — Correction history (Volker, idea 19)
+
+Built as 0.5.0-111 (branch `correction-history`): a table of 2 × 16384 int16 per search thread, indexed by side to
+move and the low bits of the pawn hash, cleared only for a new game. The static eval of a node in the search
+(adjustedEval, before a TT value replaces it) and the stand-pat value of quiescence are corrected by entry / chGrain
+(16). At the end of a node the difference best value − corrected static eval is learned (bonus = difference × depth /
+chDepthDivisor (8), limited to ±256; entry += bonus − entry × |bonus| / 1024), not in check, not after a capture or
+promotion as best move, not for mate values, and only when the bound allows it. Both values are tunable in the new
+group SearchConfig::optimizeCorrectionHistory. No non-pawn hashes (Qapla has none). EPD 113052993 (release0.5
+118765927), identical on M4 and Studio. Time control: tournament depth - the table is filled by the search, so it
+depends on the search depth. SPRT on the Studio at 13.5+0.07, 12 engines, seed 113151.
