@@ -34,6 +34,10 @@
 
 namespace QaplaSearch {
 
+	/**
+	 * SPRT 0.5.0-111 against release0.5 89cd626 at 13.5+0.07 (Studio, tournament depth): H1 accepted after 988 games,
+	 * bounds -2/+3.
+	 */
 	class CorrectionHistory {
 	public:
 		/**
