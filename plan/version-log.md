@@ -2707,3 +2707,17 @@ No SPRT of its own; the CLOP ran on it.
 - CLOP on Linux, 5+0.01, 30 engines, 3000 samples, seed 113131, file P4 0..40, rank P4 0..160, rank P6 0..400:
   file P4 10.5, rank P4 26.7, rank P6 168.7.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-109 118021429 nodes.
+
+## 0.5.0-111 — correction history by pawn structure
+
+Branch `correction-history`, on release0.5 (play as 89cd626). Volker 2026-12-05, idea 19: a table per search thread
+(2 × 16384 int16, by side to move and the low bits of the pawn hash, cleared for a new game) learns at the end of every
+node the difference between the best value and the corrected static eval (bonus = difference × depth / 8, limited to
+±256; entry += bonus − entry × |bonus| / 1024), not in check, not after a capture or promotion as best move, not for
+mate values and only when the bound allows it. The static eval of the search (before a TT value replaces it) and the
+stand-pat value of quiescence get entry / 16 added - so forward futility, the null move condition, improving and stand
+pat work with the corrected value. chGrain (16) and chDepthDivisor (8) are tunable in SearchConfig::optimizeCorrectionHistory.
+- **SPRT 111 against release0.5 89cd626** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
+  opening seed 113151: **H1 accepted after 988 games**, W 299 D 532 L 157.
+- A second SPRT of the same pairing with bounds 23/28 (Volker) runs on the Studio, seed 113161.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-111 113052993 nodes.
