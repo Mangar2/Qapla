@@ -175,3 +175,9 @@ on Linux as soon as it ends.
 OppRN −26, OppRB −11. Against the Studio run (seed 113061: 70 / 20 / −199): BN 5 cp apart, RN 3 cp, RB 12 cp. Both
 far inside ±20000 and near the code region. OppRB, the value the three six-value and ten-times runs had agreed on
 (−180..−310), lands at −11 here. SPRT 0.5.0-106 with these values runs on Linux.
+
+**Volker 2026-12-05 ~17:10 - confirmation of a possible H1.** After so many tries one of them can end positive by
+chance. If SPRT 0.5.0-106 (Linux, 5+0.01) ends with H1, the same values are tested again on the Studio with the
+Studio-scaled time control 2.3+0.005, 12 engines, a new seed. If that also ends with H1, the conclusion is that CLOP
+is not able to find the optimum of these material relations among the six values together - probably because too
+much depends on each other. The confirmation starts when the Studio is free (SPRT 105 ends at ~19:20 at the latest).
