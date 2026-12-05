@@ -103,3 +103,17 @@ explain it - and without an explanation there is no idea how to gain strength. E
 4. other terms (piece values, bishop pair, mobility) cover the same - follows if 1-3 explain nothing.
 Next: 1 first (almost free, and a bug would invalidate everything else), then 2 and 3 with a counting build. Closing
 group 2 is withdrawn until the cause is known.
+
+**Check of hypothesis 1 (bug), 2026-12-05.** Imbalance part of the eval (xboard `eval`) of the baseline release0.5
+(89cd626-equivalent binary) against 0.5.0-104 (group 2 at alternating ±300), endgame value, against the hand-computed
+difference of the group 2 share (white minus black, /16):
+
+| position | group 2 share | expected change | baseline eg | 104 eg | change |
+|---|---|---|---|---|---|
+| R vs B+N (`4k3/pp3ppp/2n1b3/8/8/8/PP3PPP/3R2K1 w`) | OppRN + OppRB − OwnBN | −12.2 | −62 | −74 | −12 |
+| R+N vs R+B (`4k3/pp3ppp/2b1r3/8/8/2N5/PP3PPP/3R2K1 w`) | OwnRN − OwnRB − OppBN − OppRN + OppRB | −14.1 | 2 | −11 | −13 |
+| N vs B (`4k3/pp3ppp/2b5/8/8/2N5/PP3PPP/6K1 w`) | −OppBN | −18.4 | 6 | −11 | −17 |
+| R vs N (`4k3/pp3ppp/2n5/8/8/8/PP3PPP/3R2K1 w`) | OppRN | −17.6 | 0 | −17 | −17 |
+
+The midgame values are unchanged, as they should be. The coefficients act as intended in the eval; hypothesis 1 is
+excluded at the level of the evaluation. SPRT 0.5.0-104 (arbitrary ±300) runs on Linux for hypothesis 2/3.
