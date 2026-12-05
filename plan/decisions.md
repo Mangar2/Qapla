@@ -239,3 +239,9 @@ instead of 160). EPD 118021429. CLOP on Linux of file P4 (10, 0..40), rank P4 (3
 **2026-12-05 ~20:30 - SPRT 108 undecided at 20000 games, LLR +2.01.** CLAUDE.md: when the LLR is still close to a bound
 at the ini's 20000 games, continue with a raised limit and the same state file. Continued on the Studio to 30000
 (same call, same time control 2.3+0.01). The Studio stays on it; no other run waits for it.
+
+**CLOP 109 result (2026-12-05 21:22):** file at 4 = 10.5, rank at index 4 = 26.7, rank at index 6 = 168.7 (start
+10 / 32 / 96). Settled in the last half hour. A pawn on the 7th rank seven files from the opponent king now gets
+40 × 169 / 16 = 422 cp (start 240). Check against the idea: an outside passer on the 7th rank far from the king is
+close to queening - a large value fits. 0.5.0-110 = 109 with 10 / 27 / 169, EPD 116022448; SPRT on Linux against
+release0.5 at 5+0.01, seed 113141.
