@@ -191,3 +191,12 @@ is ordered only for an H1. Against it: waiting costs those 45 min for sure. Star
 Studio now costs the same 45 min at most if 106 does not end with H1 (then it is stopped), and saves 45 min if it does.
 Decision: build 0.5.0-106 on the Studio and start its confirmation now (unscaled 5+0.01, as ordered); stop it if 106
 on Linux ends without H1.
+
+**2026-12-05 ~18:00 - 106 on Linux cannot reach H1 any more** (LLR +0.74 at 16297 of 20000 games, Volker: "das ist
+durch"). The confirmation on the Studio is stopped at 2047 games (LLR −0.41), as planned. Linux plays 106 to maxgames
+(~20 min) for a clean final result.
+
+**Studio idle - decision.** Default: start the next imbalance step. Against it: every candidate (next group,
+another CLOP setup, closing group 2) depends on what Volker concludes from the group 2 series - that is the open
+question, and it is his. No CLOP waits for its SPRT, no confirmation is pending, and nothing else is queued that does
+not depend on that answer. Decision: the Studio waits for Volker; reason stated in the report.
