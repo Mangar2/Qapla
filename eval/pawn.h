@@ -577,6 +577,8 @@ namespace ChessEval {
 		// Passed pawn far from the opponent king (outside passed pawn), for midgame and endgame alike:
 		// piece factor (opponent material points) * file factor (files between the pawn and the opponent king)
 		// * rank factor (rank of the pawn)
+		// SPRT 0.5.0-108 against release0.5 89cd626 at 2.3+0.01 (Studio): no H1 - LLR +2.01 at 20000 games, continued and
+		// stopped at 29156 games with LLR -1.12, bounds -2/+3
 		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_PIECE_FACTOR = { 0, 0, 0, 1, 2, 3, 5, 8 };
 		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_FILE_FACTOR = { 0, 0, 0, 1, 2, 3, 5, 8 };
 		static constexpr std::array<value_t, 8> OUTSIDE_PASSER_RANK_FACTOR = { 0, 1, 1, 2, 2, 4, 6, 6 };
