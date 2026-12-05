@@ -2727,6 +2727,8 @@ stand-pat value of quiescence get entry / 16 added - so forward futility, the nu
 pat work with the corrected value. chGrain (16) and chDepthDivisor (8) are tunable in SearchConfig::optimizeCorrectionHistory.
 - **SPRT 111 against release0.5 89cd626** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
   opening seed 113151: **H1 accepted after 988 games**, W 299 D 532 L 157.
-- A second SPRT of the same pairing with bounds 23/28 (Volker) runs on the Studio, seed 113161.
+- **Second SPRT of the same pairing, bounds 23/28** (Volker), Studio, 13.5+0.07, 12 engines, seed 113161:
+  **H1 accepted after 1693 games**, W 491 D 922 L 280 (2026-12-06 00:06).
+- Tournament candidate: release0.5 with 111 tagged as 0.5.0-112 for the big qcg tournament on Linux (Volker).
 - Merged into release0.5 (Volker 2026-12-05); release0.5 now 113052993 nodes.
 - EPD wmtest depth 18: release0.5 118765927 → 0.5.0-111 113052993 nodes.
