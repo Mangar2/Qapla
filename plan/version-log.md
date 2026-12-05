@@ -2621,3 +2621,14 @@ seed 112991 (UCI limits widened to ±3000 for it): own BN −193, RN −126, RB 
 - **SPRT 101 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
   113021: **undecided after 20000 games**, LLR +0.85, W 5373 D 9317 L 5310. Branch kept, Volker decides.
 - EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-101 106572708 nodes.
+
+## 0.5.0-102 — endgame imbalance of knight, bishop and rook against each other, wide CLOP with the opponent at 0
+
+Branch `imbalance-eg-minor-102`, on release0.5 89cd626 (097 + 094). Control run to 0.5.0-101: CLOP on the Studio, all six
+coefficients in −2000..2000, the fixed opponent at 0 for all six, 13.5+0.07, 12 engines, 5000 samples, seed 112991:
+own BN −229, RN −113, RB 270; opponent BN −114, RN −339, RB −181 (before 40 / 42 / 83 and 5 / −18 / −47; 101 had
+−193 / −126 / −291 and −47 / 46 / −309).
+- **SPRT 102 against release0.5 89cd626** at 5+0.01 on the Studio, 12 engines, bounds −2/+3, maxgames 20000, opening
+  seed 113031: **no H1** - ended by Volker at 19187 games, where H1 was out of reach (LLR −1.29, W 4618 D 9908 L 4661).
+  Branch kept, Volker decides.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-102 112195776 nodes.
