@@ -265,3 +265,6 @@ promotion as best move, not for mate values, and only when the bound allows it. 
 group SearchConfig::optimizeCorrectionHistory. No non-pawn hashes (Qapla has none). EPD 113052993 (release0.5
 118765927), identical on M4 and Studio. Time control: tournament depth - the table is filled by the search, so it
 depends on the search depth. SPRT on the Studio at 13.5+0.07, 12 engines, seed 113151.
+
+**SPRT 0.5.0-111: H1 after 988 games** (22:47, within Volker's condition of ~23:00). The second SPRT of the same pairing
+with bounds 23/28 started on the Studio at once (seed 113161, 13.5+0.07, 12 engines). Merge only with Volker's OK.
