@@ -185,15 +185,24 @@ the thousands say nothing, do not read a tendency into them.
 qet signals the result via its exit code: 14 = H1 accepted, 15 = H0 accepted, 16 = undecided
 within maxgames. A non-zero exit code here is a result, not an error.
 
-### Anything that depends on the history tables runs at tournament depth
+### Short time control or tournament depth: decided per change
 
-**Every SPRT and every CLOP of something that reads or fills the history tables — move ordering,
-the history in the late move reduction or in pruning, the continuation history, the follow-up
-move — runs at the equivalent of the tournament's 20+0.1, never at the 5+0.01 of the ini.** Short
-games do not fill the tables the way real games do, and what the tables are worth changes with
-that: not halving the butterfly board between searches won its SPRT at 2+0.004 and is worth
-nothing at tournament depth (0.5.0-036 against the same with halving, 2000 games: −3 ± 10 Elo).
-The 0.5.0-036 chain gained its Elo in short self play and lost it in the tournament.
+A short time control measures a change at low search depth. **Before every SPRT and every CLOP,
+decide whether the effect of the change can shift with search depth** — by weighing it, not by
+copying the setting of the last run.
+
+- **A shift is to be expected** for changes whose worth grows or shrinks with depth: search
+  parameters (reductions, pruning, extensions, move ordering) and eval terms that stand in for what
+  a deeper search finds by itself (tactics, king attack, passed pawn races). These run at tournament
+  depth from the start; a result at the short time control says nothing about them.
+- **Otherwise** screen at the 5+0.01 of the ini: many candidates, the bad ones leave quickly with H0.
+  An H1 there makes a candidate, not a release change. **Before it goes into the release branch it
+  is confirmed by an SPRT at tournament depth** against the same baseline.
+
+That the shift is real: 0.5.0-036 won its SPRT at 2+0.004 and was worth nothing at tournament depth
+(2000 games: −3 ± 10 Elo); the 0.5.0-036 chain gained its Elo in short self play and lost it in the
+tournament. Tournament depth costs about seven times the games per hour (Linux: ~0.4 against ~2.9
+games/s), which is why it is spent on the changes that need it and on the few winners.
 
 The reference is the qcg tournament on Linux, which plays 15 games in parallel; an engine there
 searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
