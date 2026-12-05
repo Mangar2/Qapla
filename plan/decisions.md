@@ -170,3 +170,8 @@ independent of the open answer is pending for it.
 
 **Check.** Not chained behind a measurement: the repetition does not depend on the result of 105. Its SPRT follows
 on Linux as soon as it ends.
+
+**Repetition of the opponent-only CLOP ×10 with another seed (Linux, seed 113081, 2026-12-05 16:23).** OppBN 148,
+OppRN −26, OppRB −11. Against the Studio run (seed 113061: 70 / 20 / −199): BN 5 cp apart, RN 3 cp, RB 12 cp. Both
+far inside ±20000 and near the code region. OppRB, the value the three six-value and ten-times runs had agreed on
+(−180..−310), lands at −11 here. SPRT 0.5.0-106 with these values runs on Linux.
