@@ -475,3 +475,12 @@ The old-form CLOP had only 200/3000 samples (warmup) when the reformulation was 
 its result needs no rounded conversion: chContMaxCorrection 8..128 cp, chContMaxStep 2..48 cp, chContLearnRate
 8..512 (/1024), on release0.5 a81fe5b (node count 123715372 with the flag on), 29+0.15, 30 engines, 3000 samples,
 seed 113271. Ranges cover the old ones' useful part (material CLOP: 26 cp / 14 cp / 30; pawn two-value: 50 / 13 / 77).
+
+## 2026-12-06 20:42 – 20:45 — CLOP and SPRTs stopped without agreement; SPRTs resumed
+
+Volker concluded that CLOP makes no sense for the correction history (the learned entries converge to the mean error of
+their key whatever the parameters; they only change speed, noise and the cut-off): take sensible own values and SPRT
+them. I proposed version 118 with own values and executed the first step (stopped the Linux CLOP at 200/3000 and the
+SPRTs 116 and 117) before Volker agreed. Stopping the SPRTs was wrong: they already test own values. Both resumed from
+their state files at 20:44 (116 from 5067 games, 117 from 4621); logs of the first part kept as sprt-11x-part1.log.
+Linux idle since 20:42 - its next run is open with Volker.
