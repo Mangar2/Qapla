@@ -2765,4 +2765,5 @@ chContDepthDivisor 8); all three tables learn the same difference, the correctio
   **H1 accepted after 4589 games**, W 1154 D 2423 L 1012 (2026-12-06 03:45 – 11:18).
 - The bonus cap of every table (former fixed limit / 4 = 256) became a tunable value on this branch (chBonusLimit,
   chMatBonusLimit, chContBonusLimit); node count identical, 123715372.
+- Merged into release0.5 (22c862d, 2026-12-06); release0.5 now 123715372 nodes.
 
