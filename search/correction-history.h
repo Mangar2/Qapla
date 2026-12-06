@@ -146,7 +146,7 @@ namespace QaplaSearch {
 
 		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _pawn;
 		CorrectionTable<"chMatMaxCorrection", 64, "chMatMaxStep", 16, "chMatLearnRate", 128> _material;
-		CorrectionTable<"chContMaxCorrection", 64, "chContMaxStep", 16, "chContLearnRate", 128> _continuation;
+		CorrectionTable<"chContMaxCorrection", 50, "chContMaxStep", 13, "chContLearnRate", 80> _continuation;
 	};
 
 }
