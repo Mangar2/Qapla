@@ -360,3 +360,20 @@ As decided at 00:10: the CLOP of chGrain / chDepthDivisor (base 112, 29+0.15) wa
 the tournament running. Last estimate at 1825/2000 samples: **chGrain 20.4, chDepthDivisor 10.4** (start 16 / 8). Over
 the last two hours chGrain moved 22.2 → 20.4, chDepthDivisor stayed at 10.3-10.5. The values still need their SPRT
 against 112 at tournament depth; no machine is free for it now (Studio: material CLOP, M4: SPRT 115).
+
+## 2026-12-06 08:00 — Own values for every factor of the correction history (Volker)
+
+Volker: no original Stockfish components or factors in Qapla's code. Of the correction history update, the depth
+divisor 8, the bonus cap LIMIT / 4 and the form of the update came from early Stockfish; the grain 16 was my own
+untested choice. LIMIT (1024) is only a scale: scaled together with grain, divisor and cap nothing changes.
+
+Plan agreed with Volker: (1) the bonus cap becomes a tunable value per table (chBonusLimit, chMatBonusLimit, default
+256: node count identical, 113 branch 7de806d: 123340983 with the flag off and on); (2) one CLOP per table over all three
+values at tournament depth, then the SPRT; (3) the two-value CLOPs are orientation only, no SPRT of their own.
+
+- Pawn table two-value CLOP (Linux, stopped for the tournament): chGrain 20.4, chDepthDivisor 10.4 at 1825/2000.
+- Material table two-value CLOP (Studio) stopped at 1700/2000: chMatGrain 28.9, chMatDepthDivisor 10.8. Stopped 45
+  minutes early - the estimate was settled and only serves as orientation; the three-value CLOP starts earlier.
+- **Studio from 08:00:** CLOP chMatGrain 4..60, chMatDepthDivisor 2..24, chMatBonusLimit 32..1024 on base 113,
+  13.5+0.07, 12 engines, 3000 samples (three values), seed 113221. Grain range widened over the two-value run (its
+  estimate stood at 29 of 4..40).
