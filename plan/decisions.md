@@ -422,3 +422,13 @@ positions, so a smaller, slower correction fits. No adjustment.
   (115: 123715372). SPRT against 115 right away (rule: CLOP → SPRT), Studio 13.5+0.07, 12 engines, bounds -2/+3,
   seed 113251. The CLOP ran on 113 (without the previous move table); the values are carried over to 115 - the previous
   move table adds to the same corrected eval, so this is said here.
+
+## 2026-12-06 19:00 — Linux free after Volker's tournament (112, 15000 games): waits for SPRT 117
+
+- **Runs that do not depend on an open answer:** none of the correction history: the next one would be the three-value
+  CLOP of the previous move table, and Volker's rule says no further CLOP of this code before one CLOP result has passed
+  its SPRT (116 on the M4 at LLR −0.74 after 3985 games, 117 on the Studio at +0.82 after 2280, rising). New ideas from
+  plan/ideas-0.5.0.md need code first and Volker's choice of which.
+- **Decision:** Linux waits for 117, expected between 19:40 and 20:30. On H1 the previous move CLOP starts there at
+  29+0.15. Cost: about one hour at 0.53 games/s ≈ 1900 tournament-depth games.
+- Volker asked whether he wants an independent idea started on Linux instead.
