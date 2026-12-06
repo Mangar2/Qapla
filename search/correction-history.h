@@ -16,8 +16,9 @@
  * @author Volker Böhm
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
- * Correction history: learns, per pawn structure and per material signature, each with the side to move, how far the
- * search result of a node lies from its static evaluation, and corrects the static evaluation by it.
+ * Correction history: learns, per pawn structure, per material signature and per previous move (moving piece and target
+ * square), each with the side to move, how far the search result of a node lies from its static evaluation, and
+ * corrects the static evaluation by it.
  */
 
 #pragma once
@@ -30,6 +31,7 @@
 #include "../basics/types.h"
 #include "../basics/evalvalue.h"
 #include "../basics/board.h"
+#include "../basics/move.h"
 #include "search-config.h"
 #include "tunable.h"
 
@@ -77,6 +79,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * Previous move table: SPRT 0.5.0-114 against 0.5.0-112 at 19.5+0.1 (M4, tournament depth): H1 accepted after 2080
+	 * games, bounds -2/+3.
 	 * Material table: SPRT 0.5.0-113 against 0.5.0-112 at 13.5+0.07 (Studio, tournament depth): H1 accepted after 3170
 	 * games, bounds -2/+3.
 	 * Pawn table: SPRT 0.5.0-111 against release0.5 89cd626 at 13.5+0.07 (Studio, tournament depth): H1 accepted after
@@ -90,25 +94,28 @@ namespace QaplaSearch {
 		void clear() {
 			_pawn.clear();
 			_material.clear();
+			_continuation.clear();
 		}
 
 		/**
 		 * Corrects a static evaluation from the view of the side to move. Values near a win or a mate stay as they are.
 		 */
-		value_t correct(value_t eval, const QaplaBasics::Board& position) const {
+		value_t correct(value_t eval, const QaplaBasics::Board& position, QaplaBasics::Move previousMove) const {
 			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
 			const bool whiteToMove = position.isWhiteToMove();
 			return eval + value_t(_pawn.correction(whiteToMove, position.getPawnHash())
-				+ _material.correction(whiteToMove, materialKey(position)));
+				+ _material.correction(whiteToMove, materialKey(position))
+				+ _continuation.correction(whiteToMove, continuationKey(previousMove)));
 		}
 
 		/**
 		 * Both tables learn the same difference between search result and corrected static evaluation
 		 */
-		void update(const QaplaBasics::Board& position, value_t difference, ply_t depth) {
+		void update(const QaplaBasics::Board& position, QaplaBasics::Move previousMove, value_t difference, ply_t depth) {
 			const bool whiteToMove = position.isWhiteToMove();
 			_pawn.update(whiteToMove, position.getPawnHash(), difference, depth);
 			_material.update(whiteToMove, materialKey(position), difference, depth);
+			_continuation.update(whiteToMove, continuationKey(previousMove), difference, depth);
 		}
 
 	private:
@@ -119,8 +126,17 @@ namespace QaplaSearch {
 			return (uint64_t(position.getPiecesSignature()) * 0x9E3779B97F4A7C15ULL) >> 40;
 		}
 
+		/**
+		 * Moving piece and target square of the previous move; the root, a null move and no move share slot 0
+		 */
+		static uint64_t continuationKey(QaplaBasics::Move previousMove) {
+			if (previousMove.isEmpty() || previousMove.isNullMove()) return 0;
+			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
+		}
+
 		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8> _pawn;
 		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8> _material;
+		CorrectionTable<"chContGrain", 16, "chContDepthDivisor", 8> _continuation;
 	};
 
 }
