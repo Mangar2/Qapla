@@ -140,7 +140,7 @@ namespace QaplaSearch {
 		}
 
 		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8, "chBonusLimit", 256> _pawn;
-		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8, "chMatBonusLimit", 256> _material;
+		CorrectionTable<"chMatGrain", 40, "chMatDepthDivisor", 14, "chMatBonusLimit", 544> _material;
 		CorrectionTable<"chContGrain", 16, "chContDepthDivisor", 8, "chContBonusLimit", 256> _continuation;
 	};
 
