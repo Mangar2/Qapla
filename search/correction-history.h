@@ -79,6 +79,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * All three tables: SPRT 0.5.0-115 against 0.5.0-113 at 19.5+0.1 (M4, tournament depth): H1 accepted after 4589
+	 * games, bounds -2/+3.
 	 * Previous move table: SPRT 0.5.0-114 against 0.5.0-112 at 19.5+0.1 (M4, tournament depth): H1 accepted after 2080
 	 * games, bounds -2/+3.
 	 * Material table: SPRT 0.5.0-113 against 0.5.0-112 at 13.5+0.07 (Studio, tournament depth): H1 accepted after 3170
