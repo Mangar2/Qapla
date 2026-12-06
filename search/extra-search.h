@@ -45,7 +45,7 @@ namespace QaplaSearch {
 		 */
 		void start(const MoveGenerator& position, const std::vector<Move>& searchMoves,
 			bool hasRepeatedPosition, uint32_t threads, TT* tt, ButterflyBoard* butterflyBoard,
-			ContinuationHistory* continuationHistory)
+			ContinuationHistory* continuationHistory, CorrectionHistory* correctionHistory)
 		{
 			stop();
 			_threads.resize(threads, tt);
@@ -55,6 +55,7 @@ namespace QaplaSearch {
 			_tt = tt;
 			_butterflyBoard = butterflyBoard;
 			_continuationHistory = continuationHistory;
+			_correctionHistory = correctionHistory;
 			// Analyse mode: the clock never ends this search, stop does
 			ClockSetting setting;
 			setting.setAnalyseMode();
@@ -97,7 +98,7 @@ namespace QaplaSearch {
 		void run() {
 			Search& search = _threads.master().search;
 			SearchStack& stack = _threads.master().stack;
-			search.initAsExtraSearch(&_clock, _tt, _butterflyBoard, _continuationHistory);
+			search.initAsExtraSearch(&_clock, _tt, _butterflyBoard, _continuationHistory, _correctionHistory);
 			search.startNewSearch(_root, _searchMoves, _hasRepeatedPosition);
 			for (uint32_t index = 1; index < _threads.size(); index++) {
 				SearchThread& helper = _threads[index];
@@ -133,6 +134,7 @@ namespace QaplaSearch {
 		TT* _tt = nullptr;
 		ButterflyBoard* _butterflyBoard = nullptr;
 		ContinuationHistory* _continuationHistory = nullptr;
+		CorrectionHistory* _correctionHistory = nullptr;
 		std::thread _thread;
 	};
 

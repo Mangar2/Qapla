@@ -70,7 +70,7 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 			node.eval = Eval::eval(position, &_pawnTT);
 		}
 		// The static eval as the search has taught it for this pawn structure, material and previous move, see CorrectionHistory
-		node.adjustedEval = _correctionHistory.correct(node.eval, position, node.previousMove);
+		node.adjustedEval = _correctionHistory->correct(node.eval, position, node.previousMove);
 		node.isImproving = node.adjustedEval > evalBefore && evalBefore != NO_VALUE;
 	}
 	// Must be after node.probeTT, because futility uses the information from TT
