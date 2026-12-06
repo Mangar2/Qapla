@@ -37,9 +37,11 @@ namespace QaplaSearch {
 
 	/**
 	 * One table of the correction history: entries by side to move and the low bits of a key. GRAIN divides an entry
-	 * into centipawns, DIVISOR scales the learning bonus by depth.
+	 * into centipawns, DIVISOR scales the learning bonus by depth, BONUS_LIMIT caps the bonus of a single update.
+	 * LIMIT is only the scale of the entries: scaling it together with the three values changes nothing.
 	 */
-	template <ParamName GRAIN, int32_t GRAIN_DEFAULT, ParamName DIVISOR, int32_t DIVISOR_DEFAULT>
+	template <ParamName GRAIN, int32_t GRAIN_DEFAULT, ParamName DIVISOR, int32_t DIVISOR_DEFAULT,
+		ParamName BONUS_LIMIT, int32_t BONUS_LIMIT_DEFAULT>
 	class CorrectionTable {
 	public:
 		void clear() {
@@ -59,8 +61,9 @@ namespace QaplaSearch {
 		 * with the depth of the node and is limited; the entry moves towards it and never leaves +-LIMIT.
 		 */
 		void update(bool whiteToMove, uint64_t key, value_t difference, ply_t depth) {
+			const int32_t bonusLimit = tunable<SearchConfig::optimizeCorrectionHistory, BONUS_LIMIT, BONUS_LIMIT_DEFAULT, 16, LIMIT>();
 			const int32_t bonus = std::clamp(int32_t(difference) * int32_t(depth)
-				/ tunable<SearchConfig::optimizeCorrectionHistory, DIVISOR, DIVISOR_DEFAULT, 1, 32>(), -LIMIT / 4, LIMIT / 4);
+				/ tunable<SearchConfig::optimizeCorrectionHistory, DIVISOR, DIVISOR_DEFAULT, 1, 32>(), -bonusLimit, bonusLimit);
 			int16_t& entry = _table[index(whiteToMove, key)];
 			entry = int16_t(entry + bonus - int32_t(entry) * std::abs(bonus) / LIMIT);
 		}
@@ -119,8 +122,8 @@ namespace QaplaSearch {
 			return (uint64_t(position.getPiecesSignature()) * 0x9E3779B97F4A7C15ULL) >> 40;
 		}
 
-		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8> _pawn;
-		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8> _material;
+		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8, "chBonusLimit", 256> _pawn;
+		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8, "chMatBonusLimit", 256> _material;
 	};
 
 }
