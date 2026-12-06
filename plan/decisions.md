@@ -353,3 +353,10 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
 - **Decision:** 0.5.0-115 = 113 + the previous move table of 114 (all values at their start), SPRT against 113 - one
   factor: the previous move table on top of the material table. EPD 115 123715372 (113 123340983).
 - **Settings:** M4 tournament depth 19.5+0.1 (the tables are filled by the search), 8 engines, bounds -2/+3, seed 113211.
+
+## 2026-12-06 04:55 — Linux: tournament started by Volker, pawn table CLOP stopped
+
+As decided at 00:10: the CLOP of chGrain / chDepthDivisor (base 112, 29+0.15) was stopped the moment Volker reported
+the tournament running. Last estimate at 1825/2000 samples: **chGrain 20.4, chDepthDivisor 10.4** (start 16 / 8). Over
+the last two hours chGrain moved 22.2 → 20.4, chDepthDivisor stayed at 10.3-10.5. The values still need their SPRT
+against 112 at tournament depth; no machine is free for it now (Studio: material CLOP, M4: SPRT 115).
