@@ -2776,3 +2776,12 @@ the two-value CLOP of the pawn table on 112 at tournament depth (Linux, 29+0.15,
 - SPRT 116 against 0.5.0-115 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113241: running
   since 2026-12-06 12:20.
 
+## 0.5.0-117 — material correction table with its CLOP values
+
+Branch `correction-history-material-values`, on 0.5.0-115 (release0.5). chMatGrain 16 → 40, chMatDepthDivisor 8 → 14,
+chMatBonusLimit 256 → 544: three-value CLOP of the material table on 113 at tournament depth (Studio, 13.5+0.07, 3000
+samples, estimate 39.8 / 13.6 / 544), rounded; carried over to 115.
+- EPD wmtest depth 18: 115018980 (115: 123715372).
+- SPRT 117 against 0.5.0-115 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113251:
+  running since 2026-12-06 17:14.
+
