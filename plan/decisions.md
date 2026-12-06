@@ -443,3 +443,13 @@ CLOP result passed its SPRT" for the correction history.
   count 123715372): chContGrain 4..60, chContDepthDivisor 2..24, chContBonusLimit 32..1024, 29+0.15, 30 engines, 3000
   samples, seed 113261. Its SPRT follows right after it.
 - Still open after that: the bonus cap of the pawn table (256, copied); 116 tests its CLOP grain and divisor.
+
+## 2026-12-06 ~19:40 — Correction history shared by all threads (Volker)
+
+Volker asked whether a per thread correction history makes sense. It does not in Qapla: the threads search one tree
+(helpers take subtrees at split points), and the butterfly board and continuation history already exist once for all
+threads. Per thread, the same position got a different corrected eval depending on the thread, and a helper's learning
+never reached the others. I had made it a Search member when building 111 without looking at how the other histories
+are held. Now owned by IterativeDeepening, every search (master, helpers, extra searches) gets a pointer. Node count with
+one thread identical (123715372); a 4-thread search to depth 20 runs. Merged into release0.5. The running SPRTs and CLOPs
+play with one thread and are not affected.
