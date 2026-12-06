@@ -297,11 +297,10 @@ namespace QaplaSearch {
 			if (!node.bestMove.isEmpty() && node.bestMove.isCaptureOrPromote()) return;
 			const value_t bestValue = node.bestValue;
 			if (bestValue >= MIN_MATE_VALUE || bestValue <= -MIN_MATE_VALUE) return;
-			const bool whiteToMove = position.isWhiteToMove();
-			const value_t staticEval = _correctionHistory.correct(node.eval, whiteToMove, position.getPawnHash());
+			const value_t staticEval = _correctionHistory.correct(node.eval, position, node.previousMove);
 			if (bestValue >= node.betaAtPlyStart && bestValue <= staticEval) return;
 			if (bestValue <= node.alphaAtPlyStart && bestValue >= staticEval) return;
-			_correctionHistory.update(whiteToMove, position.getPawnHash(), bestValue - staticEval, depth);
+			_correctionHistory.update(position, node.previousMove, bestValue - staticEval, depth);
 		}
 
 		/**
