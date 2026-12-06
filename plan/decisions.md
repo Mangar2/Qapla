@@ -390,3 +390,11 @@ values at tournament depth, then the SPRT; (3) the two-value CLOPs are orientati
   123715372; a conflict resolution had first dropped continuationKey - caught in the diff, restored before the build).
 - **Settings:** M4 tournament depth 19.5+0.1, 8 engines, 3000 samples, seed 113231. ~12000 games at 0.17/s ≈ 20 h.
   Long; when Linux is free after Volker's tournament the run can be weighed again.
+
+## 2026-12-06 ~12:00 — Next tournament candidate only with the tuned correction history (Volker)
+
+Volker: the expected gain of a version decides whether it goes into the big Linux tournament. 115 (all three tables,
+start values) does not go in now; the tournament candidate is the version after the CLOPs and their SPRTs, with the
+optimised values. The pawn table alone (112) stands a little over 40 Elo above the previous tournament version at about
+half of the tournament (Volker). Estimates for such decisions are made without a downward safety margin: an error of
+10 is an error of 10 in either direction.
