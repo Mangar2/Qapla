@@ -38,12 +38,13 @@
 namespace QaplaSearch {
 
 	/**
-	 * One table of the correction history: entries by side to move and the low bits of a key. GRAIN divides an entry
-	 * into centipawns, DIVISOR scales the learning bonus by depth, BONUS_LIMIT caps the bonus of a single update.
-	 * LIMIT is only the scale of the entries: scaling it together with the three values changes nothing.
+	 * One table of the correction history: entries by side to move and the low bits of a key, in fixed units of
+	 * 1/UNITS_PER_CP centipawn. Three values shape it, each in the unit it acts in: MAX_CORRECTION is the largest
+	 * correction in centipawns an entry can reach, MAX_STEP the largest change of one update in centipawns, LEARN_RATE
+	 * (in 1/1024) how much of difference times depth one update learns.
 	 */
-	template <ParamName GRAIN, int32_t GRAIN_DEFAULT, ParamName DIVISOR, int32_t DIVISOR_DEFAULT,
-		ParamName BONUS_LIMIT, int32_t BONUS_LIMIT_DEFAULT>
+	template <ParamName MAX_CORRECTION, int32_t MAX_CORRECTION_DEFAULT, ParamName MAX_STEP, int32_t MAX_STEP_DEFAULT,
+		ParamName LEARN_RATE, int32_t LEARN_RATE_DEFAULT>
 	class CorrectionTable {
 	public:
 		void clear() {
@@ -54,25 +55,29 @@ namespace QaplaSearch {
 		 * The correction in centipawns for the side to move
 		 */
 		int32_t correction(bool whiteToMove, uint64_t key) const {
-			return _table[index(whiteToMove, key)]
-				/ tunable<SearchConfig::optimizeCorrectionHistory, GRAIN, GRAIN_DEFAULT, 2, 64>();
+			return _table[index(whiteToMove, key)] / UNITS_PER_CP;
 		}
 
 		/**
-		 * Learns the difference between the search result of a node and its corrected static evaluation. The bonus grows
-		 * with the depth of the node and is limited; the entry moves towards it and never leaves +-LIMIT.
+		 * Learns the difference between the search result of a node and its corrected static evaluation. The step grows
+		 * with the depth of the node and is capped; the entry moves towards it and never leaves the largest correction.
 		 */
 		void update(bool whiteToMove, uint64_t key, value_t difference, ply_t depth) {
-			const int32_t bonusLimit = tunable<SearchConfig::optimizeCorrectionHistory, BONUS_LIMIT, BONUS_LIMIT_DEFAULT, 16, LIMIT>();
-			const int32_t bonus = std::clamp(int32_t(difference) * int32_t(depth)
-				/ tunable<SearchConfig::optimizeCorrectionHistory, DIVISOR, DIVISOR_DEFAULT, 1, 32>(), -bonusLimit, bonusLimit);
+			const int32_t limit = UNITS_PER_CP
+				* tunable<SearchConfig::optimizeCorrectionHistory, MAX_CORRECTION, MAX_CORRECTION_DEFAULT, 4, 1000>();
+			// A step above the limit could push an entry past it
+			const int32_t maxStep = std::min(limit, UNITS_PER_CP
+				* tunable<SearchConfig::optimizeCorrectionHistory, MAX_STEP, MAX_STEP_DEFAULT, 1, 1000>());
+			const int64_t learned = int64_t(difference) * int64_t(depth)
+				* tunable<SearchConfig::optimizeCorrectionHistory, LEARN_RATE, LEARN_RATE_DEFAULT, 1, 4096>() / 1024;
+			const int32_t step = int32_t(std::clamp(learned, int64_t(-maxStep), int64_t(maxStep)));
 			int16_t& entry = _table[index(whiteToMove, key)];
-			entry = int16_t(entry + bonus - int32_t(entry) * std::abs(bonus) / LIMIT);
+			entry = int16_t(entry + step - int32_t(entry) * std::abs(step) / limit);
 		}
 
 	private:
 		static constexpr uint32_t SIZE = 16384;
-		static constexpr int32_t LIMIT = 1024;
+		static constexpr int32_t UNITS_PER_CP = 16;
 
 		static uint32_t index(bool whiteToMove, uint64_t key) {
 			return (whiteToMove ? 0 : SIZE) + uint32_t(key & (SIZE - 1));
@@ -139,9 +144,9 @@ namespace QaplaSearch {
 			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
 		}
 
-		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8, "chBonusLimit", 256> _pawn;
-		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8, "chMatBonusLimit", 256> _material;
-		CorrectionTable<"chContGrain", 16, "chContDepthDivisor", 8, "chContBonusLimit", 256> _continuation;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _pawn;
+		CorrectionTable<"chMatMaxCorrection", 64, "chMatMaxStep", 16, "chMatLearnRate", 128> _material;
+		CorrectionTable<"chContMaxCorrection", 64, "chContMaxStep", 16, "chContLearnRate", 128> _continuation;
 	};
 
 }
