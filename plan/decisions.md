@@ -327,3 +327,17 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
   chContGrain 16, chContDepthDivisor 8, untuned. Built on 112 without the material table - one factor per test.
 - **Proof of the wiring:** continuation update disabled → 113052993 (identical to 112), active → 114629159.
 - **Settings:** tournament depth for the M4, 19.5+0.1, 8 engines, bounds -2/+3, seed 113191, against 0.5.0-112.
+
+## 2026-12-06 02:45 — SPRT 113 (material table): H1 after 3170 games; Studio: CLOP of the material values
+
+- **Result vs. expectation:** expected a smaller effect than the pawn table (material changes rarely inside a search),
+  so a long run or H0. H1 came after 3170 games, slower than 111 (988) - consistent with that, not a finding.
+- **My default:** wait for 114 and test the combination of all three tables at once.
+- **Against it:** that depends on the open 114 result (~03:45) and would leave the Studio idle for an hour; and the
+  combination is a run for the M4 or whichever machine is free when 114 ends.
+- **Decision:** CLOP of chMatGrain (16, range 4..40) and chMatDepthDivisor (8, range 2..20) on the base 113 (pawn table at
+  its defaults), the CLAUDE.md step after an H1 with untuned values. Independent of 114; coupled with the Linux CLOP of
+  the pawn values (same corrected eval) - the combination of both results is measured afterwards.
+- **Settings:** tournament depth 13.5+0.07 (the table is filled by the search), 12 engines, 2000 samples, seed 113201,
+  binary new-versions/Qapla-113-corrhist-material-clop (EPD at defaults 123340983 = 113). ~8000 games at 0.36/s ≈ 6 h.
+- Merge of 113 into release0.5 only with Volker's OK.
