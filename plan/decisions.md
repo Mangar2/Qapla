@@ -377,3 +377,16 @@ values at tournament depth, then the SPRT; (3) the two-value CLOPs are orientati
 - **Studio from 08:00:** CLOP chMatGrain 4..60, chMatDepthDivisor 2..24, chMatBonusLimit 32..1024 on base 113,
   13.5+0.07, 12 engines, 3000 samples (three values), seed 113221. Grain range widened over the two-value run (its
   estimate stood at 29 of 4..40).
+
+## 2026-12-06 11:30 — SPRT 115 (all three tables) against 113: H1 after 4589 games; M4: CLOP of the pawn table
+
+- **Result vs. expectation:** both extra tables had H1 alone against 112; open was whether they add up. They do -
+  115 beat 113. 115 is now the best version (not merged; proposal to Volker).
+- **My default:** a CLOP of the previous move table, the newest and never tuned.
+- **Against it:** the pawn table is the only one already in release0.5, so its copied values (divisor 8, cap 256) are
+  the ones in the main line; Volker's wish for own values weighs most there.
+- **Decision:** three-value CLOP of the pawn table on base 115: chGrain 4..60, chDepthDivisor 2..24, chBonusLimit
+  32..1024. The bonus cap of all three tables is now tunable on the 115 branch (fcf7d39, node count identical
+  123715372; a conflict resolution had first dropped continuationKey - caught in the diff, restored before the build).
+- **Settings:** M4 tournament depth 19.5+0.1, 8 engines, 3000 samples, seed 113231. ~12000 games at 0.17/s ≈ 20 h.
+  Long; when Linux is free after Volker's tournament the run can be weighed again.
