@@ -398,3 +398,15 @@ start values) does not go in now; the tournament candidate is the version after 
 optimised values. The pawn table alone (112) stands a little over 40 Elo above the previous tournament version at about
 half of the tournament (Volker). Estimates for such decisions are made without a downward safety margin: an error of
 10 is an error of 10 in either direction.
+
+## 2026-12-06 12:20 — M4: SPRT of the pawn table CLOP values instead of a new CLOP (Volker)
+
+Volker: the stopped Linux CLOP of the pawn table (1825/2000, chGrain 20.4, chDepthDivisor 10.4) should have had its
+SPRT; instead I had declared it "orientation only" and started three-value CLOPs on M4 and Studio - several CLOPs of
+the same code running without any CLOP result of it ever confirmed by an SPRT. The M4 three-value CLOP of the pawn table
+was stopped at 125/3000 samples.
+
+- **0.5.0-116** = 115 (release0.5) with chGrain 20, chDepthDivisor 10 (rounded), branch correction-history-pawn-values,
+  EPD 113781515 (115: 123715372). SPRT against 115 on the M4 at 19.5+0.1, 8 engines, bounds -2/+3, seed 113241.
+- The Studio three-value CLOP of the material table keeps running (1400/3000 at 12:15, ends ~16:50); its values get
+  their SPRT right after it.
