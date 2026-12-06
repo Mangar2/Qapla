@@ -2756,3 +2756,11 @@ divisor chContDepthDivisor (8). Both tables learn the same difference; the corre
 - **SPRT 114 against 0.5.0-112** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191:
   **H1 accepted after 2080 games**, W 540 D 1133 L 407 (2026-12-06 00:15 – 03:43).
 
+## 0.5.0-115 — correction history with pawn, material and previous move tables
+
+Branch `correction-history-combined`, on 0.5.0-113. 113 plus the previous move table of 114 (chContGrain 16,
+chContDepthDivisor 8); all three tables learn the same difference, the correction is the sum.
+- EPD wmtest depth 18: 123715372 (113: 123340983).
+- SPRT 115 against 0.5.0-113 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113211: running
+  since 2026-12-06 03:49.
+
