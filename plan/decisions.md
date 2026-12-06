@@ -484,3 +484,11 @@ them. I proposed version 118 with own values and executed the first step (stoppe
 SPRTs 116 and 117) before Volker agreed. Stopping the SPRTs was wrong: they already test own values. Both resumed from
 their state files at 20:44 (116 from 5067 games, 117 from 4621); logs of the first part kept as sprt-11x-part1.log.
 Linux idle since 20:42 - its next run is open with Volker.
+
+## 2026-12-06 ~21:30 — Linux: SPRT with reversed proof direction for the previous move table (Volker)
+
+0.5.0-118 = release0.5 (play of 115) with the previous move table at own values 50 cp / 13 cp / 80 (the values the
+pawn CLOP found; the material CLOP pointed the same way, smaller and slower: 26 / 14 / 30), branch
+correction-history-cont-values, EPD 115395337 (115: 123715372). Volker: reverse the proof direction, keep the usual
+bounds - the copied values must prove they are better. Challenger 115 against 118, bounds -2/+3, 29+0.15, 30 engines,
+seed 113281. H0 → keep the own values; H1 → the copied values are better.
