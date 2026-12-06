@@ -2744,8 +2744,8 @@ Branch `correction-history-material`, on 0.5.0-112. Idea 19, second index: a sec
 and the hashed material signature (24 bits), with its own grain chMatGrain (16) and depth divisor chMatDepthDivisor (8).
 Both tables learn the same difference between search result and corrected static eval; the correction is the sum.
 - EPD wmtest depth 18: with the material update disabled 113052993 (identical to 112), active 123340983.
-- SPRT 113 against 0.5.0-112 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113181:
-  running since 2026-12-06 00:20.
+- **SPRT 113 against 0.5.0-112** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113181:
+  **H1 accepted after 3170 games**, W 827 D 1658 L 685 (2026-12-06 00:12 – 02:39).
 
 ## 0.5.0-114 — correction history by previous move
 
@@ -2754,5 +2754,5 @@ side to move and moving piece + target square of the previous move, with its own
 divisor chContDepthDivisor (8). Both tables learn the same difference; the correction is the sum.
 - EPD wmtest depth 18: with the continuation update disabled 113052993 (identical to 112), active 114629159.
 - SPRT 114 against 0.5.0-112 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191: running
-  since 2026-12-06 ~00:30.
+  since 2026-12-06 00:15.
 
