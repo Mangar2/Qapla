@@ -341,3 +341,15 @@ SPRT 110 (outside passer, CLOP values) ended undecided at 20000 games; Linux was
 - **Settings:** tournament depth 13.5+0.07 (the table is filled by the search), 12 engines, 2000 samples, seed 113201,
   binary new-versions/Qapla-113-corrhist-material-clop (EPD at defaults 123340983 = 113). ~8000 games at 0.36/s ≈ 6 h.
 - Merge of 113 into release0.5 only with Volker's OK.
+
+## 2026-12-06 03:50 — SPRT 114 (previous move table): H1 after 2080 games; M4: the combination (0.5.0-115)
+
+- **Result vs. expectation:** expected about as likely as 113; H1 after 2080 games against 112. Both extra tables now
+  have H1 against 112, each alone.
+- **My default:** a CLOP of the two previous move values, as for 113.
+- **Against it:** whether 113 and 114 add up is unknown - both correct the same eval and may learn the same errors. If
+  they do not add up, the CLOP of the previous move values on its own base is spent on a table that will not be kept.
+  The combination answers that first; the two CLOPs running for pawn and material do not depend on it.
+- **Decision:** 0.5.0-115 = 113 + the previous move table of 114 (all values at their start), SPRT against 113 - one
+  factor: the previous move table on top of the material table. EPD 115 123715372 (113 123340983).
+- **Settings:** M4 tournament depth 19.5+0.1 (the tables are filled by the search), 8 engines, bounds -2/+3, seed 113211.
