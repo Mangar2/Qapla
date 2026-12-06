@@ -54,7 +54,6 @@ namespace QaplaSearch {
 		Search() : _clockManager(0) {
 			_pawnTT.setSizeInKilobytes(1024);
 			_quiescence.setPawnTT(&_pawnTT);
-			_quiescence.setCorrectionHistory(&_correctionHistory);
 		}
 
 		/**
@@ -63,16 +62,19 @@ namespace QaplaSearch {
 		 */
 		void clearMemories() {
 			_pawnTT.clear();
-			_correctionHistory.clear();
 		}
 
 		/**
 		 * Hands the master search the history tables of the engine, see IterativeDeepening. There is
-		 * exactly one butterfly board and one continuation history for all searches and threads.
+		 * exactly one butterfly board, one continuation history and one correction history for all
+		 * searches and threads.
 		 */
-		void setHistory(ButterflyBoard* butterflyBoard, ContinuationHistory* continuationHistory) {
+		void setHistory(ButterflyBoard* butterflyBoard, ContinuationHistory* continuationHistory,
+			CorrectionHistory* correctionHistory) {
 			_butterflyBoard = butterflyBoard;
 			_continuationHistory = continuationHistory;
+			_correctionHistory = correctionHistory;
+			_quiescence.setCorrectionHistory(correctionHistory);
 		}
 
 		/**
@@ -166,8 +168,7 @@ namespace QaplaSearch {
 			_tbProbeDepth = master._tbProbeDepth;
 			_tbRootWin = master._tbRootWin;
 			_tbSearchableMoves = master._tbSearchableMoves;
-			_butterflyBoard = master._butterflyBoard;
-			_continuationHistory = master._continuationHistory;
+			setHistory(master._butterflyBoard, master._continuationHistory, master._correctionHistory);
 		}
 
 		/**
@@ -175,11 +176,11 @@ namespace QaplaSearch {
 		 * own clock and never prints. It shares the history tables of the engine.
 		 */
 		void initAsExtraSearch(ClockManager* clockManager, TT* tt, ButterflyBoard* butterflyBoard,
-			ContinuationHistory* continuationHistory) {
+			ContinuationHistory* continuationHistory, CorrectionHistory* correctionHistory) {
 			_isMaster = false;
 			_clockManager = clockManager;
 			_quiescence.setTT(tt);
-			setHistory(butterflyBoard, continuationHistory);
+			setHistory(butterflyBoard, continuationHistory, correctionHistory);
 		}
 
 		/**
@@ -297,10 +298,10 @@ namespace QaplaSearch {
 			if (!node.bestMove.isEmpty() && node.bestMove.isCaptureOrPromote()) return;
 			const value_t bestValue = node.bestValue;
 			if (bestValue >= MIN_MATE_VALUE || bestValue <= -MIN_MATE_VALUE) return;
-			const value_t staticEval = _correctionHistory.correct(node.eval, position, node.previousMove);
+			const value_t staticEval = _correctionHistory->correct(node.eval, position, node.previousMove);
 			if (bestValue >= node.betaAtPlyStart && bestValue <= staticEval) return;
 			if (bestValue <= node.alphaAtPlyStart && bestValue >= staticEval) return;
-			_correctionHistory.update(position, node.previousMove, bestValue - staticEval, depth);
+			_correctionHistory->update(position, node.previousMove, bestValue - staticEval, depth);
 		}
 
 		/**
@@ -441,8 +442,6 @@ namespace QaplaSearch {
 	private:
 		Quiescence _quiescence;
 		ChessEval::PawnTT _pawnTT;
-		// Per thread, like the pawn hash: what the search taught about the static evaluation of a pawn structure
-		CorrectionHistory _correctionHistory;
 		ComputingInfo _computingInfo;
 		ClockManager* _clockManager;
 
@@ -469,11 +468,13 @@ namespace QaplaSearch {
 		uint64_t _helpMicroseconds = 0;
 
 	public:
-		// The history tables the move ordering reads, owned by IterativeDeepening: exactly one of
-		// each for all searches and threads (setHistory, initAsHelper, initAsExtraSearch). Lost
-		// updates between threads are accepted, they hold ordering weights only.
+		// The history tables, owned by IterativeDeepening: exactly one of each for all searches and
+		// threads (setHistory, initAsHelper, initAsExtraSearch), since all threads search the same
+		// tree. Lost updates between threads are accepted: they are learned weights, a lost update
+		// only slows the learning.
 		ButterflyBoard* _butterflyBoard = nullptr;
 		ContinuationHistory* _continuationHistory = nullptr;
+		CorrectionHistory* _correctionHistory = nullptr;
 	private:
 		// Exchange values of the non capturing moves for the SEE pruning. One per search and thus per thread: the
 		// move providers' own instances can be in use by a helper at a split point.

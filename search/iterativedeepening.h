@@ -79,6 +79,7 @@ namespace QaplaSearch {
 			_tt.clear();
 			_butterflyBoard->clear();
 			_continuationHistory->clear();
+			_correctionHistory->clear();
 			for (uint32_t index = 0; index < _threads.size(); index++) {
 				_threads[index].search.clearMemories();
 			}
@@ -177,7 +178,8 @@ namespace QaplaSearch {
 			// The extra searches start now and run until the master's search is done
 			for (size_t index = 0; index < _extraSearches.size(); index++) {
 				_extraSearches[index]->start(searchBoard, searchMoves, moveHistory.hasRepeatedPosition(searchBoard),
-					_searchThreads[index + 1], &_tt, _butterflyBoard.get(), _continuationHistory.get());
+					_searchThreads[index + 1], &_tt, _butterflyBoard.get(), _continuationHistory.get(),
+					_correctionHistory.get());
 			}
 
 			for (ply_t curDepth = 0; curDepth < maxDepth; curDepth++) {
@@ -297,7 +299,7 @@ namespace QaplaSearch {
 			if (_threads.size() == uint32_t(_searchThreads[0])) return;
 			_threads.resize(_searchThreads[0], &_tt);
 			_search = &_threads.master().search;
-			_search->setHistory(_butterflyBoard.get(), _continuationHistory.get());
+			_search->setHistory(_butterflyBoard.get(), _continuationHistory.get(), _correctionHistory.get());
 			_search->setSendSearchInfoInterface(_sendSearchInfo, _verbose);
 			_search->setMultiPV(_multiPV);
 			_search->setExtraSearchTotals(_extraSearches.empty() ? nullptr : this);
@@ -374,6 +376,7 @@ namespace QaplaSearch {
 		// history is large.
 		std::unique_ptr<ButterflyBoard> _butterflyBoard = std::make_unique<ButterflyBoard>();
 		std::unique_ptr<ContinuationHistory> _continuationHistory = std::make_unique<ContinuationHistory>();
+		std::unique_ptr<CorrectionHistory> _correctionHistory = std::make_unique<CorrectionHistory>();
 		// The master's search, owned by the first of the threads
 		Search* _search = nullptr;
 		int32_t _threadCount = 1;
