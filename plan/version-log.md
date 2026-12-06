@@ -2785,3 +2785,11 @@ samples, estimate 39.8 / 13.6 / 544), rounded; carried over to 115.
 - SPRT 117 against 0.5.0-115 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113251:
   running since 2026-12-06 17:14.
 
+## 0.5.0-118 — previous move correction table with own values
+
+Branch `correction-history-cont-values`, on release0.5 (play of 115, new form). chContMaxCorrection 64 → 50 cp,
+chContMaxStep 16 → 13 cp, chContLearnRate 128 → 80 - the values of the pawn table CLOP, in place of the copied ones.
+- EPD wmtest depth 18: 115395337 (115: 123715372).
+- SPRT with reversed proof direction: challenger 0.5.0-115 (copied values) against 118, tournament depth 29+0.15 on
+  Linux, 30 engines, bounds −2/+3, seed 113281: running since 2026-12-06 ~21:30. H0 → own values stay.
+
