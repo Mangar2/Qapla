@@ -2753,6 +2753,6 @@ Branch `correction-history-continuation`, on 0.5.0-112 (without 113). Idea 19, t
 side to move and moving piece + target square of the previous move, with its own grain chContGrain (16) and depth
 divisor chContDepthDivisor (8). Both tables learn the same difference; the correction is the sum.
 - EPD wmtest depth 18: with the continuation update disabled 113052993 (identical to 112), active 114629159.
-- SPRT 114 against 0.5.0-112 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191: running
-  since 2026-12-06 00:15.
+- **SPRT 114 against 0.5.0-112** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191:
+  **H1 accepted after 2080 games**, W 540 D 1133 L 407 (2026-12-06 00:15 – 03:43).
 
