@@ -410,3 +410,15 @@ was stopped at 125/3000 samples.
   EPD 113781515 (115: 123715372). SPRT against 115 on the M4 at 19.5+0.1, 8 engines, bounds -2/+3, seed 113241.
 - The Studio three-value CLOP of the material table keeps running (1400/3000 at 12:15, ends ~16:50); its values get
   their SPRT right after it.
+
+## 2026-12-06 17:15 — Material table CLOP done; Studio: SPRT 117 against 115
+
+Three-value CLOP of the material table on 113 (13.5+0.07, 3000 samples) ended: chMatGrain 39.8, chMatDepthDivisor 13.6,
+chMatBonusLimit 544 (start 16 / 8 / 256). Check against the idea: the largest correction falls from 64 to 26 cp, the
+largest single step is 14 cp, learning per update is slower. A material signature is a coarse key over very different
+positions, so a smaller, slower correction fits. No adjustment.
+
+- **0.5.0-117** = 115 (release0.5) with 40 / 14 / 544, branch correction-history-material-values, EPD 115018980
+  (115: 123715372). SPRT against 115 right away (rule: CLOP → SPRT), Studio 13.5+0.07, 12 engines, bounds -2/+3,
+  seed 113251. The CLOP ran on 113 (without the previous move table); the values are carried over to 115 - the previous
+  move table adds to the same corrected eval, so this is said here.
