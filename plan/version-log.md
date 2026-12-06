@@ -2767,3 +2767,12 @@ chContDepthDivisor 8); all three tables learn the same difference, the correctio
   chMatBonusLimit, chContBonusLimit); node count identical, 123715372.
 - Merged into release0.5 (22c862d, 2026-12-06); release0.5 now 123715372 nodes.
 
+## 0.5.0-116 — pawn correction table with its CLOP values
+
+Branch `correction-history-pawn-values`, on 0.5.0-115 (release0.5 22c862d). chGrain 16 → 20, chDepthDivisor 8 → 10:
+the two-value CLOP of the pawn table on 112 at tournament depth (Linux, 29+0.15, stopped for Volker's tournament at
+1825/2000 samples, estimate 20.4 / 10.4), rounded. Bonus cap unchanged at 256.
+- EPD wmtest depth 18: 113781515 (115: 123715372).
+- SPRT 116 against 0.5.0-115 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113241: running
+  since 2026-12-06 12:20.
+
