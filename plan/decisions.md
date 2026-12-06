@@ -453,3 +453,18 @@ never reached the others. I had made it a Search member when building 111 withou
 are held. Now owned by IterativeDeepening, every search (master, helpers, extra searches) gets a pointer. Node count with
 one thread identical (123715372); a 4-thread search to depth 20 runs. Merged into release0.5. The running SPRTs and CLOPs
 play with one thread and are not affected.
+
+## 2026-12-06 ~20:10 — Correction history reformulated: fixed units, parameters in the unit they act in (Volker)
+
+Volker: in Qapla a value is scaled by a fixed denominator and a tuned numerator, not divided by a tuned grain; and the
+"limit" 1024 was not the real limit - the largest correction in cp (1024 / grain) is. New shape per table: entries in
+fixed 1/16 cp; chMaxCorrection (cp, 64), chMaxStep (cp, 16), chLearnRate (1/1024, 128); the step is capped at the
+largest correction. With 16 units per cp the defaults reproduce the old form exactly (64 × 16 = 1024, 16 × 16 = 256,
+128 / 1024 = 1 / 8): node count identical, 123715372, with the tuning flag off and on. Merged into release0.5. No SPRT
+needed - identity is the proof.
+
+Conversion of results from the old form: maxCorrection = 1024 / grain, maxStep = bonusLimit / grain,
+learnRate = 16384 / (divisor × grain). Material CLOP 39.8 / 13.6 / 544 → 26 cp / 14 cp / 30; pawn 2-value CLOP
+20.4 / 10.4 / (256) → 50 cp / 13 cp / 77. Converted values are rounded, so a version with them needs its own SPRT.
+The running Linux CLOP (previous move table, old form) keeps running; its result is converted the same way. New CLOPs
+use the new parameters.
