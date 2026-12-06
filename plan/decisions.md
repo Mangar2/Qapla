@@ -432,3 +432,14 @@ positions, so a smaller, slower correction fits. No adjustment.
 - **Decision:** Linux waits for 117, expected between 19:40 and 20:30. On H1 the previous move CLOP starts there at
   29+0.15. Cost: about one hour at 0.53 games/s ≈ 1900 tournament-depth games.
 - Volker asked whether he wants an independent idea started on Linux instead.
+
+## 2026-12-06 19:10 — Volker: own values for all three tables first; Linux: CLOP of the previous move table
+
+Volker: nothing else until all three correction tables have their own values, the depth divisor included - no number
+taken from Stockfish. This replaces the waiting decision of 19:00 and the rule "no further CLOP of this code before one
+CLOP result passed its SPRT" for the correction history.
+
+- **Linux from 19:08:** three-value CLOP of the previous move table on base 115 (release0.5 082bfb9, flag on: node
+  count 123715372): chContGrain 4..60, chContDepthDivisor 2..24, chContBonusLimit 32..1024, 29+0.15, 30 engines, 3000
+  samples, seed 113261. Its SPRT follows right after it.
+- Still open after that: the bonus cap of the pawn table (256, copied); 116 tests its CLOP grain and divisor.
