@@ -77,6 +77,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * Material table: SPRT 0.5.0-113 against 0.5.0-112 at 13.5+0.07 (Studio, tournament depth): H1 accepted after 3170
+	 * games, bounds -2/+3.
 	 * Pawn table: SPRT 0.5.0-111 against release0.5 89cd626 at 13.5+0.07 (Studio, tournament depth): H1 accepted after
 	 * 988 games, bounds -2/+3. A second SPRT of the same pairing with bounds 23/28: H1 accepted after 1693 games.
 	 */
