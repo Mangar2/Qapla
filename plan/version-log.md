@@ -2763,4 +2763,6 @@ chContDepthDivisor 8); all three tables learn the same difference, the correctio
 - EPD wmtest depth 18: 123715372 (113: 123340983).
 - **SPRT 115 against 0.5.0-113** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113211:
   **H1 accepted after 4589 games**, W 1154 D 2423 L 1012 (2026-12-06 03:45 – 11:18).
+- The bonus cap of every table (former fixed limit / 4 = 256) became a tunable value on this branch (chBonusLimit,
+  chMatBonusLimit, chContBonusLimit); node count identical, 123715372.
 
