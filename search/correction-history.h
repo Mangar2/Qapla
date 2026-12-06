@@ -139,7 +139,7 @@ namespace QaplaSearch {
 			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
 		}
 
-		CorrectionTable<"chGrain", 16, "chDepthDivisor", 8, "chBonusLimit", 256> _pawn;
+		CorrectionTable<"chGrain", 20, "chDepthDivisor", 10, "chBonusLimit", 256> _pawn;
 		CorrectionTable<"chMatGrain", 16, "chMatDepthDivisor", 8, "chMatBonusLimit", 256> _material;
 		CorrectionTable<"chContGrain", 16, "chContDepthDivisor", 8, "chContBonusLimit", 256> _continuation;
 	};
