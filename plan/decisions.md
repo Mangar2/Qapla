@@ -468,3 +468,10 @@ learnRate = 16384 / (divisor × grain). Material CLOP 39.8 / 13.6 / 544 → 26 c
 20.4 / 10.4 / (256) → 50 cp / 13 cp / 77. Converted values are rounded, so a version with them needs its own SPRT.
 The running Linux CLOP (previous move table, old form) keeps running; its result is converted the same way. New CLOPs
 use the new parameters.
+
+## 2026-12-06 ~20:00 — Linux CLOP of the previous move table restarted in the new form (Volker)
+
+The old-form CLOP had only 200/3000 samples (warmup) when the reformulation was merged; restarted in the new form so
+its result needs no rounded conversion: chContMaxCorrection 8..128 cp, chContMaxStep 2..48 cp, chContLearnRate
+8..512 (/1024), on release0.5 a81fe5b (node count 123715372 with the flag on), 29+0.15, 30 engines, 3000 samples,
+seed 113271. Ranges cover the old ones' useful part (material CLOP: 26 cp / 14 cp / 30; pawn two-value: 50 / 13 / 77).
