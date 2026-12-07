@@ -560,3 +560,15 @@ release0.5 (play of 115: copied values, plain sum) in the reversed direction - 1
 29+0.15. Volker reads SPRT 121 so that with weights around 500 the largest correction must grow, otherwise the total
 correction shrinks. Expected about ±0; then freeze, test in the big Linux tournament and close the correction history
 work - decided by Volker when the result is in.
+
+## 2026-12-07 21:08 — Weights CLOP done; Linux: SPRT 115 against 122 (own values) (Volker's plan of 18:25)
+
+Weights CLOP (Linux, 3000 samples, opponent plain sum): pawn 654, material 565, previous move 614 of 1000. Check
+against the idea: the sum of the weights is 1.83 instead of 3 steps per update - calmer; the pawn table counts most.
+M4 CLOP of the largest correction at 1100/2000: 92 cp (barely moving since 15:51, 85 → 92).
+
+- **0.5.0-122** = weights 654 / 565 / 614, largest correction 92 cp, step 15 cp, learn rate 100 (branch
+  correction-history-own-values, from correction-history-weights), EPD 113104288 (115: 123715372).
+- **Linux:** SPRT with reversed proof direction, challenger 115 (= release0.5, copied values, plain sum) against 122,
+  29+0.15, 30 engines, bounds -2/+3, seed 113351. H0 or no decision → the own values stay; then Volker decides about
+  freezing, the big tournament and closing the correction history work.
