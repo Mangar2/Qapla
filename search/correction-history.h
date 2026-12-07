@@ -115,11 +115,11 @@ namespace QaplaSearch {
 			const bool whiteToMove = position.isWhiteToMove();
 			return eval + value_t(
 				_pawn.correction(whiteToMove, position.getPawnHash(),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR)
+					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 500, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _material.correction(whiteToMove, materialKey(position),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR)
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 500, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR));
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 500, 0, 1000>(), WEIGHT_DIVISOR));
 		}
 
 		/**
