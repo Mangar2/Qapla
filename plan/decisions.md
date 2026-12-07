@@ -492,3 +492,10 @@ pawn CLOP found; the material CLOP pointed the same way, smaller and slower: 26 
 correction-history-cont-values, EPD 115395337 (115: 123715372). Volker: reverse the proof direction, keep the usual
 bounds - the copied values must prove they are better. Challenger 115 against 118, bounds -2/+3, 29+0.15, 30 engines,
 seed 113281. H0 → keep the own values; H1 → the copied values are better.
+
+## 2026-12-07 07:30 — SPRT 116 (own pawn values) H0 after 11537 games; M4 free
+
+The pawn table with the values of its two-value CLOP (new form 51 cp / 13 cp / 82; copied 64 / 16 / 128) against 115:
+H0 - of the two candidates, −2 Elo for the own values is the more likely (Volker 6.12.: an H0 here means the own values
+lean worse). The pawn table therefore has no accepted own values yet. Branch moved to dead/. The M4 is free; the next
+run (which own values for the pawn table) is a question for Volker, nothing started.
