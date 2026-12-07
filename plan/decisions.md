@@ -533,3 +533,11 @@ the largest correction is the one value worth optimising. All tested own values 
 Beside the weights CLOP, to see whether the weight changes the playing strength at all. 0.5.0-120 = weighted form, all
 three weights 500 of 1000 (largest correction 64 cp, step 15 cp, learn rate 100), branch correction-history-weights-500,
 EPD 106222216 (119: 113206248). Challenger 120 against 119, 13.5+0.07, 12 engines, bounds -2/+3, seed 113321.
+
+## 2026-12-07 ~13:40 — M4: CLOP of the largest correction on 120 (Volker)
+
+Volker: on the M4 a CLOP of the shared largest correction on the 500-weights version (120), opponent 120 with the
+current 64 cp, the current value in the middle of the range. Range 1..127 (0 would divide by zero in the update); the
+UCI lower limit of chMaxCorrection lowered from 4 to 1 on branch correction-history-weights-500 (limit only). Binary
+new-versions/Qapla-120-maxcorr-clop, node count 106222216 (= 120). 19.5+0.1, 8 engines, 2000 samples, seed 113331;
+~8000 games at 0.17/s ≈ 13 h.
