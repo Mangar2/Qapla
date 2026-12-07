@@ -153,9 +153,9 @@ namespace QaplaSearch {
 		static constexpr int32_t WEIGHT_DIVISOR = 1000;
 
 		// One set of values for all three tables: the learning does not differ in kind between the keys
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _pawn;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _material;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _continuation;
+		CorrectionTable<"chMaxCorrection", 100, "chMaxStep", 15, "chLearnRate", 100> _pawn;
+		CorrectionTable<"chMaxCorrection", 100, "chMaxStep", 15, "chLearnRate", 100> _material;
+		CorrectionTable<"chMaxCorrection", 100, "chMaxStep", 15, "chLearnRate", 100> _continuation;
 	};
 
 }
