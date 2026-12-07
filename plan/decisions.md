@@ -512,3 +512,18 @@ question for Volker, nothing started.
 Copied values (64 / 16 / 128) against own values (50 / 13 / 80) for the previous move table: no decision after 20000
 games, LLR 0.04, 50.05 %. The copied values have not shown to be better. All three machines are now free; which own
 values are taken and what runs next is with Volker.
+
+## 2026-12-07 ~11:45 — One set of values; step and learn rate fixed by SPRT, largest correction by CLOP (Volker)
+
+Volker: no reason why the learning should differ between the three tables; learn rate and largest step act together,
+the largest correction is the one value worth optimising. All tested own values so far were slower than the copied ones
+(rates 82 / 30 / 80 against 128) and played equal; faster learning was never tested.
+
+- release0.5: the three tables share chMaxCorrection, chMaxStep, chLearnRate (merge of correction-history-one-set;
+  node count identical 123715372 with the flag off and on).
+- **0.5.0-119** = step 15 cp, learn rate 100, largest correction 64 cp (branch correction-history-step-rate, EPD
+  113206248). Studio: SPRT with reversed proof direction, challenger 115 (16 / 128) against 119, 13.5+0.07, 12 engines,
+  bounds -2/+3, seed 113291. H0 or no decision → 15 / 100 stay.
+- **Linux:** CLOP of chMaxCorrection only, 16..160 cp, on 119 (step and rate already at 15 / 100 so the result fits the
+  final form), 29+0.15, 30 engines, 2000 samples, seed 113301. Its SPRT follows.
+- M4 free: no run asked for.
