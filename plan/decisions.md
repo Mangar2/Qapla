@@ -541,3 +541,10 @@ current 64 cp, the current value in the middle of the range. Range 1..127 (0 wou
 UCI lower limit of chMaxCorrection lowered from 4 to 1 on branch correction-history-weights-500 (limit only). Binary
 new-versions/Qapla-120-maxcorr-clop, node count 106222216 (= 120). 19.5+0.1, 8 engines, 2000 samples, seed 113331;
 ~8000 games at 0.17/s ≈ 13 h.
+
+## 2026-12-07 ~16:00 — Studio: after an H0 of 120, SPRT 121 with largest correction 100 cp (Volker)
+
+Volker: if 120 (weights 500, 64 cp) comes back with H0, start at once an SPRT with the largest correction 100, same
+weights. 0.5.0-121 = 120 with chMaxCorrection 100 (branch correction-history-weights-500-mc100, EPD 113689766),
+against 119 like 120 (plain sum, 64 cp), 13.5+0.07, 12 engines, bounds -2/+3, seed 113341. A watcher on the Studio
+(tmp/after-120.sh) starts it only on exit 15 of 120.
