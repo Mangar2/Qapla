@@ -551,3 +551,12 @@ against 119 like 120 (plain sum, 64 cp), 13.5+0.07, 12 engines, bounds -2/+3, se
 
 **2026-12-07 16:07:** SPRT 120 (weights 500, 64 cp) H0 after 5358 games against 119 (plain sum); branch to dead/.
 SPRT 121 (weights 500, 100 cp) started by the watcher at once.
+
+## 2026-12-07 ~18:25 — Plan for the end of the Linux weights CLOP (Volker)
+
+When the Linux CLOP of the three weights ends (~21:00): version 122 = its weights (rounded) + the largest correction
+the M4 CLOP shows at that moment (now ~88 cp; it barely moves) + step 15 cp, learn rate 100. SPRT on Linux against
+release0.5 (play of 115: copied values, plain sum) in the reversed direction - 115 as challenger, bounds -2/+3,
+29+0.15. Volker reads SPRT 121 so that with weights around 500 the largest correction must grow, otherwise the total
+correction shrinks. Expected about ±0; then freeze, test in the big Linux tournament and close the correction history
+work - decided by Volker when the result is in.
