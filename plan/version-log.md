@@ -2823,3 +2823,13 @@ rate 100 unchanged.
 - SPRT 121 against 0.5.0-119 at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113341: running since
   2026-12-07 16:07 (started by the watcher after the H0 of 120).
 
+## 0.5.0-122 — correction history with own values
+
+Branch `correction-history-own-values`, from the weighted form (correction-history-weights). Table weights 654 / 565 /
+614 of 1000 (pawn / material / previous move; CLOP on the 119 form at 29+0.15, 3000 samples, opponent the plain sum),
+largest correction 92 cp (CLOP on 120 at 19.5+0.1 on the M4, value at 1100 of 2000 samples), step 15 cp, learn rate 100.
+No number taken from Stockfish.
+- EPD wmtest depth 18: 113104288 (115: 123715372).
+- SPRT with reversed proof direction: challenger 0.5.0-115 (release0.5) against 122, tournament depth 29+0.15 on Linux,
+  30 engines, bounds −2/+3, seed 113351: running since 2026-12-07 21:07.
+
