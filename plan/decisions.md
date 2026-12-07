@@ -512,3 +512,19 @@ question for Volker, nothing started.
 Copied values (64 / 16 / 128) against own values (50 / 13 / 80) for the previous move table: no decision after 20000
 games, LLR 0.04, 50.05 %. The copied values have not shown to be better. All three machines are now free; which own
 values are taken and what runs next is with Volker.
+
+## 2026-12-07 ~12:20 — Weighted instead of added: CLOP of the three table weights (Volker)
+
+The three corrections were a plain sum; every update moves all three tables by the same step, so the sum moves by
+three steps and overshoots (Volker: the unrest). Stockfish's weights add up to about 0.55 of one entry. Volker: weight
+the three tables, a fixed divisor of our own (1000), CLOP the three weights. A CLOP has no start value, only the
+opponent - so the defaults 1000/1000/1000 are the plain sum (the current version), and the ranges 0..1000 search only
+downwards.
+
+- SPRT 119 (step 15 / rate 100) on the Studio and the CLOP of the largest correction on Linux stopped on Volker's word
+  (119 at 275 games, LLR 0.06; CLOP at 100/2000).
+- Branch correction-history-weights (on 119): chPawnWeight, chMaterialWeight, chMoveWeight out of 1000; the largest
+  correction (64 cp), step 15 cp and learn rate 100 stay fixed. Node count identical to 119, 113206248, with the flag
+  off and on.
+- **Linux from ~12:20:** CLOP of the three weights, 0..1000 each, 29+0.15, 30 engines, 3000 samples, seed 113311.
+- Studio and M4 free: no run asked for.
