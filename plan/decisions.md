@@ -506,3 +506,9 @@ The material table with its CLOP values (new form 26 cp / 14 cp / 30; copied 64 
 after 20000 games, LLR 0.07. Neither candidate (−2 / +3) favoured. Branch kept (undecided, like 110). The Studio is free;
 whether the own material values are taken (the copied ones have not shown to be better) and what runs next is a
 question for Volker, nothing started.
+
+## 2026-12-07 10:25 — SPRT 115 against 118 (own previous move values) undecided after 20000 games; Linux free
+
+Copied values (64 / 16 / 128) against own values (50 / 13 / 80) for the previous move table: no decision after 20000
+games, LLR 0.04, 50.05 %. The copied values have not shown to be better. All three machines are now free; which own
+values are taken and what runs next is with Volker.
