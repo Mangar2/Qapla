@@ -2793,6 +2793,7 @@ samples, estimate 39.8 / 13.6 / 544), rounded; carried over to 115.
 Branch `correction-history-cont-values`, on release0.5 (play of 115, new form). chContMaxCorrection 64 → 50 cp,
 chContMaxStep 16 → 13 cp, chContLearnRate 128 → 80 - the values of the pawn table CLOP, in place of the copied ones.
 - EPD wmtest depth 18: 115395337 (115: 123715372).
-- SPRT with reversed proof direction: challenger 0.5.0-115 (copied values) against 118, tournament depth 29+0.15 on
-  Linux, 30 engines, bounds −2/+3, seed 113281: running since 2026-12-06 ~21:30. H0 → own values stay.
+- **SPRT with reversed proof direction**: challenger 0.5.0-115 (copied values) against 118, tournament depth 29+0.15
+  on Linux, 30 engines, bounds −2/+3, seed 113281: **no decision after 20000 games**, LLR 0.04, W 4739 D 10543 L 4718
+  (copied values' view; 2026-12-06 21:12 – 2026-12-07 10:22).
 
