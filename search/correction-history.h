@@ -64,7 +64,7 @@ namespace QaplaSearch {
 		 */
 		void update(bool whiteToMove, uint64_t key, value_t difference, ply_t depth) {
 			const int32_t limit = UNITS_PER_CP
-				* tunable<SearchConfig::optimizeCorrectionHistory, MAX_CORRECTION, MAX_CORRECTION_DEFAULT, 4, 1000>();
+				* tunable<SearchConfig::optimizeCorrectionHistory, MAX_CORRECTION, MAX_CORRECTION_DEFAULT, 1, 1000>();
 			// A step above the limit could push an entry past it
 			const int32_t maxStep = std::min(limit, UNITS_PER_CP
 				* tunable<SearchConfig::optimizeCorrectionHistory, MAX_STEP, MAX_STEP_DEFAULT, 1, 1000>());
