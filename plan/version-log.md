@@ -2797,3 +2797,11 @@ chContMaxStep 16 → 13 cp, chContLearnRate 128 → 80 - the values of the pawn 
   on Linux, 30 engines, bounds −2/+3, seed 113281: **no decision after 20000 games**, LLR 0.04, W 4739 D 10543 L 4718
   (copied values' view; 2026-12-06 21:12 – 2026-12-07 10:22).
 
+## 0.5.0-119 — correction history: one set of values, own step 15 cp and learn rate 100
+
+Branch `correction-history-step-rate`, on release0.5 (the three tables share one set of values, play of 115).
+chMaxStep 16 → 15 cp, chLearnRate 128 → 100, chMaxCorrection unchanged 64 cp - for all three tables.
+- EPD wmtest depth 18: 113206248 (115: 123715372).
+- SPRT with reversed proof direction: challenger 0.5.0-115 against 119, tournament depth 13.5+0.07 on the Studio,
+  12 engines, bounds −2/+3, seed 113291: running since 2026-12-07 ~11:45.
+
