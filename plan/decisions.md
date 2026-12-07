@@ -548,3 +548,6 @@ Volker: if 120 (weights 500, 64 cp) comes back with H0, start at once an SPRT wi
 weights. 0.5.0-121 = 120 with chMaxCorrection 100 (branch correction-history-weights-500-mc100, EPD 113689766),
 against 119 like 120 (plain sum, 64 cp), 13.5+0.07, 12 engines, bounds -2/+3, seed 113341. A watcher on the Studio
 (tmp/after-120.sh) starts it only on exit 15 of 120.
+
+**2026-12-07 16:07:** SPRT 120 (weights 500, 64 cp) H0 after 5358 games against 119 (plain sum); branch to dead/.
+SPRT 121 (weights 500, 100 cp) started by the watcher at once.
