@@ -2811,13 +2811,15 @@ Branch `correction-history-weights-500`, on the weighted form (correction-histor
 chPawnWeight, chMaterialWeight, chMoveWeight out of a fixed 1000, 1000 each = plain sum, node count identical to 119).
 All three weights 500; largest correction 64 cp, step 15 cp, learn rate 100 unchanged.
 - EPD wmtest depth 18: 106222216 (119: 113206248).
-- SPRT 120 against 0.5.0-119 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113321:
-  running since 2026-12-07 ~12:35.
+- **SPRT 120 against 0.5.0-119** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113321:
+  **H0 accepted after 5358 games**, W 1181 D 2866 L 1311 (2026-12-07 11:58 – 16:07). Moved to
+  `dead/correction-history-weights-500-120`.
 
 ## 0.5.0-121 — correction tables weighted 500, largest correction 100 cp
 
 Branch `correction-history-weights-500-mc100`, on 120. chMaxCorrection 64 → 100 cp; weights 500, step 15 cp, learn
 rate 100 unchanged.
 - EPD wmtest depth 18: 113689766 (120: 106222216).
-- SPRT 121 against 0.5.0-119 at 13.5+0.07 on the Studio, bounds −2/+3, seed 113341: starts after an H0 of 120.
+- SPRT 121 against 0.5.0-119 at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113341: running since
+  2026-12-07 16:07 (started by the watcher after the H0 of 120).
 
