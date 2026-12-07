@@ -2784,8 +2784,9 @@ Branch `correction-history-material-values`, on 0.5.0-115 (release0.5). chMatGra
 chMatBonusLimit 256 → 544: three-value CLOP of the material table on 113 at tournament depth (Studio, 13.5+0.07, 3000
 samples, estimate 39.8 / 13.6 / 544), rounded; carried over to 115.
 - EPD wmtest depth 18: 115018980 (115: 123715372).
-- SPRT 117 against 0.5.0-115 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113251:
-  running since 2026-12-06 17:14.
+- **SPRT 117 against 0.5.0-115** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113251:
+  **no decision after 20000 games**, LLR 0.07, W 4681 D 10660 L 4659 (2026-12-06 17:14 – 2026-12-07 08:33; stopped by
+  mistake at 20:42 and resumed from the state file at 20:44). In the new form these values are 26 cp / 14 cp / 30.
 
 ## 0.5.0-118 — previous move correction table with own values
 
