@@ -87,6 +87,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * Weights 500/500/500 with largest correction 100 cp: SPRT 0.5.0-121 against 0.5.0-119 (plain sum) at 13.5+0.07
+	 * (Studio, tournament depth): H0 accepted after 8282 games, bounds -2/+3.
 	 * All three tables: SPRT 0.5.0-115 against 0.5.0-113 at 19.5+0.1 (M4, tournament depth): H1 accepted after 4589
 	 * games, bounds -2/+3.
 	 * Previous move table: SPRT 0.5.0-114 against 0.5.0-112 at 19.5+0.1 (M4, tournament depth): H1 accepted after 2080
