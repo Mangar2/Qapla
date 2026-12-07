@@ -144,9 +144,10 @@ namespace QaplaSearch {
 			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
 		}
 
+		// One set of values for all three tables: the learning does not differ in kind between the keys
 		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _pawn;
-		CorrectionTable<"chMatMaxCorrection", 64, "chMatMaxStep", 16, "chMatLearnRate", 128> _material;
-		CorrectionTable<"chContMaxCorrection", 64, "chContMaxStep", 16, "chContLearnRate", 128> _continuation;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _material;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _continuation;
 	};
 
 }
