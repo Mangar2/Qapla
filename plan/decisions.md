@@ -499,3 +499,10 @@ The pawn table with the values of its two-value CLOP (new form 51 cp / 13 cp / 8
 H0 - of the two candidates, −2 Elo for the own values is the more likely (Volker 6.12.: an H0 here means the own values
 lean worse). The pawn table therefore has no accepted own values yet. Branch moved to dead/. The M4 is free; the next
 run (which own values for the pawn table) is a question for Volker, nothing started.
+
+## 2026-12-07 08:35 — SPRT 117 (own material values) undecided after 20000 games; Studio free
+
+The material table with its CLOP values (new form 26 cp / 14 cp / 30; copied 64 / 16 / 128) against 115: no decision
+after 20000 games, LLR 0.07. Neither candidate (−2 / +3) favoured. Branch kept (undecided, like 110). The Studio is free;
+whether the own material values are taken (the copied ones have not shown to be better) and what runs next is a
+question for Volker, nothing started.
