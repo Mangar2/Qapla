@@ -82,6 +82,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * Material table with chMatGrain 40, chMatDepthDivisor 14, chMatBonusLimit 544: SPRT 0.5.0-117 against 0.5.0-115 at
+	 * 13.5+0.07 (Studio, tournament depth): no decision after 20000 games, bounds -2/+3.
 	 * All three tables: SPRT 0.5.0-115 against 0.5.0-113 at 19.5+0.1 (M4, tournament depth): H1 accepted after 4589
 	 * games, bounds -2/+3.
 	 * Previous move table: SPRT 0.5.0-114 against 0.5.0-112 at 19.5+0.1 (M4, tournament depth): H1 accepted after 2080
