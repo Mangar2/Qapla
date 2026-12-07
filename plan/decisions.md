@@ -572,3 +572,6 @@ M4 CLOP of the largest correction at 1100/2000: 92 cp (barely moving since 15:51
 - **Linux:** SPRT with reversed proof direction, challenger 115 (= release0.5, copied values, plain sum) against 122,
   29+0.15, 30 engines, bounds -2/+3, seed 113351. H0 or no decision → the own values stay; then Volker decides about
   freezing, the big tournament and closing the correction history work.
+
+**2026-12-07 22:28:** SPRT 121 (weights 500, 100 cp) H0 after 8282 games against 119 (plain sum), 49.2 %; branch to
+dead/. The Studio is free; next run there is a question for Volker.
