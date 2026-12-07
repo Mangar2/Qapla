@@ -527,3 +527,9 @@ the largest correction is the one value worth optimising. All tested own values 
 - **Linux:** CLOP of chMaxCorrection only, 16..160 cp, on 119 (step and rate already at 15 / 100 so the result fits the
   final form), 29+0.15, 30 engines, 2000 samples, seed 113301. Its SPRT follows.
 - M4 free: no run asked for.
+
+## 2026-12-07 ~12:35 — Studio: SPRT 120 (weights 500/500/500) against 119 (plain sum) (Volker)
+
+Beside the weights CLOP, to see whether the weight changes the playing strength at all. 0.5.0-120 = weighted form, all
+three weights 500 of 1000 (largest correction 64 cp, step 15 cp, learn rate 100), branch correction-history-weights-500,
+EPD 106222216 (119: 113206248). Challenger 120 against 119, 13.5+0.07, 12 engines, bounds -2/+3, seed 113321.
