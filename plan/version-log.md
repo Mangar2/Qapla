@@ -2773,8 +2773,10 @@ Branch `correction-history-pawn-values`, on 0.5.0-115 (release0.5 22c862d). chGr
 the two-value CLOP of the pawn table on 112 at tournament depth (Linux, 29+0.15, stopped for Volker's tournament at
 1825/2000 samples, estimate 20.4 / 10.4), rounded. Bonus cap unchanged at 256.
 - EPD wmtest depth 18: 113781515 (115: 123715372).
-- SPRT 116 against 0.5.0-115 at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113241: running
-  since 2026-12-06 12:20.
+- **SPRT 116 against 0.5.0-115** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113241:
+  **H0 accepted after 11537 games**, W 2682 D 6048 L 2807 (2026-12-06 12:20 – 2026-12-07 07:28; stopped by mistake
+  at 20:42 and resumed from the state file at 20:44). In the new form these values are 51 cp / 13 cp / 82.
+  Moved to `dead/correction-history-pawn-values-116`.
 
 ## 0.5.0-117 — material correction table with its CLOP values
 
