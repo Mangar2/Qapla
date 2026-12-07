@@ -87,6 +87,8 @@ namespace QaplaSearch {
 	};
 
 	/**
+	 * Previous move table with 50 cp / 13 cp / 80: SPRT 0.5.0-115 (copied values) against 0.5.0-118 at 29+0.15 (Linux,
+	 * tournament depth): no decision after 20000 games, bounds -2/+3.
 	 * All three tables: SPRT 0.5.0-115 against 0.5.0-113 at 19.5+0.1 (M4, tournament depth): H1 accepted after 4589
 	 * games, bounds -2/+3.
 	 * Previous move table: SPRT 0.5.0-114 against 0.5.0-112 at 19.5+0.1 (M4, tournament depth): H1 accepted after 2080
