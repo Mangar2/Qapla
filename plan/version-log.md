@@ -2814,3 +2814,10 @@ All three weights 500; largest correction 64 cp, step 15 cp, learn rate 100 unch
 - SPRT 120 against 0.5.0-119 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113321:
   running since 2026-12-07 ~12:35.
 
+## 0.5.0-121 — correction tables weighted 500, largest correction 100 cp
+
+Branch `correction-history-weights-500-mc100`, on 120. chMaxCorrection 64 → 100 cp; weights 500, step 15 cp, learn
+rate 100 unchanged.
+- EPD wmtest depth 18: 113689766 (120: 106222216).
+- SPRT 121 against 0.5.0-119 at 13.5+0.07 on the Studio, bounds −2/+3, seed 113341: starts after an H0 of 120.
+
