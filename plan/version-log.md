@@ -2805,3 +2805,12 @@ chMaxStep 16 → 15 cp, chLearnRate 128 → 100, chMaxCorrection unchanged 64 cp
 - SPRT with reversed proof direction: challenger 0.5.0-115 against 119, tournament depth 13.5+0.07 on the Studio,
   12 engines, bounds −2/+3, seed 113291: running since 2026-12-07 ~11:45.
 
+## 0.5.0-120 — correction tables weighted, all three weights 500 of 1000
+
+Branch `correction-history-weights-500`, on the weighted form (correction-history-weights 5c5eef2, itself on 119:
+chPawnWeight, chMaterialWeight, chMoveWeight out of a fixed 1000, 1000 each = plain sum, node count identical to 119).
+All three weights 500; largest correction 64 cp, step 15 cp, learn rate 100 unchanged.
+- EPD wmtest depth 18: 106222216 (119: 113206248).
+- SPRT 120 against 0.5.0-119 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113321:
+  running since 2026-12-07 ~12:35.
+
