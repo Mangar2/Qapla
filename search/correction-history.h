@@ -145,9 +145,9 @@ namespace QaplaSearch {
 		}
 
 		// One set of values for all three tables: the learning does not differ in kind between the keys
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _pawn;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _material;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _continuation;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _pawn;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _material;
+		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _continuation;
 	};
 
 }
