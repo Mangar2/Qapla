@@ -640,3 +640,8 @@ probCutMargin 50..400 cp, opponent 150, 13.5+0.07, 12 engines, 2000 samples, see
 
 **2026-12-08 ~12:25 — Volker:** if ProbCut is not successful with the CLOP margin, it stays in release0.5 commented out,
 with the result of that SPRT (with the CLOP margin) in the comment - instead of a dead/ branch.
+
+**2026-12-08 ~12:40 — Outside passed pawn term kept in release0.5, switched off (Volker).** Instead of moving
+pawn-outside-passer-110 to dead/: its code is merged into release0.5 with the call in evalPassedPawnThreats commented
+out; the constants carry the SPRT result of 0.5.0-110 (undecided after 20000 games). Node count unchanged, 113104288.
+The branch pawn-outside-passer-110 stays as it is.
