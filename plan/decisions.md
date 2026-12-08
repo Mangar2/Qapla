@@ -581,3 +581,7 @@ dead/. The Studio is free; next run there is a question for Volker.
 0.5.0-123 = weights 750 / 600 / 700 of 1000, largest correction 80 cp, step 18 cp, learn rate 120 (Volker's values),
 branch correction-history-own-values-b, EPD 116825774. Tested like 122: challenger 115 (copied values, plain sum)
 against 123, 13.5+0.07, 12 engines, bounds -2/+3, seed 113361.
+
+**2026-12-08 02:57:** M4 CLOP of the largest correction on 120 (weights 500) ended at 2000/2000: 93.1 cp (122 uses
+92). The M4 is free. No run is open for it within the correction history while 122 and 123 decide; that is stated to
+Volker, nothing started.
