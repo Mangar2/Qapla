@@ -637,3 +637,6 @@ status from the LLR course, not by a fixed threshold.
 2810 games LLR −0.61, 49.5 %; over the last 2000 games the LLR stayed between −0.7 and +0.2. For H1 the true value
 would have to lie near +3 Elo while the data point below 0 - no real chance. CLOP started at once on the Studio:
 probCutMargin 50..400 cp, opponent 150, 13.5+0.07, 12 engines, 2000 samples, seed 113381. Its SPRT follows.
+
+**2026-12-08 ~12:25 — Volker:** if ProbCut is not successful with the CLOP margin, it stays in release0.5 commented out,
+with the result of that SPRT (with the CLOP margin) in the comment - instead of a dead/ branch.
