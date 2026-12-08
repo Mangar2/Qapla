@@ -575,3 +575,9 @@ M4 CLOP of the largest correction at 1100/2000: 92 cp (barely moving since 15:51
 
 **2026-12-07 22:28:** SPRT 121 (weights 500, 100 cp) H0 after 8282 games against 119 (plain sum), 49.2 %; branch to
 dead/. The Studio is free; next run there is a question for Volker.
+
+## 2026-12-08 ~01:30 — Studio: SPRT 115 against 123, a second set of own values (Volker)
+
+0.5.0-123 = weights 750 / 600 / 700 of 1000, largest correction 80 cp, step 18 cp, learn rate 120 (Volker's values),
+branch correction-history-own-values-b, EPD 116825774. Tested like 122: challenger 115 (copied values, plain sum)
+against 123, 13.5+0.07, 12 engines, bounds -2/+3, seed 113361.
