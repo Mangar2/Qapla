@@ -617,3 +617,10 @@ with a fresh hash (ucinewgame; real games reach a bit deeper). Move time 13.5+0.
 SPRT 124; 2.1+0.01: 0.033 s, derived by the ratio of the time controls (~0.15). Depth at 0.22 s: median 16, mean 16.5,
 10 %/90 % 14/19. At 0.033 s: median 12, mean 11.7, 10 %/90 % 10/13. Both far above ProbCut's minimum depth 5; the
 difference is about 4 plies. Scripts tmp/depth-measure/prep.py and run.py.
+
+**2026-12-08 ~10:00 — Search depth with tables filled as in play (Volker: was the first measurement done with filled
+tables? - No).** 12 whole games of SPRT 124 replayed move by move, tables cleared only between games, 1713 positions,
+version 122 on the Studio under SPRT load. 0.22 s: median 19, mean 20.9, 10 %/90 % 15/27. 0.033 s: median 14, mean
+15.3, 10 %/90 % 11/20. With filled tables 2-3 plies deeper than with empty ones; the gap between the time controls is
+about 5 plies. The engine searched both sides of each game, twice as many searches in its tables as in a real game -
+the figures lean high. Scripts tmp/depth-measure/prep-games.py and run-games.py.
