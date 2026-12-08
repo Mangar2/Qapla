@@ -52,10 +52,10 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * The correction in centipawns for the side to move
+		 * The correction in centipawns for the side to move, weighted by weight / weightDivisor
 		 */
-		int32_t correction(bool whiteToMove, uint64_t key) const {
-			return _table[index(whiteToMove, key)] / UNITS_PER_CP;
+		int32_t correction(bool whiteToMove, uint64_t key, int32_t weight, int32_t weightDivisor) const {
+			return _table[index(whiteToMove, key)] * weight / (weightDivisor * UNITS_PER_CP);
 		}
 
 		/**
@@ -113,9 +113,13 @@ namespace QaplaSearch {
 		value_t correct(value_t eval, const QaplaBasics::Board& position, QaplaBasics::Move previousMove) const {
 			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
 			const bool whiteToMove = position.isWhiteToMove();
-			return eval + value_t(_pawn.correction(whiteToMove, position.getPawnHash())
-				+ _material.correction(whiteToMove, materialKey(position))
-				+ _continuation.correction(whiteToMove, continuationKey(previousMove)));
+			return eval + value_t(
+				_pawn.correction(whiteToMove, position.getPawnHash(),
+					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 654, 0, 1000>(), WEIGHT_DIVISOR)
+				+ _material.correction(whiteToMove, materialKey(position),
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 565, 0, 1000>(), WEIGHT_DIVISOR)
+				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 614, 0, 1000>(), WEIGHT_DIVISOR));
 		}
 
 		/**
@@ -144,10 +148,14 @@ namespace QaplaSearch {
 			return 1 + uint64_t(previousMove.getMovingPiece()) * QaplaBasics::BOARD_SIZE + uint64_t(previousMove.getDestination());
 		}
 
+		// The three corrections are weighted, not simply added: all three learn the same difference, so a plain sum
+		// moves by three steps per update. Weight 1000 of WEIGHT_DIVISOR is the plain sum.
+		static constexpr int32_t WEIGHT_DIVISOR = 1000;
+
 		// One set of values for all three tables: the learning does not differ in kind between the keys
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _pawn;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _material;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 16, "chLearnRate", 128> _continuation;
+		CorrectionTable<"chMaxCorrection", 92, "chMaxStep", 15, "chLearnRate", 100> _pawn;
+		CorrectionTable<"chMaxCorrection", 92, "chMaxStep", 15, "chLearnRate", 100> _material;
+		CorrectionTable<"chMaxCorrection", 92, "chMaxStep", 15, "chLearnRate", 100> _continuation;
 	};
 
 }
