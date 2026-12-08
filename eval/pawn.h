@@ -466,13 +466,15 @@ namespace ChessEval {
 			bitBoard_t supported = position.attackMask[COLOR] & ~position.attackMask[OPPONENT];
 			bitBoard_t stopped = position.getPiecesOfOneColorBB<OPPONENT>() |
 				(position.attackMask[OPPONENT] & ~position.attackMask[COLOR]);
-			const File opponentKingFile = getFile(position.getKingSquare<OPPONENT>());
+			// Outside passed pawn term, switched off - see OUTSIDE_PASSER_FILE_P4 for its SPRT (Volker 2026-12-08: kept as
+			// code, not on a dead branch)
+			// const File opponentKingFile = getFile(position.getKingSquare<OPPONENT>());
 
 			for (bitBoard_t pp = results.passedPawns[COLOR]; pp != 0; pp &= pp - 1) {
 				Square pawnSquare = lsb(pp);
 				Rank rank = getRank<COLOR>(pawnSquare);
-				const uint32_t fileDistance = uint32_t(std::abs(int32_t(getFile(pawnSquare)) - int32_t(opponentKingFile)));
-				value += EvalValue(0, outsidePasserFileValues[fileDistance] * outsidePasserRankValues[uint32_t(rank)] / 16);
+				// const uint32_t fileDistance = uint32_t(std::abs(int32_t(getFile(pawnSquare)) - int32_t(opponentKingFile)));
+				// value += EvalValue(0, outsidePasserFileValues[fileDistance] * outsidePasserRankValues[uint32_t(rank)] / 16);
 				if (rank <= Rank::R3) continue;
 				uint32_t index = uint32_t(rank);
 				bool isAttacked = (position.attackMask[OPPONENT] & squareToBB(pawnSquare)) != 0;
@@ -563,6 +565,7 @@ namespace ChessEval {
 		// splines through a few points, 0 at index 0. The file value at 7 files is fixed - the product would otherwise
 		// let file and rank value scale against each other; the rank value carries the size.
 		// SPRT 0.5.0-110 against release0.5 89cd626 at 5+0.01: undecided after 20000 games (maxgames), LLR -0.41, bounds -2/+3
+		// Switched off for that reason, the call in evalPassedPawnThreats is commented out.
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P4 = 10;
 		static constexpr int32_t OUTSIDE_PASSER_FILE_P7 = 40;
 		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 27;
