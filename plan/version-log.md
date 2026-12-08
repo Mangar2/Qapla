@@ -2832,7 +2832,11 @@ largest correction 92 cp (CLOP on 120 at 19.5+0.1 on the M4, value at 1100 of 20
 No number taken from Stockfish.
 - EPD wmtest depth 18: 113104288 (115: 123715372).
 - SPRT with reversed proof direction: challenger 0.5.0-115 (release0.5) against 122, tournament depth 29+0.15 on Linux,
-  30 engines, bounds −2/+3, seed 113351: running since 2026-12-07 21:07.
+  30 engines, bounds −2/+3, seed 113351: **stopped at 17490 games, 50.0 %**, LLR −0.25, W 4112 D 9272 L 4106
+  (115's view; 2026-12-07 21:07 – 2026-12-08 08:38). Volker: no decision is reachable before 20000 games; the copied
+  values are not better - take 122.
+- **Merged into release0.5** (ac4df89, 2026-12-08). Tournament candidate: ~/chess/release05/versions/Qapla_0.5.0-122
+  (Linux, NATIVE=1). Tuning of the correction history closed.
 
 ## 0.5.0-123 — correction history, second set of own values
 
@@ -2840,5 +2844,6 @@ Branch `correction-history-own-values-b`, from the weighted form. Table weights 
 correction 80 cp, step 18 cp, learn rate 120 (Volker).
 - EPD wmtest depth 18: 116825774.
 - SPRT with reversed proof direction: challenger 0.5.0-115 against 123, 13.5+0.07 on the Studio, 12 engines, bounds
-  −2/+3, seed 113361: running since 2026-12-08 ~01:30.
+  −2/+3, seed 113361: **stopped at 9091 games, 50.0 %**, LLR −0.08, W 2130 D 4835 L 2126 (115's view) - together with
+  122, when Volker closed the tuning.
 
