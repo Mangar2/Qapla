@@ -41,6 +41,7 @@
 #include "../bitbase/bitbase-reader.h"
 #include "../bitbase/bitbase-options.h"
 #include "../src/syzygy/tablebase.h"
+#include "../src/nalimov-cleanroom/nalimov-tablebase.h"
 
 using namespace QaplaMoveGenerator;
 using namespace QaplaInterface;
@@ -89,7 +90,8 @@ namespace QaplaSearch {
 		virtual std::vector<UciOptionProvider*> getUciOptionProviders() {
 			return { this,
 				&QaplaBitbase::BitbaseOptions::getUciAccess(),
-				&QaplaSyzygy::Tablebase::getUciAccess() };
+				&QaplaSyzygy::Tablebase::getUciAccess(),
+				&QaplaNalimov::Tablebase::getUciAccess() };
 		}
 
 		/** The options of the search itself. */
