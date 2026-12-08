@@ -652,3 +652,13 @@ band, which no SPRT tells apart - continuing cost ~3 hours for nothing. 0.5.0-12
 ProbCut with margin 210 cp (branch probcut-125, merged from probcut). Node count 114047661 (Studio), different from
 113104288 - the change is reached. SPRT against 0.5.0-122 on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
 srand 113391 (neither the 124 SPRT's nor the CLOP's seed), script tmp/run-sprt-125.sh.
+
+**2026-12-08 ~16:30 — Nalimov (0.5.0-126) into release0.5, from the Studio (Volker).** The Studio session had committed
+the Nalimov tablebase access onto release0.5 and tagged 0.5.0-126, but could not push (no GitHub access there). Fetched
+from the Studio, fast-forwarded and pushed from the M4. Node count unchanged, 113104288.
+
+**2026-12-08 ~17:40 — Chess960 phases 1 and 2 merged into release0.5 (Volker: Chess960 into the release).** Branch
+chess960 after plan/chess960-todo.md: castle as one block, masks from the start squares, X-FEN and Shredder-FEN, check
+test, UCI_Chess960. Merged without SPRT because standard chess is unchanged: perft identical, wmtest node count
+113104288, single threaded runtime within the noise. 960 correctness: perft against python-chess 419/419 positions,
+published depth 6 counts identical. Open: 2.6 (games in 960) needs qet, which does not play Chess960 yet (3.1).
