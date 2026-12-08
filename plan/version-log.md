@@ -2857,3 +2857,31 @@ both with a null window at beta + margin; if both hold, the node is cut. Margin 
   **stopped undecided after 2810 games**, LLR −0.61, W 634 D 1516 L 660 (2026-12-08 08:43 – 10:53) - no real chance of
   H1 any more (Volker's condition); replaced by the CLOP of the margin.
 
+
+## 0.5.0-125 — ProbCut with the tuned margin 210 cp
+
+Branch `probcut-125`, on release0.5 (122): the code of 124 with probCutMargin 210 cp.
+- CLOP (Studio, 13.5+0.07, 12 engines, base 124, opponent 150, range 50..400 cp, seed 113381): stopped at 1003 of 2000
+  samples, estimate 205 (205..219 for the last three hours) - taken as 210.
+- EPD wmtest depth 18: 114047661 (122: 113104288).
+- SPRT 125 against 0.5.0-122, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 113391: running (5755 games at
+  18:26, LLR −0.73).
+
+## 0.5.0-126 — Nalimov tablebases
+
+Committed on the Studio (Nalimov session), pushed from the M4: clean-room access code with the UCI options NalimovPath
+and NalimovCache, probed in the search. Node count unchanged, 113104288 (no tables set).
+
+## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
+
+Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
+(UCI_Chess960, X-FEN and Shredder-FEN) and the parallel search - functionally complete for a hand crafted
+evaluation engine.
+- **1.0** (tag on release0.5): EPD wmtest depth 18 113104288, as 122.
+- **1.0-time** (tag on branch time-stretch): 1.0 plus the move time factors by how expected the position is (074, CLOP
+  values new game 173, expected 116, known 129, unexpected 164, settable by UCI) with their distance to 1 stretched by
+  the time per move: s = 1 + log2(T / 275 ms) + 2 · (increment share − 0.39), 0..5, factor between a third and three
+  times. EPD 113104288 (search unchanged).
+- Test (Volker): both in the Linux tournament; if 1.0-time is not worse there, a longer tournament with fewer
+  opponents, then delivery tests on Linux, Windows and macOS. Binaries on Linux: ~/chess/release05/versions/
+  Qapla_HCE_1.0 and Qapla_HCE_1.0-time (Release, x86-64-v2 as 122).

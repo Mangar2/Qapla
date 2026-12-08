@@ -26,7 +26,6 @@ using namespace QaplaBasics;
 
 Board::Board() {
 	clear();
-	initClearCastleMask();
 }
 
 void Board::clear() {
@@ -41,6 +40,8 @@ void Board::clear() {
 	_queenRookStartSquare = { A1, A8 };
 	_kingRookStartSquare = { H1, H8 };
 	_isChess960Castling = false;
+	// The castling rights mask belongs to the start squares: a Chess960 position set before must not leave its mask
+	initClearCastleMask();
 	_startHalfmoves = 0;
 	_boardState.initialize();
 	_board.fill(NO_PIECE);
