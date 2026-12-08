@@ -2864,8 +2864,11 @@ Branch `probcut-125`, on release0.5 (122): the code of 124 with probCutMargin 21
 - CLOP (Studio, 13.5+0.07, 12 engines, base 124, opponent 150, range 50..400 cp, seed 113381): stopped at 1003 of 2000
   samples, estimate 205 (205..219 for the last three hours) - taken as 210.
 - EPD wmtest depth 18: 114047661 (122: 113104288).
-- SPRT 125 against 0.5.0-122, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 113391: running (5755 games at
-  18:26, LLR −0.73).
+- SPRT 125 against 0.5.0-122, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 113391: **stopped undecided
+  after 10410 games**, LLR −1.40, W 2380 D 5594 L 2434 (2026-12-08 14:01 – 21:50) - no real chance of H1 any more,
+  stopped by Volker.
+- Result (Volker 12:25): ProbCut stays in release0.5 as commented-out code with both SPRT results (d8a3300), no dead/
+  branch; EPD afterwards 113104288, as 122.
 
 ## 0.5.0-126 — Nalimov tablebases
 
