@@ -73,6 +73,12 @@ namespace QaplaBasics {
 		void doMove(Move move);
 		void updateStateOnDoMove(Square departure, Square destination);
 
+		/**
+		 * Updates the board state for a castle: side to move, ep, castling rights, halfmove clock. A castle is
+		 * never a capture, even when the own rook stands on the king's target (Chess960).
+		 */
+		void updateStateOnCastle(Square kingStart);
+
 		/*
 		 * Undoes a previously made move on the move
 		 *
@@ -333,6 +339,12 @@ namespace QaplaBasics {
 		inline auto getKingSquare() const { return kingSquares[COLOR]; }
 
 		/**
+		 * Gets the start square of the king (the square castling starts from)
+		 */
+		template <Piece COLOR>
+		inline auto getKingStartSquare() const { return _kingStartSquare[COLOR]; }
+
+		/**
 		 * Gets the start square of the king rook
 		 */
 		template <Piece COLOR>
@@ -537,9 +549,21 @@ namespace QaplaBasics {
 		bool assertMove(Move move) const;
 
 		/**
-		 * handles EP, Castling, Promotion 
+		 * handles EP and Promotion
 		 */
 		void doMoveSpecialities(Move move);
+
+		/**
+		 * Executes a move with an action (castle, promotion, ep, pawn moving two ranks)
+		 */
+		void doMoveWithAction(Move move);
+
+		/**
+		 * Executes a castle as one block: king and rook leave their start squares, then both are put on their targets.
+		 * In Chess960 a start square can be a target, or the target of the other piece, so the ordinary move of the
+		 * king onto its target cannot be used.
+		 */
+		void doCastleMove(Move move);
 		void undoMoveSpecialities(Move move);
 
 		void printPst(Piece piece) const;

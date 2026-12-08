@@ -318,6 +318,12 @@ namespace QaplaMoveGenerator {
 		void computeCastlingMasksForMoveGeneration();
 
 		/**
+		 * True, if a slider of the opponent attacks the king's target once king and rook stand on their targets
+		 */
+		template <Piece COLOR>
+		bool isKingTargetAttackedAfterCastle(Square kingTarget, Square rookStart, Square rookTarget) const;
+
+		/**
 		 * Computes the set of squares from which each piece type could check the given king.
 		 *
 		 * This includes:
@@ -362,6 +368,13 @@ namespace QaplaMoveGenerator {
 		 */
 		array<bitBoard_t, 2> castlePieceMaskKingSide;
 		array<bitBoard_t, 2> castlePieceMaskQueenSide;
+
+		/**
+		 * True, if the rook start square may shield the king's target from a slider on the back rank (Chess960 only):
+		 * then a castle tests the target again with the occupancy after the castle.
+		 */
+		array<bool, 2> castleRookMayShieldKingSide;
+		array<bool, 2> castleRookMayShieldQueenSide;
 	};
 
 }

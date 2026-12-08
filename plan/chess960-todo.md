@@ -29,9 +29,9 @@ threaded runtime on the M4, interleaved A/B/A/B/A/B, within the noise).
 
 ## Phase 1 — the board copes with 960 castles, standard chess unchanged
 
-- [ ] **1.0 Baselines.** Perft of the standard test positions (counts per depth), wmtest node count, single threaded
+- [x] **1.0 Baselines.** Perft of the standard test positions (counts per depth), wmtest node count, single threaded
       runtime A/B on the M4. Keep the baseline binary in `new-versions/`.
-- [ ] **1.1 Castle as one block in `Board::doMove` / `undoMove`.** In 960 the king may already stand on its target
+- [x] **1.1 Castle as one block in `Board::doMove` / `undoMove`.** In 960 the king may already stand on its target
       (departure = destination), and the own rook may stand on the king's target (king f1, rook g1) or the king on the
       rook's target. The ordinary `removePiece(destination)` / `movePiece(departure, destination)` cannot do that.
       A castle therefore removes king and rook from their start squares and puts both on their targets, undo the other
@@ -39,18 +39,30 @@ threaded runtime on the M4, interleaved A/B/A/B/A/B, within the noise).
       (hash, PST, material).
       The test for the castle must cost the ordinary move nothing: keep it behind `getAction() != 0` where the other
       specialities are, or mark it `[[unlikely]]` - measured in 1.4.
-- [ ] **1.2 `updateStateOnDoMove`.** It counts a move onto an occupied square as a capture (halfmove clock). In 960 the
+- [x] **1.2 `updateStateOnDoMove`.** It counts a move onto an occupied square as a capture (halfmove clock). In 960 the
       king's target may hold the own rook, so a castle must not count as a capture there. The castling rights stay with
       `_clearCastleFlagMask[departure] & _clearCastleFlagMask[destination]` (decision 2).
-- [ ] **1.3 Move generation masks** (`computeCastlingMasksForMoveGeneration`), per side and wing, computed once from the
+- [x] **1.3 Move generation masks** (`computeCastlingMasksForMoveGeneration`), per side and wing, computed once from the
       start squares: king path = all squares from king start to king target, none attacked; empty squares = all squares
       between min and max of {king start, king target, rook start, rook target}, except king start and rook start.
       For e/h/a start squares these are exactly today's masks. In 960 also: the castle is illegal if the king on its
       target is attacked once the rook has left its start square (rook was blocking a slider on the back rank) - check
       that case with the occupancy after the move.
-- [ ] **1.4 Verification - nothing may change.** Perft of the standard positions identical; wmtest node count
+- [x] **1.4 Verification - nothing may change.** Perft of the standard positions identical; wmtest node count
       identical; runtime single threaded on the M4, interleaved A/B/A/B/A/B, within the noise; a debug (assert) build
       runs the EPD set. Only then commit.
+
+**Phase 1 done 2026-12-08** (branch chess960, on release0.5 0.5.0-126). A move with an action goes to
+`doMoveWithAction`, a castle there to `doCastleMove` (king and rook leave the board, then both are put on their targets)
+with `updateStateOnCastle` (castling rights from the king's start square only, never counted as a capture). The masks
+are computed from the start squares; a per side flag `castleRookMayShield...` (false for e/h/a) makes the castle test
+the king's target once more with the occupancy after the castle. Result against the baseline binary of 126:
+perft of the seven standard positions identical to the published counts (start d6, Kiwipete d5, position 3 d7,
+4 and 4 mirrored d5, 5 d5, 6 d5); wmtest node count identical, 113104288; single threaded wmtest A/B/A/B/A/B on the
+M4 26.29/26.26/26.51 s (base) against 26.38/26.28/26.32 s, within the noise; Kiwipete perft d5 time equal; the debug
+(assert) build runs perft and the EPD set without an assert, node count identical. Scripts tmp/chess960/perft.py,
+tmp/chess960/ab.sh. The 960 specific paths (king or rook already on a target, rook shielding the target) are only
+reached once the FEN can set other start squares - tested in 2.5.
 
 ## Phase 2 — Chess960
 
@@ -70,6 +82,13 @@ threaded runtime on the M4, interleaved A/B/A/B/A/B, within the noise).
       only because the rook leaves a pin line).
 - [ ] **2.6 Engine test.** qet games in 960 against a 960 capable opponent with a file of 960 start positions; no
       illegal move, no crash, no time loss. A strength comparison is not needed for support.
+
+## Phase 3 — qet (Volker 2026-12-08)
+
+- [ ] **3.1 qet plays Chess960.** qet (qapla-engine-tester) does not support Chess960 yet. It needs: start positions
+      from a 960 opening file (Shredder-FEN / X-FEN), `setoption name UCI_Chess960 value true` for engines that offer
+      it, castles read and written as king takes own rook in that mode, and its own move legality and game end
+      (repetition, adjudication) on 960 positions. Needed for 2.6.
 
 ## Open points
 
