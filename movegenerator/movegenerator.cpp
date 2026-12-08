@@ -761,7 +761,9 @@ bool MoveGenerator::isCheckMove(Move move, const std::array<bitBoard_t, Piece::P
 	// Second, check, if the move is leaving the dicovered check mask
 	const auto discoveredCheckMask = checkBitmaps[0];
 	const auto departureBit = squareToBB(move.getDeparture());
-	if ((discoveredCheckMask & departureBit) && !(discoveredCheckMask & destinationBit)) {
+	// Not for a Chess960 castle: its rook may land on the vacated king square and close the line again
+	if ((discoveredCheckMask & departureBit) && !(discoveredCheckMask & destinationBit) &&
+		!(isChess960Castling() && move.isCastleMove())) {
 		return true;
 	}
 	// Third, check all special moves, ep, castling and promotions
