@@ -662,3 +662,12 @@ chess960 after plan/chess960-todo.md: castle as one block, masks from the start 
 test, UCI_Chess960. Merged without SPRT because standard chess is unchanged: perft identical, wmtest node count
 113104288, single threaded runtime within the noise. 960 correctness: perft against python-chess 419/419 positions,
 published depth 6 counts identical. Open: 2.6 (games in 960) needs qet, which does not play Chess960 yet (3.1).
+
+**2026-12-08 ~18:40 — Time expectation factors stretched by the time per move (Volker).** Branch time-stretch on
+release0.5: 074's two commits (factors by how expected the position is, CLOP values 173/116/129/164) plus the
+stretch of their distance to 128, s = 1 + log2(T / 275 ms) + 2 * (increment share - 0.39), 0..5, factor between a
+third and three times. Volker: measured in time on the Linux tournament, machine speed ignored. My proposal said
+T_ref 400 ms "middle game"; computing the clock formulas over a 20+0.1 game showed T falling from 423 ms to ~150 ms,
+geometric mean of the first 60 moves 275 ms, mean increment share 0.39 - taken so that the tournament averages s = 1,
+the time control the CLOP ran at. Verified with the computed average times (ratio for factor 173 vs 128 equal to the
+formula at six time controls). EPD unchanged. Test not decided yet (074 had none: self play predicts replies more often).

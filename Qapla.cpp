@@ -109,7 +109,7 @@ int main()
 	Stockfish::Engine::load_network("NNUE1", "NNUE2");
 #endif
 
-	std::cout << "Qapla " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
+	std::cout << "Qapla HCE " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
 	QaplaSearch::ChessEnvironment environment;
 	// The environment collates the interface with the chess engine. Both are separated by an adapter interface to be
 	// reusable for other engines. 
