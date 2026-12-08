@@ -632,3 +632,8 @@ run a while; when it has no real chance of H1 any more, stop it early and replac
 binary new-versions/Qapla-124-probcut-clop (flag on, node count 118433843 = 124), script tmp/run-clop-probcut.sh:
 probCutMargin 50..400 cp, opponent 150, 13.5+0.07, 12 engines, 2000 samples, seed 113381. The switch is judged at every
 status from the LLR course, not by a fixed threshold.
+
+**2026-12-08 10:53 — SPRT 124 stopped, CLOP of the ProbCut margin started (Volker's condition of ~10:25).** After
+2810 games LLR −0.61, 49.5 %; over the last 2000 games the LLR stayed between −0.7 and +0.2. For H1 the true value
+would have to lie near +3 Elo while the data point below 0 - no real chance. CLOP started at once on the Studio:
+probCutMargin 50..400 cp, opponent 150, 13.5+0.07, 12 engines, 2000 samples, seed 113381. Its SPRT follows.
