@@ -2834,3 +2834,11 @@ No number taken from Stockfish.
 - SPRT with reversed proof direction: challenger 0.5.0-115 (release0.5) against 122, tournament depth 29+0.15 on Linux,
   30 engines, bounds −2/+3, seed 113351: running since 2026-12-07 21:07.
 
+## 0.5.0-123 — correction history, second set of own values
+
+Branch `correction-history-own-values-b`, from the weighted form. Table weights 750 / 600 / 700 of 1000, largest
+correction 80 cp, step 18 cp, learn rate 120 (Volker).
+- EPD wmtest depth 18: 116825774.
+- SPRT with reversed proof direction: challenger 0.5.0-115 against 123, 13.5+0.07 on the Studio, 12 engines, bounds
+  −2/+3, seed 113361: running since 2026-12-08 ~01:30.
+
