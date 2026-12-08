@@ -163,14 +163,16 @@ namespace QaplaInterface {
                 return false;
             }
 
-            departureFile = 4;
+            // No departure: in Chess960 the king may start on any file; the board finds the castle by the king
+            // without departure and destination rank
+            departureFile = NO_POS;
             departureRank = NO_POS;
             destinationFile = NO_POS;
             destinationRank = NO_POS;
             piece = 'K';
 
-            if (move.size() >= 5 && move[1] == '-' && isCastleNotationChar(move[2])) {
-                destinationFile = (move[3] == '-' && isCastleNotationChar(move[4])) ? 2 : 6;
+            if (move.size() >= 3 && move[1] == '-' && isCastleNotationChar(move[2])) {
+                destinationFile = (move.size() >= 5 && move[3] == '-' && isCastleNotationChar(move[4])) ? 2 : 6;
             }
             return true;
         }

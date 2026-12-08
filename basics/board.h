@@ -73,6 +73,12 @@ namespace QaplaBasics {
 		void doMove(Move move);
 		void updateStateOnDoMove(Square departure, Square destination);
 
+		/**
+		 * Updates the board state for a castle: side to move, ep, castling rights, halfmove clock. A castle is
+		 * never a capture, even when the own rook stands on the king's target (Chess960).
+		 */
+		void updateStateOnCastle(Square kingStart);
+
 		/*
 		 * Undoes a previously made move on the move
 		 *
@@ -333,6 +339,12 @@ namespace QaplaBasics {
 		inline auto getKingSquare() const { return kingSquares[COLOR]; }
 
 		/**
+		 * Gets the start square of the king (the square castling starts from)
+		 */
+		template <Piece COLOR>
+		inline auto getKingStartSquare() const { return _kingStartSquare[COLOR]; }
+
+		/**
 		 * Gets the start square of the king rook
 		 */
 		template <Piece COLOR>
@@ -448,6 +460,17 @@ namespace QaplaBasics {
 		}
 
 		/**
+		 * Sets the start squares of king and rooks of one color, from which castling starts (Chess960), and rebuilds
+		 * the castling rights mask. clear() sets them back to e1/h1/a1 and e8/h8/a8.
+		 */
+		void setCastlingStartSquares(Piece color, Square kingStart, Square kingRookStart, Square queenRookStart);
+
+		/**
+		 * True, if a start square of king or rooks differs from standard chess
+		 */
+		inline bool isChess960Castling() const { return _isChess960Castling; }
+
+		/**
 		 * Gets the hash key for the pawn structure
 		 */
 		inline hash_t getPawnHash() const {
@@ -537,9 +560,21 @@ namespace QaplaBasics {
 		bool assertMove(Move move) const;
 
 		/**
-		 * handles EP, Castling, Promotion 
+		 * handles EP and Promotion
 		 */
 		void doMoveSpecialities(Move move);
+
+		/**
+		 * Executes a move with an action (castle, promotion, ep, pawn moving two ranks)
+		 */
+		void doMoveWithAction(Move move);
+
+		/**
+		 * Executes a castle as one block: king and rook leave their start squares, then both are put on their targets.
+		 * In Chess960 a start square can be a target, or the target of the other piece, so the ordinary move of the
+		 * king onto its target cannot be used.
+		 */
+		void doCastleMove(Move move);
 		void undoMoveSpecialities(Move move);
 
 		void printPst(Piece piece) const;
@@ -565,6 +600,7 @@ namespace QaplaBasics {
 		array<Square, 2> _queenRookStartSquare;
 		array<Square, 2> _kingRookStartSquare;
 		array<uint16_t, static_cast<uint32_t>(BOARD_SIZE)> _clearCastleFlagMask;
+		bool _isChess960Castling;
 	};
 }
 

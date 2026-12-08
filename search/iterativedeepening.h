@@ -98,6 +98,14 @@ namespace QaplaSearch {
 		}
 
 		/**
+		 * With Chess960 on, castles are written as the king taking its own rook (UCI_Chess960)
+		 */
+		void setChess960(bool chess960) {
+			_chess960 = chess960;
+			_search->setChess960(chess960);
+		}
+
+		/**
 		 * Sets the number of threads in total. They are shared out over as few searches as
 		 * the limit per search allows, see setSplitThreads.
 		 */
@@ -302,6 +310,7 @@ namespace QaplaSearch {
 			_search->setHistory(_butterflyBoard.get(), _continuationHistory.get(), _correctionHistory.get());
 			_search->setSendSearchInfoInterface(_sendSearchInfo, _verbose);
 			_search->setMultiPV(_multiPV);
+			_search->setChess960(_chess960);
 			_search->setExtraSearchTotals(_extraSearches.empty() ? nullptr : this);
 		}
 
@@ -384,6 +393,7 @@ namespace QaplaSearch {
 		// Threads of every search, the master's first, see shareOutThreads
 		std::vector<int32_t> _searchThreads{ 1 };
 		int32_t _multiPV = 1;
+		bool _chess960 = false;
 		SearchThreads _threads;
 		// Searches beside the master's, contributing through the transposition table only
 		std::vector<std::unique_ptr<ExtraSearch>> _extraSearches;

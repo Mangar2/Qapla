@@ -137,49 +137,40 @@ namespace QaplaInterface {
 		}
 
 		/**
-		 * Scans the castling rights section 'K', 'Q' for white rights and 'k', 'q' for black rights
-		 * Or '-' for no castling rights
+		 * Scans the castling rights section: 'K', 'Q' for white rights and 'k', 'q' for black rights (for Chess960
+		 * X-FEN: the outermost rook on that side), the file of the rook 'A'-'H' for white and 'a'-'h' for black
+		 * (Chess960 Shredder-FEN, or the inner rook of X-FEN), or '-' for no castling rights
 		 */
 		void scanCastlingRights(const string& fen, string::iterator& fenIterator, IChessBoard* chessBoard) {
-			bool castlingRightsFound = false;
-
 			// Default: every castle right activated
 			if (fenIterator == fen.end()) {
 				chessBoard->setWhiteKingSideCastlingRight(true);
 				chessBoard->setWhiteQueenSideCastlingRight(true);
 				chessBoard->setBlackKingSideCastlingRight(true);
-				chessBoard->setBlackKingSideCastlingRight(true);
+				chessBoard->setBlackQueenSideCastlingRight(true);
+				return;
 			}
-			else {
-				if (*fenIterator == 'K') {
-					chessBoard->setWhiteKingSideCastlingRight(true);
-					castlingRightsFound = true;
-					++fenIterator;
-				}
-				if (*fenIterator == 'Q') {
-					chessBoard->setWhiteQueenSideCastlingRight(true);
-					castlingRightsFound = true;
-					++fenIterator;
-				}
-				if (*fenIterator == 'k') {
-					chessBoard->setBlackKingSideCastlingRight(true);
-					castlingRightsFound = true;
-					++fenIterator;
-				}
-				if (*fenIterator == 'q') {
-					chessBoard->setBlackQueenSideCastlingRight(true);
-					castlingRightsFound = true;
-					++fenIterator;
-				}
-				if (*fenIterator == '-') {
-					if (castlingRightsFound) {
-						error = true;
-					}
-					++fenIterator;
-				}
-				else if (!castlingRightsFound) {
+			if (*fenIterator == '-') {
+				++fenIterator;
+				return;
+			}
+			bool castlingRightsFound = false;
+			for (; fenIterator != fen.end() && *fenIterator != ' '; ++fenIterator) {
+				const char rightChar = *fenIterator;
+				if (rightChar == 'K') chessBoard->setWhiteKingSideCastlingRight(true);
+				else if (rightChar == 'Q') chessBoard->setWhiteQueenSideCastlingRight(true);
+				else if (rightChar == 'k') chessBoard->setBlackKingSideCastlingRight(true);
+				else if (rightChar == 'q') chessBoard->setBlackQueenSideCastlingRight(true);
+				else if (rightChar >= 'A' && rightChar <= 'H') chessBoard->setCastlingRookFile(true, rightChar - 'A');
+				else if (rightChar >= 'a' && rightChar <= 'h') chessBoard->setCastlingRookFile(false, rightChar - 'a');
+				else {
 					error = true;
+					return;
 				}
+				castlingRightsFound = true;
+			}
+			if (!castlingRightsFound) {
+				error = true;
 			}
 		}
 

@@ -147,6 +147,10 @@ namespace QaplaSearch {
 			_computingInfo.setMultiPV(multiPV);
 		}
 
+		void setChess960(bool chess960) {
+			_computingInfo.setChess960(chess960);
+		}
+
 		/**
 		 * Gives the search its thread and the threads it may book helpers from
 		 */
