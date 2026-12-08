@@ -2847,3 +2847,12 @@ correction 80 cp, step 18 cp, learn rate 120 (Volker).
   −2/+3, seed 113361: **stopped at 9091 games, 50.0 %**, LLR −0.08, W 2130 D 4835 L 2126 (115's view) - together with
   122, when Volker closed the tuning.
 
+## 0.5.0-124 — ProbCut
+
+Branch `probcut`, on release0.5 (122). In non-PV inner nodes from depth 5 on, not in check: a capture whose SEE reaches
+beta + margin − corrected static eval is searched by the quiescence and, if it holds, 4 plies shallower than the node,
+both with a null window at beta + margin; if both hold, the node is cut. Margin 150 cp (own value, probCutMargin).
+- EPD wmtest depth 18: 118433843 (122: 113104288); switched off identical to 122.
+- SPRT 124 against 0.5.0-122 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113371:
+  running since 2026-12-08 ~09:10.
+
