@@ -88,7 +88,8 @@ namespace QaplaSearch {
 
 		/**
 		 * Sets the expectation of the coming search: the time computed for the move is multiplied by a factor
-		 * per expectation, in 1/128. Must be called before setNewMove.
+		 * per expectation, in 1/128, whose distance to 128 is stretched by the time per move, see
+		 * computeStretchedExpectationFactor. Must be called before setNewMove.
 		 */
 		// CLOP (Linux, 3250 of 4000 samples at 20+0.1, 15 parallel, base 072, start values new game 160, expected 96,
 		// known 112, unexpected 160 in the middle of their ranges): 172.9 / 115.7 / 128.7 / 164.5, rounded (Volker stopped
@@ -342,9 +343,12 @@ namespace QaplaSearch {
 			} else {
 				const int64_t timeLeft = _clockSetting.getTimeToThinkForAllMovesInMilliseconds();
 				const int32_t movesToGo = computeMovesToGo();
+				const int64_t increment = _clockSetting.getTimeIncrementPerMoveInMilliseconds();
 				
 				// use movesToGo + 2 to not loose on time
 				averageTime = timeLeft / (movesToGo + 2);
+				// The time per move before any factor, the measure of how much time the search has
+				const int64_t baseTime = averageTime + increment;
 
 				// Infinite amount of moves: the share of the fair time slice this move may take
 				// grows with the time still on the clock, so a short game is played relatively
@@ -365,11 +369,36 @@ namespace QaplaSearch {
 					averageTime = averageTime * share / 100;
 				}
 				averageTime = _searchState.modifyTimeBySearchFinding(averageTime);
-				averageTime += _clockSetting.getTimeIncrementPerMoveInMilliseconds();
+				averageTime += increment;
 				// How expected the position is, see setExpectation; the maximum time stays untouched
-				averageTime = averageTime * _expectationFactor / EXPECTATION_FACTOR_SCALE;
+				averageTime = averageTime * computeStretchedExpectationFactor(baseTime, increment) / EXPECTATION_FACTOR_SCALE;
 			}
 			return averageTime;
+		}
+
+		/**
+		 * The expectation factor with its distance to 1 stretched by the time the search has (Volker 2026-12-08):
+		 * factor = 1 + stretch * (expectation factor - 1), kept between a third and three times the move time.
+		 * stretch = 1 + log2(baseTime / reference) + weight * (increment share - reference increment share), between
+		 * 0 and timeStretchMax: every doubling of the time per move adds 1, half the tournament time gives 0, the
+		 * tournament time 1; a larger part of increment in it allows more, as the clock refills.
+		 * The reference is the tournament on Linux, 20+0.1 with 15 games in parallel: the geometric mean of the base time
+		 * of the first 60 moves of a game there, 275 ms, and the mean increment share, 0.39 (computed from the clock
+		 * formulas). Thus the tournament averages a stretch of 1, the time control the factors were tuned at. Measured
+		 * in time, not in nodes: faster machines would get more depth for the same stretch.
+		 */
+		int64_t computeStretchedExpectationFactor(int64_t baseTime, int64_t increment) const {
+			if (baseTime <= 0) return EXPECTATION_FACTOR_SCALE;
+			constexpr bool OPT = SearchConfig::optimizeTimeStretch;
+			const double referenceTime = tunable<OPT, "timeStretchReference", 275, 50, 2000>();
+			const double referenceIncrementShare = tunable<OPT, "timeStretchIncrementShare", 39, 0, 100>() / 100.0;
+			const double incrementWeight = tunable<OPT, "timeStretchIncrementWeight", 200, 0, 800>() / 100.0;
+			const double maxStretch = tunable<OPT, "timeStretchMax", 500, 100, 800>() / 100.0;
+			const double incrementShare = double(increment) / double(baseTime);
+			const double stretch = std::clamp(1.0 + std::log2(double(baseTime) / referenceTime)
+				+ incrementWeight * (incrementShare - referenceIncrementShare), 0.0, maxStretch);
+			const double factor = EXPECTATION_FACTOR_SCALE + stretch * double(_expectationFactor - EXPECTATION_FACTOR_SCALE);
+			return std::clamp(int64_t(factor + 0.5), MIN_EXPECTATION_FACTOR, MAX_EXPECTATION_FACTOR);
 		}
 
 		/**
@@ -454,6 +483,9 @@ namespace QaplaSearch {
 
 		static constexpr int32_t KEEP_TIME_FOR_MOVES = 35;
 		static constexpr int64_t EXPECTATION_FACTOR_SCALE = 128;
+		// The stretched expectation factor stays between a third and three times the move time
+		static constexpr int64_t MIN_EXPECTATION_FACTOR = EXPECTATION_FACTOR_SCALE / 3;
+		static constexpr int64_t MAX_EXPECTATION_FACTOR = EXPECTATION_FACTOR_SCALE * 3;
 		int64_t _expectationFactor = EXPECTATION_FACTOR_SCALE;
 		static const int32_t AVERAGE_MOVE_COUNT_PER_GAME = 60;
 		static const ply_t MIN_DEPTH = 5;

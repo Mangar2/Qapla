@@ -149,6 +149,8 @@ namespace QaplaSearch {
 		// The four time factors by how expected the position is are settable by UCI (Volker 2026-11-25: for tournaments
 		// with the CLOP directions amplified)
 		static constexpr bool optimizeTimeExpectation = true;
+		// Set to true to make the stretch of the expectation factors by the time per move settable by UCI
+		static constexpr bool optimizeTimeStretch = false;
 
 		// Futility Pruning (in move loop) - predicts forward futility will prune
 		static const ply_t FUTILITY_DEPTH = 7;
