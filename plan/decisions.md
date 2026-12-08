@@ -624,3 +624,11 @@ version 122 on the Studio under SPRT load. 0.22 s: median 19, mean 20.9, 10 %/90
 15.3, 10 %/90 % 11/20. With filled tables 2-3 plies deeper than with empty ones; the gap between the time controls is
 about 5 plies. The engine searched both sides of each game, twice as many searches in its tables as in a real game -
 the figures lean high. Scripts tmp/depth-measure/prep-games.py and run-games.py.
+
+## 2026-12-08 ~10:30 — ProbCut margin: CLOP prepared on the Studio (Volker)
+
+The margin 150 cp was my choice without a CLOP, against my own rule (SPRT with optimised values). Volker: let SPRT 124
+run a while; when it has no real chance of H1 any more, stop it early and replace it by a CLOP on the Studio. Prepared:
+binary new-versions/Qapla-124-probcut-clop (flag on, node count 118433843 = 124), script tmp/run-clop-probcut.sh:
+probCutMargin 50..400 cp, opponent 150, 13.5+0.07, 12 engines, 2000 samples, seed 113381. The switch is judged at every
+status from the LLR course, not by a fixed threshold.
