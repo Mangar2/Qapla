@@ -671,3 +671,13 @@ T_ref 400 ms "middle game"; computing the clock formulas over a 20+0.1 game show
 geometric mean of the first 60 moves 275 ms, mean increment share 0.39 - taken so that the tournament averages s = 1,
 the time control the CLOP ran at. Verified with the computed average times (ratio for factor 173 vs 128 equal to the
 formula at six time controls). EPD unchanged. Test not decided yet (074 had none: self play predicts replies more often).
+
+**2026-12-08 ~21:50 — SPRT 0.5.0-125 stopped, ProbCut kept commented out (Volker "ja").** 10410 games, LLR −1.40,
+bounds −2/+3, the LLR wandering between −1.8 and −1.3 since 9000 games: no real chance of H1. Volker's order of 12:25
+carried out: code commented out in release0.5 with both SPRT results, EPD 113104288, merged into time-stretch.
+
+**2026-12-08 22:54 — Studio left idle until Volker answers.** The only run that belongs to the release is 1.0-time
+against 1.0; Volker's plan puts it in the Linux tournament, so a Studio run of it would be my own reading of an open
+question (asked 21:55, unanswered). No other HCE run is pending: tuning is closed with 1.0, the Studio working copy
+belongs to the Nalimov session. Cost: about 0.37 games/s at tournament depth per hour of waiting. Linux idle since
+22:23 by design - Volker starts the next tournament himself.
