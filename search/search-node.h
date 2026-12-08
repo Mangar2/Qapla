@@ -560,7 +560,9 @@ namespace QaplaSearch {
 		 * @param childLine line the child search found, starting at ply + 1
 		 */
 		void setSearchResult(value_t searchResult, const PV& childLine, Move currentMove) {
-			assert(abs(searchResult) < MIN_MATE_VALUE || abs(searchResult) > MAX_VALUE - 50);
+			// Mate values may lie anywhere in the mate band: the Nalimov tables report mates
+			// several hundred plies deep.
+			assert(abs(searchResult) <= MAX_VALUE);
 			currentValue = searchResult;
 			if (searchResult > bestValue) {
 				bestValue = searchResult;

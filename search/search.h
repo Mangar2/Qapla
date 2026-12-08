@@ -36,6 +36,7 @@
 #include "quiescence.h"
 #include "isearch-totals.h"
 #include "../src/syzygy/tablebase.h"
+#include "../src/nalimov-cleanroom/nalimov-tablebase.h"
 #ifdef USE_STOCKFISH_EVAL
 #include "../nnue/engine.h"
 #endif
@@ -97,6 +98,7 @@ namespace QaplaSearch {
 			// every node costs more than the probes save.
 			_tbCardinality = QaplaSyzygy::Tablebase::cardinality();
 			_tbProbeDepth = QaplaSyzygy::Tablebase::probeDepth();
+			_nalimovCardinality = QaplaNalimov::Tablebase::cardinality();
 
 			// Root position does not change during the search either, so the classification and
 			// the counts that follow from it are computed once here, not per iteration.
@@ -166,6 +168,7 @@ namespace QaplaSearch {
 			_quiescence.setTT(tt);
 			_tbCardinality = master._tbCardinality;
 			_tbProbeDepth = master._tbProbeDepth;
+			_nalimovCardinality = master._nalimovCardinality;
 			_tbRootWin = master._tbRootWin;
 			_tbSearchableMoves = master._tbSearchableMoves;
 			setHistory(master._butterflyBoard, master._continuationHistory, master._correctionHistory);
@@ -251,11 +254,20 @@ namespace QaplaSearch {
 		Move selectNextMove(MoveGenerator& position, const SearchStack& stack, SearchNode& node);
 
 		/**
-		 * Asks the tablebases and cuts the node if the answer is usable. Must be called
-		 * after the moves have been generated - the move list decides whether the stored
-		 * entry is exact.
+		 * Asks the tablebases and cuts the node if the answer is usable: the Nalimov tables
+		 * first, then the Syzygy tables. Must be called after the moves have been generated -
+		 * the move list decides whether the stored Syzygy entry is exact.
 		 */
-		bool hasTablebaseCutoff(MoveGenerator& position, SearchNode& node, ply_t depth);
+		bool hasTablebaseCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, ply_t ply);
+
+		/** The Nalimov parts of hasTablebaseCutoff. */
+		QaplaNalimov::ProbeResult probeNalimov(MoveGenerator& position);
+		bool hasNalimovExactCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, ply_t ply,
+			const QaplaNalimov::ProbeResult& result);
+		bool hasNalimovBoundCutoff(SearchNode& node, ply_t depth, const QaplaNalimov::ProbeResult& result);
+
+		/** The Syzygy part of hasTablebaseCutoff. */
+		bool hasSyzygyCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, uint32_t pieceCount);
 
 		template <SearchRegion TYPE>
 		bool nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, SearchNode& node, value_t alpha, value_t beta, ply_t depth, ply_t ply);
@@ -448,11 +460,13 @@ namespace QaplaSearch {
 		// Tablebase settings, read once per search - see startNewSearch
 		uint32_t _tbCardinality = 0;
 		int32_t  _tbProbeDepth = 1;
+		uint32_t _nalimovCardinality = 0;
 
 		// Root tablebase classification, computed once per search - see startNewSearch. A root
 		// win found this way answers the fifty-move question differently from the in-search WDL
-		// cutoff, so the two must not run together: hasTablebaseCutoff skips itself for the rest
-		// of the search while _tbRootWin is set.
+		// cutoff, so the two must not run together: hasSyzygyCutoff skips itself for the rest
+		// of the search while _tbRootWin is set. The Nalimov cutoffs keep running, see
+		// hasTablebaseCutoff.
 		bool     _tbRootWin = false;
 		uint32_t _tbSearchableMoves = 0;
 

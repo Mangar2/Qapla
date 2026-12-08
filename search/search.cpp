@@ -29,6 +29,7 @@
 #include "../movegenerator/movegenerator.h"
 #include "../basics/tablebase-value.h"
 #include "../src/syzygy/tbposition-builder.h"
+#include "../src/nalimov-cleanroom/nalimov-position-builder.h"
 
 using namespace QaplaSearch;
 
@@ -149,6 +150,94 @@ Move Search::selectNextMove(MoveGenerator& position, const SearchStack& stack, S
 /**
  * Asks the tablebases and cuts the node if the answer is usable.
  *
+ * The order follows what each answer is worth. A Nalimov mate that fits into the fifty
+ * move budget is exact and nothing can improve on it. Beyond the budget the Nalimov tables
+ * only know "at least a draw", while the Syzygy tables know whether the win survives the
+ * fifty move rule - so they come next, and the Nalimov bound is the last resort.
+ */
+bool Search::hasTablebaseCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, ply_t ply) {
+
+	// Cheapest test first: it is the one that rejects nearly every node of a real game,
+	// and with no tables loaded the cardinalities are zero and nothing else is ever touched.
+	const uint32_t pieceCount = uint32_t(popCount(position.getAllPiecesBB()));
+
+	QaplaNalimov::ProbeResult nalimov{};
+	if (pieceCount <= _nalimovCardinality) {
+		nalimov = probeNalimov(position);
+		if (hasNalimovExactCutoff(position, node, depth, ply, nalimov)) return true;
+	}
+	if (hasSyzygyCutoff(position, node, depth, pieceCount)) return true;
+	return hasNalimovBoundCutoff(node, depth, nalimov);
+}
+
+/**
+ * Asks the Nalimov tables. They store the distance to mate of every position, en passant
+ * included, so - unlike the Syzygy entry - the answer does not depend on the move list.
+ */
+QaplaNalimov::ProbeResult Search::probeNalimov(MoveGenerator& position) {
+
+	if (position.getBoardState().getCastlingRightsMask() != 0) return {};
+
+	QaplaNalimov::TbPosition tbPosition{};
+	if (!QaplaNalimov::buildTbPosition(position, tbPosition)) return {};
+
+	const QaplaNalimov::ProbeResult result = QaplaNalimov::probe(tbPosition);
+	if (result.status == QaplaNalimov::Status::Ok) _computingInfo._tbHits++;
+	return result;
+}
+
+/**
+ * Cuts on a Nalimov answer that is exact under the fifty move rule.
+ *
+ * The tables know nothing of the rule. A mate in n plies is nevertheless exact as long as
+ * the halfmove counter cannot reach 100 before it: the winner forces the mate within n
+ * plies, the loser cannot be mated sooner, and no node on the way gets drawn. The search
+ * scores a node with a counter of 100 as a draw even when it is mate, so the counter of
+ * the mated node, at most cnt50 + n, has to stay below 100. Such a value is an ordinary
+ * mate value and cuts in any window, as does a draw, which the rule never changes.
+ */
+bool Search::hasNalimovExactCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, ply_t ply,
+	const QaplaNalimov::ProbeResult& result) {
+
+	if (result.status != QaplaNalimov::Status::Ok) return false;
+
+	value_t value = DRAW_VALUE;
+	if (result.outcome != QaplaNalimov::Outcome::Draw) {
+		const int32_t mateDistance = int32_t(ply) + int32_t(result.plies);
+		if (position.getTotalHalfmovesWithoutPawnMoveOrCapture() + result.plies >= 100) return false;
+		if (mateDistance >= MAX_VALUE - MIN_MATE_VALUE) return false;
+		value = result.outcome == QaplaNalimov::Outcome::Win
+			? MAX_VALUE - value_t(mateDistance)
+			: -MAX_VALUE + value_t(mateDistance);
+	}
+
+	node.setCutoff(Cutoff::TABLEBASE, value);
+	node.setTTEntry(node.positionHash, false, depth + SearchConfig::TABLEBASE_TT_DEPTH_BONUS,
+		Move::EMPTY_MOVE, node.eval, value, node.alpha, node.beta);
+	return true;
+}
+
+/**
+ * Cuts on a Nalimov win or loss the fifty move rule may still turn into a draw - never
+ * into anything worse, so it is a lower bound of DRAW_VALUE for the winner and an upper
+ * bound of it for the loser.
+ */
+bool Search::hasNalimovBoundCutoff(SearchNode& node, ply_t depth, const QaplaNalimov::ProbeResult& result) {
+
+	if (result.status != QaplaNalimov::Status::Ok) return false;
+	if (result.outcome == QaplaNalimov::Outcome::Win && DRAW_VALUE < node.beta) return false;
+	if (result.outcome == QaplaNalimov::Outcome::Loss && DRAW_VALUE > node.alpha) return false;
+	// A draw has been cut as exact already, so only a bound that holds is left here.
+
+	node.setCutoff(Cutoff::TABLEBASE, DRAW_VALUE);
+	node.setTTEntry(node.positionHash, false, depth + SearchConfig::TABLEBASE_TT_DEPTH_BONUS,
+		Move::EMPTY_MOVE, node.eval, DRAW_VALUE, node.alpha, node.beta);
+	return true;
+}
+
+/**
+ * Asks the Syzygy tables.
+ *
  * The stored entry is only the true value of the position when nothing zeroing is
  * available - where a capture, an en passant capture or a promotion exists, the
  * generator was free to store whatever compresses best. That is what the non silent
@@ -159,16 +248,13 @@ Move Search::selectNextMove(MoveGenerator& position, const SearchStack& stack, S
  * which matters all the more because a cursed win is worth barely a pawn here. A draw
  * is different: it is the exact value of the position, so it cuts in any window.
  */
-bool Search::hasTablebaseCutoff(MoveGenerator& position, SearchNode& node, ply_t depth) {
+bool Search::hasSyzygyCutoff(MoveGenerator& position, SearchNode& node, ply_t depth, uint32_t pieceCount) {
 
 	// A root win found by the DTZ classification answers the fifty-move question differently
 	// from this cutoff - running both would let a flat tablebase-win bound drown the actual
 	// distance-to-mate signal the filtered root search is looking for (see rootmoves.h).
 	if (_tbRootWin) return false;
 
-	// Cheapest test first: it is the one that rejects nearly every node of a real game,
-	// and with no tables loaded the cardinality is zero and nothing else is ever touched.
-	const uint32_t pieceCount = uint32_t(popCount(position.getAllPiecesBB()));
 	if (pieceCount > _tbCardinality) return false;
 
 	// The depth limit only bites on the most expensive level; below it the tables are
@@ -701,7 +787,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// 7b. Ask the tablebases. It has to be here and not earlier: the move list decides whether
 	// the stored entry is exact, the hash probe above keeps a repeated position cheap, and the
 	// eval the value builds on has just been set.
-	if (hasTablebaseCutoff(position, node, depth)) {
+	if (hasTablebaseCutoff(position, node, depth, ply)) {
 		WhatIf::whatIf.cutoff(position, _computingInfo, stack, ply, node.cutoff);
 		return node.bestValue;
 	}
