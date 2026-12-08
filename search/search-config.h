@@ -131,6 +131,14 @@ namespace QaplaSearch {
 		// Set to true to make the null move reduction and verification depth settable by UCI, see tunable.h
 		static constexpr bool optimizeNullmove = false;
 
+		// Set to true to make the ProbCut margin settable by UCI, see tunable.h (ProbCut is switched off, see
+		// Search::isProbCut)
+		static constexpr bool optimizeProbCut = false;
+		// ProbCut searches the capture this many plies shallower than the node; from this depth on, so that the
+		// reduced search is at least one ply deep
+		static constexpr ply_t PROBCUT_REDUCTION = 4;
+		static constexpr ply_t PROBCUT_MIN_DEPTH = 5;
+
 		// Set to true to make the history (butterfly board) bonus and gravity settable by UCI, see tunable.h
 		static constexpr bool optimizeHistory = false;
 

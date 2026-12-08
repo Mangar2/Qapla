@@ -87,6 +87,11 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 		node.setCutoff(Cutoff::NULL_MOVE);
 		return true;
 	}
+	// ProbCut, switched off - see Search::isProbCut for its SPRTs (Volker 2026-12-08: kept as code, not on a dead branch)
+	// if (TYPE == SearchRegion::INNER && isProbCut(position, stack, depth, ply)) {
+	// 	node.setCutoff(Cutoff::PROBCUT);
+	// 	return true;
+	// }
 	return false;
 }
 
@@ -397,6 +402,59 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// searchInfo.remainingDepth -= SearchConfig::getNullmoveVerificationDepthReduction(ply, searchInfo.remainingDepth);
 	return isCutoff;
 }
+
+/**
+ * ProbCut. A capture whose exchange value lifts the static eval to beta + margin is first searched by the quiescence
+ * and then, if it still holds, by a search PROBCUT_REDUCTION plies shallower than the node, both with a null window
+ * at beta + margin. If the reduced search holds as well, a full depth search would very probably reach beta, and the
+ * node is cut. Only in non-PV inner nodes from PROBCUT_MIN_DEPTH on, not in check.
+ * Margin 150 cp: SPRT 0.5.0-124 against 0.5.0-122 at 13.5+0.07 (Studio, tournament depth): stopped undecided after
+ * 2810 games, bounds -2/+3.
+ * Margin 210 cp: SPRT 0.5.0-125 against 0.5.0-122 at 13.5+0.07 (Studio, tournament depth): stopped undecided after
+ * 10410 games, bounds -2/+3, LLR -1.40.
+ * Switched off for that reason, the call in checkEvalReleatedCutoffsAndSetEval is commented out.
+ */
+// bool Search::isProbCut(MoveGenerator& position, SearchStack& stack, ply_t depth, ply_t ply) {
+// 	SearchNode& node = stack[ply];
+// 	if (depth < SearchConfig::PROBCUT_MIN_DEPTH) return false;
+// 	if (node.sideToMoveIsInCheck || node.isPVNode() || node.adjustedEval == NO_VALUE) return false;
+// 	if (node.beta >= MIN_MATE_VALUE || node.beta <= -MIN_MATE_VALUE) return false;
+// 	constexpr bool OPT = SearchConfig::optimizeProbCut;
+// 	const value_t probCutBeta = node.beta + tunable<OPT, "probCutMargin", 210, 0, 400>();
+// 	if (probCutBeta >= MIN_MATE_VALUE) return false;
+// 	const value_t seeThreshold = probCutBeta - node.adjustedEval;
+//
+// 	SearchNode& childNode = stack[ply + 1];
+// 	MoveList moveList;
+// 	position.genNonSilentMovesOfMovingColor(moveList);
+// 	value_t value = -MAX_VALUE;
+// 	bool isCutoff = false;
+// 	for (uint32_t moveNo = 0; moveNo < moveList.getNonSilentMoveAmount() && !isCutoff; moveNo++) {
+// 		const Move move = moveList[moveNo];
+// 		if (!move.isCapture()) continue;
+// 		if (_pruningSee.valueOfMoveSideToMoveViewNearThreshold(position, move, seeThreshold) < seeThreshold) continue;
+// 		childNode.doMove(position, move);
+// 		value = -_quiescence.search(false, position, _computingInfo, move, -probCutBeta, -probCutBeta + 1, ply + 1);
+// 		if (value >= probCutBeta) {
+// 			// The quiescence leaves the attack masks of other positions behind
+// 			position.computeAttackMasksForBothColors();
+// 			value = -searchChild<SearchRegion::INNER>(
+// 				position, stack, -probCutBeta, -probCutBeta + 1, depth - SearchConfig::PROBCUT_REDUCTION, ply + 1);
+// 		}
+// 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, move, depth - SearchConfig::PROBCUT_REDUCTION, ply,
+// 			value, "probcut");
+// 		childNode.undoMove(position);
+// 		position.computeAttackMasksForBothColors();
+// 		isCutoff = value >= probCutBeta;
+// 	}
+// 	if (isCutoff) {
+// 		node.bestValue = value;
+// 	}
+// 	else {
+// 		node.setToPlyStart();
+// 	}
+// 	return isCutoff;
+// }
 
 namespace {
 	// Values of the move number curve of the reduction at LmrBaseTable::MOVE_POINTS (moves 2, 5, 9, 16, 30)
