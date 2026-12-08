@@ -610,3 +610,10 @@ then with depth - 4 against beta + margin; if it holds, the node is cut. Qapla h
 - Node count: switched off (minimum depth 1000) identical to release0.5, 113104288; on 118433843.
 - **Studio:** SPRT 124 against 122 (release0.5), tournament depth 13.5+0.07 (reduction and minimum depth are depths),
   12 engines, bounds -2/+3, seed 113371.
+
+**2026-12-08 ~09:45 — Measured search depth on the Studio (Volker asked for it).** 150 positions from the SPRT 124
+games (plies 10/30/50), version 122, measured on the Studio under the load of the running SPRT, one position at a time
+with a fresh hash (ucinewgame; real games reach a bit deeper). Move time 13.5+0.07: median 0.22 s over 149222 moves of
+SPRT 124; 2.1+0.01: 0.033 s, derived by the ratio of the time controls (~0.15). Depth at 0.22 s: median 16, mean 16.5,
+10 %/90 % 14/19. At 0.033 s: median 12, mean 11.7, 10 %/90 % 10/13. Both far above ProbCut's minimum depth 5; the
+difference is about 4 plies. Scripts tmp/depth-measure/prep.py and run.py.
