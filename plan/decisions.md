@@ -594,3 +594,19 @@ no decision reachable before 20000 games, the small changes of the values make n
 close the tuning, play it in the big Linux tournament. Both SPRTs stopped at 08:38. 122 merged into release0.5
 (ac4df89, code identical to tag 0.5.0-122); binary ~/chess/release05/versions/Qapla_0.5.0-122 (Linux, NATIVE=1).
 Volker starts the tournament. Studio and M4 free: the next topic is open.
+
+## 2026-12-08 ~09:10 — Studio: ProbCut (0.5.0-124) (Volker)
+
+Volker: test ProbCut on the Studio - a capture with SEE >= beta + margin - eval is searched first by the quiescence,
+then with depth - 4 against beta + margin; if it holds, the node is cut. Qapla had no ProbCut.
+
+- Branch probcut, 0.5.0-124: in checkEvalReleatedCutoffsAndSetEval after the null move, INNER (non-PV) nodes only,
+  not in check, depth >= 5 (so the reduced search is at least one ply), beta not a mate value. Captures from the
+  non-silent move list with SEE (threshold variant) >= beta + margin - corrected static eval; quiescence with null
+  window at beta + margin; if it holds, searchChild<INNER> with depth - 4 and the same window; cut on success (new
+  Cutoff::PROBCUT). Attack masks recomputed after the quiescence and after every undo. Margin 150 cp - our own value,
+  not the one of any other engine; tunable probCutMargin (group optimizeProbCut). Reduction 4 and minimum depth 5 are
+  named constants (ply counts).
+- Node count: switched off (minimum depth 1000) identical to release0.5, 113104288; on 118433843.
+- **Studio:** SPRT 124 against 122 (release0.5), tournament depth 13.5+0.07 (reduction and minimum depth are depths),
+  12 engines, bounds -2/+3, seed 113371.
