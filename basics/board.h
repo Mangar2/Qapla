@@ -460,6 +460,17 @@ namespace QaplaBasics {
 		}
 
 		/**
+		 * Sets the start squares of king and rooks of one color, from which castling starts (Chess960), and rebuilds
+		 * the castling rights mask. clear() sets them back to e1/h1/a1 and e8/h8/a8.
+		 */
+		void setCastlingStartSquares(Piece color, Square kingStart, Square kingRookStart, Square queenRookStart);
+
+		/**
+		 * True, if a start square of king or rooks differs from standard chess
+		 */
+		inline bool isChess960Castling() const { return _isChess960Castling; }
+
+		/**
 		 * Gets the hash key for the pawn structure
 		 */
 		inline hash_t getPawnHash() const {
@@ -589,6 +600,7 @@ namespace QaplaBasics {
 		array<Square, 2> _queenRookStartSquare;
 		array<Square, 2> _kingRookStartSquare;
 		array<uint16_t, static_cast<uint32_t>(BOARD_SIZE)> _clearCastleFlagMask;
+		bool _isChess960Castling;
 	};
 }
 

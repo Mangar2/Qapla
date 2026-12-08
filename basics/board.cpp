@@ -40,6 +40,7 @@ void Board::clear() {
 	_kingStartSquare = { E1, E8 };
 	_queenRookStartSquare = { A1, A8 };
 	_kingRookStartSquare = { H1, H8 };
+	_isChess960Castling = false;
 	_startHalfmoves = 0;
 	_boardState.initialize();
 	_board.fill(NO_PIECE);
@@ -55,6 +56,16 @@ void Board::initClearCastleMask() {
 		static_cast<uint16_t>(~(BoardState::WHITE_QUEEN_SIDE_CASTLE_BIT + BoardState::WHITE_KING_SIDE_CASTLE_BIT));
 	_clearCastleFlagMask[_kingStartSquare[BLACK]] =
 		static_cast<uint16_t>(~(BoardState::BLACK_QUEEN_SIDE_CASTLE_BIT + BoardState::BLACK_KING_SIDE_CASTLE_BIT));
+}
+
+void Board::setCastlingStartSquares(Piece color, Square kingStart, Square kingRookStart, Square queenRookStart) {
+	_kingStartSquare[color] = kingStart;
+	_kingRookStartSquare[color] = kingRookStart;
+	_queenRookStartSquare[color] = queenRookStart;
+	_isChess960Castling =
+		_kingStartSquare[WHITE] != E1 || _kingRookStartSquare[WHITE] != H1 || _queenRookStartSquare[WHITE] != A1 ||
+		_kingStartSquare[BLACK] != E8 || _kingRookStartSquare[BLACK] != H8 || _queenRookStartSquare[BLACK] != A8;
+	initClearCastleMask();
 }
 
 void Board::setToSymetricBoard(const Board& board) {

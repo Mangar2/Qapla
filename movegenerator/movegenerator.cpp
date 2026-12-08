@@ -229,6 +229,21 @@ bool MoveGenerator::isKingTargetAttackedAfterCastle(Square kingTarget, Square ro
 }
 
 
+template <Piece COLOR>
+bool MoveGenerator::isChess960CastleGivingCheck(Move move) const {
+	const Piece OPPONENT_COLOR = COLOR == WHITE ? BLACK : WHITE;
+	const bool isKingSide = move.getAction() == Move::CASTLES_KING_SIDE;
+	const Square rookStart = isKingSide ? getKingRookStartSquare<COLOR>() : getQueenRookStartSquare<COLOR>();
+	const Square rookTarget = isKingSide ? (COLOR == WHITE ? F1 : F8) : (COLOR == WHITE ? D1 : D8);
+	const bitBoard_t occupancyAfterCastle = (bitBoardAllPieces & ~squareToBB(move.getDeparture()) & ~squareToBB(rookStart))
+		| squareToBB(move.getDestination()) | squareToBB(rookTarget);
+	const bitBoard_t rooksAfterCastle = (bitBoardsPiece[ROOK + COLOR] & ~squareToBB(rookStart)) | squareToBB(rookTarget);
+	const bitBoard_t queens = bitBoardsPiece[QUEEN + COLOR];
+	const Square opponentKing = kingSquares[OPPONENT_COLOR];
+	return (Magics::genRookAttackMask(opponentKing, occupancyAfterCastle) & (rooksAfterCastle | queens)) ||
+		(Magics::genBishopAttackMask(opponentKing, occupancyAfterCastle) & (bitBoardsPiece[BISHOP + COLOR] | queens));
+}
+
 /**
  * Initializes all masks for move generation
  */
@@ -774,13 +789,19 @@ bool MoveGenerator::isCheckMove(Move move, const std::array<bitBoard_t, Piece::P
 	// 1. The rook is on a square that attacks the king (a computed check square).
 	// 2. The king's movement uncovers a discovered check from the rook. 
 	//    This can only happen if the king moves to reveal the rook's attack during castling.
+	// In Chess960 the vacated start squares of king and rook can open further lines; then the check is computed from
+	// the occupancy after the castle.
 	case Move::WHITE_CASTLES_KING_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<WHITE>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(F1)) | (discoveredCheckMask & departureBit);
 	case Move::WHITE_CASTLES_QUEEN_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<WHITE>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(D1)) | (discoveredCheckMask & departureBit);
 	case Move::BLACK_CASTLES_KING_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<BLACK>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(F8)) | (discoveredCheckMask & departureBit);
 	case Move::BLACK_CASTLES_QUEEN_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<BLACK>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(D8)) | (discoveredCheckMask & departureBit);
 	}
 

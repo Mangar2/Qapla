@@ -70,6 +70,13 @@ namespace QaplaSearch {
 			_multiPV = multiPV;
 		}
 
+		/**
+		 * With Chess960 on, a castle is written as the king taking its own rook (UCI_Chess960)
+		 */
+		void setChess960(bool chess960) {
+			_chess960 = chess960;
+		}
+
 		size_t getMovesAmount() const {
 			return _rootMoves.getMoves().size();
 		}
@@ -103,6 +110,8 @@ namespace QaplaSearch {
 		 */
 		void initNewSearch(MoveGenerator& position, const std::vector<Move>& searchMoves, ButterflyBoard& butterflyBoard) {
 			_rootMoves.setMoves(position, searchMoves, butterflyBoard);
+			_castleRookStartSquare = { position.getQueenRookStartSquare<WHITE>(), position.getKingRookStartSquare<WHITE>(),
+				position.getQueenRookStartSquare<BLACK>(), position.getKingRookStartSquare<BLACK>() };
 			_nodesSearched = 0;
 			_helperNodes = 0;
 			_extraNodes = 0;
@@ -145,7 +154,7 @@ namespace QaplaSearch {
 					getTotalTbHits(),
 					_totalAmountOfMovesToConcider - _currentMoveNoSearched - 1,
 					_totalAmountOfMovesToConcider,
-					_currentConcideredMove.getLAN(),
+					toUci(_currentConcideredMove),
 					_hashFullInPermill
 				);
 				_printRequest = false;
@@ -163,7 +172,7 @@ namespace QaplaSearch {
 				if (move == Move::EMPTY_MOVE) {
 					break;
 				}
-				primaryVariant.push_back(move.getLAN());
+				primaryVariant.push_back(toUci(move));
 			}
 			if (_verbose && _sendSearchInfo != 0) {
 				_sendSearchInfo->informAboutFinishedSearchAtCurrentDepth(
@@ -263,9 +272,9 @@ namespace QaplaSearch {
 				return exchange;
 			}
 			const PV& pv = getPV();
-			exchange.currentConsideredMove = pv.getMove(0).getLAN();
+			exchange.currentConsideredMove = toUci(pv.getMove(0));
 			Move ponderMove = pv.getMove(1);
-			exchange.ponderMove = ponderMove.isEmpty() ? "" : ponderMove.getLAN();
+			exchange.ponderMove = ponderMove.isEmpty() ? "" : toUci(ponderMove);
 			exchange.nodesSearched = getTotalNodes();
 			exchange.searchDepth = _searchDepth;
 			exchange.elapsedTimeInMilliseconds = _timeControl.getTimeSpentInMilliseconds();
@@ -333,7 +342,22 @@ namespace QaplaSearch {
 		}
 
 	private:
+		/**
+		 * The move as the GUI expects it: long algebraic notation; with Chess960 on, a castle as king to the square
+		 * of its own rook
+		 */
+		std::string toUci(Move move) const {
+			if (!_chess960 || !move.isCastleMove()) return move.getLAN();
+			const uint32_t index = (getPieceColor(move.getMovingPiece()) == WHITE ? 0 : 2)
+				+ (move.getAction() == Move::CASTLES_KING_SIDE ? 1 : 0);
+			return squareToString(move.getDeparture()) + squareToString(_castleRookStartSquare[index]);
+		}
+
 		RootMoves _rootMoves;
+		// Chess960 notation of castles: the rook start squares, white queen side, white king side, black queen
+		// side, black king side
+		bool _chess960 = false;
+		std::array<Square, 4> _castleRookStartSquare = { A1, H1, A8, H8 };
 		static const uint32_t MAX_PV = 40;
 		ISendSearchInfo* _sendSearchInfo;
 		StdTimeControl _timeControl;

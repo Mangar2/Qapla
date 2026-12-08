@@ -95,6 +95,14 @@ namespace QaplaMoveGenerator {
 		 * Applies a move and updates internal attack masks.
 		 * Null moves are handled separately and do not change attack masks.
 		 */
+		/**
+		 * Sets the start squares of king and rooks of one color (Chess960) and rebuilds the castling masks
+		 */
+		void setCastlingStartSquares(Piece color, Square kingStart, Square kingRookStart, Square queenRookStart) {
+			Board::setCastlingStartSquares(color, kingStart, kingRookStart, queenRookStart);
+			initCastlingMasksForMoveGeneration();
+		}
+
 		void doMove(Move move) {
 			if (move.isNullMove()) {
 				Board::doNullmove();
@@ -322,6 +330,13 @@ namespace QaplaMoveGenerator {
 		 */
 		template <Piece COLOR>
 		bool isKingTargetAttackedAfterCastle(Square kingTarget, Square rookStart, Square rookTarget) const;
+
+		/**
+		 * True, if a castle gives check, computed from the occupancy after it (Chess960, where the vacated start
+		 * squares of king and rook can open a line)
+		 */
+		template <Piece COLOR>
+		bool isChess960CastleGivingCheck(Move move) const;
 
 		/**
 		 * Computes the set of squares from which each piece type could check the given king.
