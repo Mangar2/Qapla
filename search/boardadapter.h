@@ -69,7 +69,7 @@ namespace QaplaSearch {
 		 */
 		virtual map<string, string> getEngineInfo() { 
 			return map<string, string>{
-				{ "name", "Qapla " QAPLA_VERSION },
+				{ "name", "Qapla HCE " QAPLA_VERSION },
 				{ "author", "Volker Boehm"},
 				{ "engine-about", "Qapla by Volker Boehm, see github.com/Mangar2/Qapla"}
 			};
