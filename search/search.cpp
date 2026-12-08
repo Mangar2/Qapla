@@ -318,7 +318,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 /**
  * Margin 150 cp: SPRT 0.5.0-124 against 0.5.0-122 at 13.5+0.07 (Studio, tournament depth): stopped undecided after
- * 2810 games, bounds -2/+3 - no real chance of H1; the margin goes to a tuning run.
+ * 2810 games, bounds -2/+3. Margin 210 cp: 0.5.0-125, SPRT running.
  * ProbCut. A capture whose exchange value lifts the static eval to beta + margin is first searched by the quiescence
  * and then, if it still holds, by a search PROBCUT_REDUCTION plies shallower than the node, both with a null window
  * at beta + margin. If the reduced search holds as well, a full depth search would very probably reach beta, and the
@@ -330,7 +330,7 @@ bool Search::isProbCut(MoveGenerator& position, SearchStack& stack, ply_t depth,
 	if (node.sideToMoveIsInCheck || node.isPVNode() || node.adjustedEval == NO_VALUE) return false;
 	if (node.beta >= MIN_MATE_VALUE || node.beta <= -MIN_MATE_VALUE) return false;
 	constexpr bool OPT = SearchConfig::optimizeProbCut;
-	const value_t probCutBeta = node.beta + tunable<OPT, "probCutMargin", 150, 0, 400>();
+	const value_t probCutBeta = node.beta + tunable<OPT, "probCutMargin", 210, 0, 400>();
 	if (probCutBeta >= MIN_MATE_VALUE) return false;
 	const value_t seeThreshold = probCutBeta - node.adjustedEval;
 
