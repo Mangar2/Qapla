@@ -2854,5 +2854,6 @@ beta + margin − corrected static eval is searched by the quiescence and, if it
 both with a null window at beta + margin; if both hold, the node is cut. Margin 150 cp (own value, probCutMargin).
 - EPD wmtest depth 18: 118433843 (122: 113104288); switched off identical to 122.
 - SPRT 124 against 0.5.0-122 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113371:
-  running since 2026-12-08 ~09:10.
+  **stopped undecided after 2810 games**, LLR −0.61, W 634 D 1516 L 660 (2026-12-08 08:43 – 10:53) - no real chance of
+  H1 any more (Volker's condition); replaced by the CLOP of the margin.
 
