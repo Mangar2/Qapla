@@ -340,6 +340,11 @@ namespace QaplaSearch {
 		 */
 		bool isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t depth, ply_t ply);
 
+		/**
+		 * ProbCut: cuts the node when a capture holds a raised beta in a reduced search, see search.cpp
+		 */
+		bool isProbCut(MoveGenerator& position, SearchStack& stack, ply_t depth, ply_t ply);
+
 
 		/**
 		 * Do a full search using the negaMax algorithm
