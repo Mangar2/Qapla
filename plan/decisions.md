@@ -585,3 +585,12 @@ against 123, 13.5+0.07, 12 engines, bounds -2/+3, seed 113361.
 **2026-12-08 02:57:** M4 CLOP of the largest correction on 120 (weights 500) ended at 2000/2000: 93.1 cp (122 uses
 92). The M4 is free. No run is open for it within the correction history while 122 and 123 decide; that is stated to
 Volker, nothing started.
+
+## 2026-12-08 08:40 — Correction history tuning closed; 122 into release0.5 and the big tournament (Volker)
+
+Both SPRTs of own values against the copied ones stood at exactly 50.0 %: 122 (654/565/614, 92 cp, 15, 100) after
+17490 games on Linux (LLR −0.25), 123 (750/600/700, 80 cp, 18, 120) after 9091 games on the Studio (LLR −0.08). Volker:
+no decision reachable before 20000 games, the small changes of the values make no measurable difference; take 122,
+close the tuning, play it in the big Linux tournament. Both SPRTs stopped at 08:38. 122 merged into release0.5
+(ac4df89, code identical to tag 0.5.0-122); binary ~/chess/release05/versions/Qapla_0.5.0-122 (Linux, NATIVE=1).
+Volker starts the tournament. Studio and M4 free: the next topic is open.
