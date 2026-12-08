@@ -115,11 +115,11 @@ namespace QaplaSearch {
 			const bool whiteToMove = position.isWhiteToMove();
 			return eval + value_t(
 				_pawn.correction(whiteToMove, position.getPawnHash(),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR)
+					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 750, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _material.correction(whiteToMove, materialKey(position),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR)
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 600, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
-					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 1000, 0, 1000>(), WEIGHT_DIVISOR));
+					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 700, 0, 1000>(), WEIGHT_DIVISOR));
 		}
 
 		/**
@@ -153,9 +153,9 @@ namespace QaplaSearch {
 		static constexpr int32_t WEIGHT_DIVISOR = 1000;
 
 		// One set of values for all three tables: the learning does not differ in kind between the keys
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _pawn;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _material;
-		CorrectionTable<"chMaxCorrection", 64, "chMaxStep", 15, "chLearnRate", 100> _continuation;
+		CorrectionTable<"chMaxCorrection", 80, "chMaxStep", 18, "chLearnRate", 120> _pawn;
+		CorrectionTable<"chMaxCorrection", 80, "chMaxStep", 18, "chLearnRate", 120> _material;
+		CorrectionTable<"chMaxCorrection", 80, "chMaxStep", 18, "chLearnRate", 120> _continuation;
 	};
 
 }
