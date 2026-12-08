@@ -80,7 +80,7 @@ reached once the FEN can set other start squares - tested in 2.5.
 - [x] **2.5 Perft 960.** The published Chess960 perft positions (start positions at depth 4-6 and the known tricky
       ones: king already on its target, rook already on its target, rook on the king's target, a castle that is illegal
       only because the rook leaves a pin line).
-- [ ] **2.6 Engine test.** qet games in 960 against a 960 capable opponent with a file of 960 start positions; no
+- [x] **2.6 Engine test.** qet games in 960 against a 960 capable opponent with a file of 960 start positions; no
       illegal move, no crash, no time loss. A strength comparison is not needed for support.
 
 **Phase 2 (2.1-2.5) done 2026-12-08.** FEN: castling field in any order, `KQkq` (X-FEN: outermost rook), `A-H`/`a-h`
@@ -103,10 +103,19 @@ Script tmp/chess960/perft960.py. 2.6 needs qet (3.1).
 
 ## Phase 3 — qet (Volker 2026-12-08)
 
-- [ ] **3.1 qet plays Chess960.** qet (qapla-engine-tester) does not support Chess960 yet. It needs: start positions
+- [x] **3.1 qet plays Chess960.** qet (qapla-engine-tester) does not support Chess960 yet. It needs: start positions
       from a 960 opening file (Shredder-FEN / X-FEN), `setoption name UCI_Chess960 value true` for engines that offer
       it, castles read and written as king takes own rook in that mode, and its own move legality and game end
       (repetition, adjudication) on 960 positions. Needed for 2.6.
+
+**2.6 and 3.1 done 2026-12-08** (qet by the qet session, not yet committed there). qet's first 960 games found a fault
+in Qapla: `Board::clear()` reset the start squares but not the castling rights mask, so after a 960 game a position
+with king e and rooks a/h kept the old mask - a castle was refused (illegal move) or generated from a wrong square
+(hang). Fixed in ad756fd (clear() rebuilds the mask; isCheckMove leaves a 960 castle to the exact test).
+Reproduced by tmp/chess960/selfplay960.py (one process, e/h/a start positions mixed in): old binary 2 hangs in 60
+games, fixed 0 in 200 (345 castles). qet with the fixed build, 960 start positions in Shredder-FEN, 1+0.02, 8 parallel:
+Spike 1.4 against Qapla 80 games and Qapla against Qapla 200 games - no illegal move, no time loss, no disconnect;
+python-chess replays every PGN as Chess960.
 
 ## Open points
 
