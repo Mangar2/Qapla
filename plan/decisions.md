@@ -645,3 +645,10 @@ with the result of that SPRT (with the CLOP margin) in the comment - instead of 
 pawn-outside-passer-110 to dead/: its code is merged into release0.5 with the call in evalPassedPawnThreats commented
 out; the constants carry the SPRT result of 0.5.0-110 (undecided after 20000 games). Node count unchanged, 113104288.
 The branch pawn-outside-passer-110 stays as it is.
+
+**2026-12-08 ~14:10 — ProbCut margin CLOP stopped at 1003/2000, SPRT 125 with 210 cp (Volker's yes).** The estimate
+had stayed between 205 and 219 cp for three hours (last 205); the remaining samples could only move it inside that
+band, which no SPRT tells apart - continuing cost ~3 hours for nothing. 0.5.0-125 = current release0.5 (play of 122) +
+ProbCut with margin 210 cp (branch probcut-125, merged from probcut). Node count 114047661 (Studio), different from
+113104288 - the change is reached. SPRT against 0.5.0-122 on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+srand 113391 (neither the 124 SPRT's nor the CLOP's seed), script tmp/run-sprt-125.sh.
