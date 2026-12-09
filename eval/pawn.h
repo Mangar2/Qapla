@@ -455,6 +455,42 @@ namespace ChessEval {
 			return result;
 		}
 
+		/**
+		 * Classifies a passed pawn as attacked (the opponent has the upper hand on its square), defended (its own side
+		 * has) or neither (no one covers it, or both sides cover it equally). No exchange is computed: the quiescence
+		 * search has already settled whether the pawn can be won now, the eval only weighs the pressure on it.
+		 * Only a square covered by both sides needs a closer look. It goes through the attackers from the smallest
+		 * one up and the first kind of piece only one side has decides: an own pawn (an opponent pawn cannot attack
+		 * a passed pawn), then a minor piece, then a rook, then the king. The queen is left out - her attack is only
+		 * tactical. One piece of a kind counts as much as two.
+		 */
+		template <Piece COLOR>
+		static inline uint32_t computePassedPawnSafetyIndex(const MoveGenerator& position, const EvalResults& results,
+			Square pawnSquare) {
+			const Piece OPPONENT = switchColor(COLOR);
+			const bitBoard_t pawnBB = squareToBB(pawnSquare);
+			const bool isAttacked = (position.attackMask[OPPONENT] & pawnBB) != 0;
+			const bool isDefended = (position.attackMask[COLOR] & pawnBB) != 0;
+			if (!isDefended) return isAttacked ? PP_IS_ATTACKED_INDEX : 0;
+			if (!isAttacked) return PP_IS_DEFENDED_INDEX;
+
+			if (position.pawnAttack[COLOR] & pawnBB) return PP_IS_DEFENDED_INDEX;
+			const array<bitBoard_t, 3> ownCover = {
+				results.knightAttack[COLOR] | results.bishopAttack[COLOR],
+				results.rookAttack[COLOR],
+				BitBoardMasks::kingMoves[position.getKingSquare<COLOR>()] };
+			const array<bitBoard_t, 3> opponentCover = {
+				results.knightAttack[OPPONENT] | results.bishopAttack[OPPONENT],
+				results.rookAttack[OPPONENT],
+				BitBoardMasks::kingMoves[position.getKingSquare<OPPONENT>()] };
+			for (uint32_t kind = 0; kind < ownCover.size(); ++kind) {
+				const bool ownCovers = (ownCover[kind] & pawnBB) != 0;
+				const bool opponentCovers = (opponentCover[kind] & pawnBB) != 0;
+				if (ownCovers != opponentCovers) return ownCovers ? PP_IS_DEFENDED_INDEX : PP_IS_ATTACKED_INDEX;
+			}
+			return 0;
+		}
+
 		template <Piece COLOR, bool STORE_DETAILS>
 		static EvalValue evalPassedPawnThreats(const MoveGenerator& position, const EvalResults& results, std::vector<PieceInfo>* details) {
 			EvalValue value = 0;
@@ -477,8 +513,7 @@ namespace ChessEval {
 				// value += EvalValue(0, outsidePasserFileValues[fileDistance] * outsidePasserRankValues[uint32_t(rank)] / 16);
 				if (rank <= Rank::R3) continue;
 				uint32_t index = uint32_t(rank);
-				bool isAttacked = (position.attackMask[OPPONENT] & squareToBB(pawnSquare)) != 0;
-				index += isAttacked * PP_IS_ATTACKED_INDEX;
+				index += computePassedPawnSafetyIndex<COLOR>(position, results, pawnSquare);
 				value_t i = 1;
 				Square frontOfPawn = pawnSquare + dir;
 				for (Square square = frontOfPawn; i <= 2; square += dir, i++) {
@@ -621,10 +656,12 @@ namespace ChessEval {
 		static const uint32_t PP_IS_ATTACKED_INDEX			= 0x08;
 		static const uint32_t PP_IS_SUPPORTED_INDEX			= 0x10;
 		static const uint32_t PP_NOT_BLOCKED_INDEX			= 0x40;
-		static const uint32_t PP_INDEX_SIZE					= 0x100;
+		static const uint32_t PP_IS_DEFENDED_INDEX			= 0x100;
+		static const uint32_t PP_INDEX_SIZE					= 0x200;
 
 		static const int64_t THREAT_RANK_MULTIPLIER = 22;
 		static const int64_t ATTACK_MULTIPLIER = 5;
+		static const int64_t DEFEND_MULTIPLIER = 10;
 		static const int64_t SUPPORT_MULTIPLIER = 30;
 		static const int64_t NOT_BLOCKED_MULTIPLIER = 20;
 		static const int64_t ADVANCE_MULTIPLIER = 5;
@@ -650,7 +687,8 @@ namespace ChessEval {
 				int64_t newThreatValue = computeRankValue(rank);
 
 				bool isAttacked = static_cast<bool>(bitmask & PP_IS_ATTACKED_INDEX);
-				newThreatValue *= isAttacked ? ATTACK_MULTIPLIER : 10;
+				bool isDefended = static_cast<bool>(bitmask & PP_IS_DEFENDED_INDEX);
+				newThreatValue *= isAttacked ? ATTACK_MULTIPLIER : isDefended ? DEFEND_MULTIPLIER : 10;
 
 				value_t maxAdvance = std::min(2, 7 - rank);
 				for (value_t advance = 1; advance <= maxAdvance; advance++) {
@@ -675,6 +713,7 @@ namespace ChessEval {
 		static std::array<value_t, PP_INDEX_SIZE> generatePPThreatMap(
 			int64_t rankMultiplier,
 			int64_t attackMultiplier,
+			int64_t defendMultiplier,
 			int64_t supportMultiplier,
 			int64_t notBlockedMultiplier,
 			int64_t advanceMultiplier);
