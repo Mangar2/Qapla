@@ -2888,3 +2888,6 @@ evaluation engine.
 - Test (Volker): both in the Linux tournament; if 1.0-time is not worse there, a longer tournament with fewer
   opponents, then delivery tests on Linux, Windows and macOS. Binaries on Linux: ~/chess/release05/versions/
   Qapla_HCE_1.0 and Qapla_HCE_1.0-time (Release, x86-64-v2 as 122).
+- 2026-12-09 (Volker: 1.0 had not played anywhere yet): both tags moved to the commits with the Chess960 fix ad756fd
+  (clear() rebuilds the castling rights mask) and ProbCut commented out - 1.0 = 5dbd2df on release0.5, 1.0-time =
+  7d298fc on time-stretch; standard chess unchanged (EPD 113104288). Linux binaries rebuilt from the moved tags.
