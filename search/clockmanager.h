@@ -386,6 +386,8 @@ namespace QaplaSearch {
 		 * of the first 60 moves of a game there, 275 ms, and the mean increment share, 0.39 (computed from the clock
 		 * formulas). Thus the tournament averages a stretch of 1, the time control the factors were tuned at. Measured
 		 * in time, not in nodes: faster machines would get more depth for the same stretch.
+		 * 1.0-time2 (Volker 2026-12-09): stretch at most 1.5 instead of 5 - 1.0-time with 5 lost clearly in the first
+		 * games at 10 min + 5 s on the Studio, where the stretch sits at its cap.
 		 */
 		int64_t computeStretchedExpectationFactor(int64_t baseTime, int64_t increment) const {
 			if (baseTime <= 0) return EXPECTATION_FACTOR_SCALE;
@@ -393,7 +395,7 @@ namespace QaplaSearch {
 			const double referenceTime = tunable<OPT, "timeStretchReference", 275, 50, 2000>();
 			const double referenceIncrementShare = tunable<OPT, "timeStretchIncrementShare", 39, 0, 100>() / 100.0;
 			const double incrementWeight = tunable<OPT, "timeStretchIncrementWeight", 200, 0, 800>() / 100.0;
-			const double maxStretch = tunable<OPT, "timeStretchMax", 500, 100, 800>() / 100.0;
+			const double maxStretch = tunable<OPT, "timeStretchMax", 150, 100, 800>() / 100.0;
 			const double incrementShare = double(increment) / double(baseTime);
 			const double stretch = std::clamp(1.0 + std::log2(double(baseTime) / referenceTime)
 				+ incrementWeight * (incrementShare - referenceIncrementShare), 0.0, maxStretch);
