@@ -2875,6 +2875,17 @@ Branch `probcut-125`, on release0.5 (122): the code of 124 with probCutMargin 21
 Committed on the Studio (Nalimov session), pushed from the M4: clean-room access code with the UCI options NalimovPath
 and NalimovCache, probed in the search. Node count unchanged, 113104288 (no tables set).
 
+## 0.5.0-127 — king distances to a passed pawn by rank
+
+Branch `dead/passer-king-distance`, on Qapla HCE 1.0 (release0.5). Endgame only: the distance of each king to the
+square in front of a passed pawn, weighted by the pawn's rank - opponent king bonus 0/0/0/2/12/21/33/33 cp, own king
+malus 0/0/0/2/8/12/20/20 cp per square (ranks 1-8). Replaces the bonus/malus for kings closer than 4 squares. Idea and
+weights from Spike, converted from its internal units to cp (Volker 2026-12-09, after the position
+rn6/P4ppk/1B2p2p/3p4/8/3P4/5PPP/R5K1 b - - 0 1).
+- EPD wmtest depth 18: 121606399 (1.0: 113104288).
+- SPRT 127 against Qapla HCE 1.0, 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 113401: **H0 accepted after
+  12510 games**, LLR −2.98, W 3396 D 5581 L 3533 (2026-12-09 12:43 – 15:38).
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
