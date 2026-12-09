@@ -681,3 +681,15 @@ against 1.0; Volker's plan puts it in the Linux tournament, so a Studio run of i
 question (asked 21:55, unanswered). No other HCE run is pending: tuning is closed with 1.0, the Studio working copy
 belongs to the Nalimov session. Cost: about 0.37 games/s at tournament depth per hour of waiting. Linux idle since
 22:23 by design - Volker starts the next tournament himself.
+
+**2026-12-09 ~06:15 — Studio tournament 1.0 against 1.0-time at 10+5 (Volker).** qcg on the Studio, gauntlet of Qapla
+HCE 1.0 and 1.0-time (both built on the M4 from the moved tags) against three opponents built natively for arm64:
+Vajolet2 2.8 (HCE, C++ source without tuner.cpp, LTO), Carp 2.0.0 and Viridithas 5.1.0 (NNUE, Rust, nets in the
+repositories). 600+5, 10 games per pairing and round, 200 rounds, repeat 2, book8ply.raw sequential srand 815 (as the
+Linux tournament), Hash 256, Syzygy 5 men from ~/dev/syzygy/tables (Carp and Viridithas have no Syzygy option),
+concurrency 12, pgn tmp/release10/release10-studio.pgn. Why foreign opponents: self play predicts replies more often
+and biases the expectation factors; why 10+5: the stretch only acts at long times (s about 3 at 10+5, about 1 at 20+0.1).
+Speed against Linux (4 positions, one thread, Studio/Linux): Qapla 3.1, Viridithas 3.2, Vajolet2 2.7, Carp 2.2 - Carp
+plays relatively weaker on the Studio, which does not matter for the comparison of the two Qapla versions.
+The remote control sets no tournament type: the first start ran round robin (1.0 against 1.0-time) and was aborted and
+cleared at once; type=gauntlet was set in ~/.qapla-chess-gui/qapla-chess-gui.ini with qcg closed.
