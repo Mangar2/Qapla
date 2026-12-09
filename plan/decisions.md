@@ -712,3 +712,5 @@ binaries copied from the Studio) at the same depth adds about half the Studio's 
 no answer. Depth per the tournament table: M4/Studio 19.5/13.5 = 1.44, so 864+7.2 s. Hash 256, Syzygy 5 men (copied
 from the Studio), book8ply.raw with another srand than the Studio (815), 8 engines. Reported separately from the
 Studio, not pooled.
+
+**2026-12-09 ~16:15 — M4 gauntlet stopped (Volker).** Stopped after about 20 minutes, no game finished. M4 idle until Volker gives the next run.
