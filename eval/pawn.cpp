@@ -126,7 +126,7 @@ void Pawn::verifyPassedPawnBBAlternative(const MoveGenerator& position, Piece co
 std::array<value_t, Pawn::PP_INDEX_SIZE> Pawn::generatePPThreatMap(
 	int64_t rankMultiplier,
 	int64_t attackMultiplier,
-	int64_t defendMultiplier,
+	int64_t defendBonus,
 	int64_t supportMultiplier,
 	int64_t notBlockedMultiplier,
 	int64_t advanceMultiplier)
@@ -150,8 +150,7 @@ std::array<value_t, Pawn::PP_INDEX_SIZE> Pawn::generatePPThreatMap(
 
 		int64_t newThreatValue = computeRankValue(rank);
 		bool isAttacked = static_cast<bool>(bitmask & Pawn::PP_IS_ATTACKED_INDEX);
-		bool isDefended = static_cast<bool>(bitmask & Pawn::PP_IS_DEFENDED_INDEX);
-		newThreatValue *= isAttacked ? attackMultiplier : isDefended ? defendMultiplier : 10;
+		newThreatValue *= isAttacked ? attackMultiplier : 10;
 
 		value_t maxAdvance = 7 - rank;
 		if (maxAdvance > 2) {
@@ -168,6 +167,9 @@ std::array<value_t, Pawn::PP_INDEX_SIZE> Pawn::generatePPThreatMap(
 			value += newThreatValue * multiplier;
 		}
 		value /= 1000;
+		if (bitmask & Pawn::PP_IS_DEFENDED_INDEX) {
+			value += computeRankValue(rank) * defendBonus / 100;
+		}
 		map[bitmask] = static_cast<value_t>(value);
 		if (map[bitmask] != ppThreatMapDefault[bitmask]) {
 			std::cout << "info string pawn ppThreatMap[" << bitmask << "] " << ppThreatMapDefault[bitmask] << " -> " << map[bitmask] << std::endl;
@@ -279,7 +281,7 @@ public:
 		return {
 			{ .name = "ppThreatRankMultiplier", .defaultValue = static_cast<int32_t>(rankMultiplier_), .minValue = 0, .maxValue = 100 },
 			{ .name = "ppThreatAttackMultiplier", .defaultValue = static_cast<int32_t>(attackMultiplier_), .minValue = 0, .maxValue = 100 },
-			{ .name = "ppThreatDefendMultiplier", .defaultValue = static_cast<int32_t>(defendMultiplier_), .minValue = 0, .maxValue = 100 },
+			{ .name = "ppThreatDefendBonus", .defaultValue = static_cast<int32_t>(defendBonus_), .minValue = 0, .maxValue = 200 },
 			{ .name = "ppThreatSupportMultiplier", .defaultValue = static_cast<int32_t>(supportMultiplier_), .minValue = 0, .maxValue = 100 },
 			{ .name = "ppThreatNotBlockedMultiplier", .defaultValue = static_cast<int32_t>(notBlockedMultiplier_), .minValue = 0, .maxValue = 100 },
 			{ .name = "ppThreatAdvanceMultiplier", .defaultValue = static_cast<int32_t>(advanceMultiplier_), .minValue = 0, .maxValue = 100 },
@@ -328,8 +330,8 @@ public:
 			rankMultiplier_ = value;
 		} else if (name == "ppThreatAttackMultiplier") {
 			attackMultiplier_ = value;
-		} else if (name == "ppThreatDefendMultiplier") {
-			defendMultiplier_ = value;
+		} else if (name == "ppThreatDefendBonus") {
+			defendBonus_ = value;
 		} else if (name == "ppThreatSupportMultiplier") {
 			supportMultiplier_ = value;
 		} else if (name == "ppThreatNotBlockedMultiplier") {
@@ -395,7 +397,7 @@ public:
 		Pawn::ppThreatMap = Pawn::generatePPThreatMap(
 			rankMultiplier_,
 			attackMultiplier_,
-			defendMultiplier_,
+			defendBonus_,
 			supportMultiplier_,
 			notBlockedMultiplier_,
 			advanceMultiplier_);
@@ -435,7 +437,7 @@ public:
 private:
 	int64_t rankMultiplier_ = Pawn::THREAT_RANK_MULTIPLIER;
 	int64_t attackMultiplier_ = Pawn::ATTACK_MULTIPLIER;
-	int64_t defendMultiplier_ = Pawn::DEFEND_MULTIPLIER;
+	int64_t defendBonus_ = Pawn::DEFEND_BONUS;
 	int64_t supportMultiplier_ = Pawn::SUPPORT_MULTIPLIER;
 	int64_t notBlockedMultiplier_ = Pawn::NOT_BLOCKED_MULTIPLIER;
 	int64_t advanceMultiplier_ = Pawn::ADVANCE_MULTIPLIER;

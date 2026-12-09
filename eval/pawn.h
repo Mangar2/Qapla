@@ -661,7 +661,9 @@ namespace ChessEval {
 
 		static const int64_t THREAT_RANK_MULTIPLIER = 22;
 		static const int64_t ATTACK_MULTIPLIER = 5;
-		static const int64_t DEFEND_MULTIPLIER = 10;
+		// Bonus for a defended passed pawn in hundredths of its rank value, given whether it is blocked or not: a
+		// defended passer ties the blockading piece down and stays a permanent threat.
+		static const int64_t DEFEND_BONUS = 30;
 		static const int64_t SUPPORT_MULTIPLIER = 30;
 		static const int64_t NOT_BLOCKED_MULTIPLIER = 20;
 		static const int64_t ADVANCE_MULTIPLIER = 5;
@@ -687,8 +689,7 @@ namespace ChessEval {
 				int64_t newThreatValue = computeRankValue(rank);
 
 				bool isAttacked = static_cast<bool>(bitmask & PP_IS_ATTACKED_INDEX);
-				bool isDefended = static_cast<bool>(bitmask & PP_IS_DEFENDED_INDEX);
-				newThreatValue *= isAttacked ? ATTACK_MULTIPLIER : isDefended ? DEFEND_MULTIPLIER : 10;
+				newThreatValue *= isAttacked ? ATTACK_MULTIPLIER : 10;
 
 				value_t maxAdvance = std::min(2, 7 - rank);
 				for (value_t advance = 1; advance <= maxAdvance; advance++) {
@@ -701,6 +702,9 @@ namespace ChessEval {
 					value += newThreatValue * multiplier; 
 				}
 				value /= 1000;
+				if (bitmask & PP_IS_DEFENDED_INDEX) {
+					value += computeRankValue(rank) * DEFEND_BONUS / 100;
+				}
 				map[bitmask] = static_cast<value_t>(value);
 			}
 			return map;
@@ -713,7 +717,7 @@ namespace ChessEval {
 		static std::array<value_t, PP_INDEX_SIZE> generatePPThreatMap(
 			int64_t rankMultiplier,
 			int64_t attackMultiplier,
-			int64_t defendMultiplier,
+			int64_t defendBonus,
 			int64_t supportMultiplier,
 			int64_t notBlockedMultiplier,
 			int64_t advanceMultiplier);
