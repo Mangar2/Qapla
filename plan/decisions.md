@@ -688,7 +688,7 @@ Vajolet2 2.8 (HCE, C++ source without tuner.cpp, LTO), Carp 2.0.0 and Viridithas
 repositories). 600+5, 10 games per pairing and round, 200 rounds, repeat 2, book8ply.raw sequential srand 815 (as the
 Linux tournament), Hash 256, Syzygy 5 men from ~/dev/syzygy/tables (Carp and Viridithas have no Syzygy option),
 concurrency 12, pgn tmp/release10/release10-studio.pgn. Why foreign opponents: self play predicts replies more often
-and biases the expectation factors; why 10+5: the stretch only acts at long times (s about 3 at 10+5, about 1 at 20+0.1).
+and biases the expectation factors; why 10+5: the stretch only acts at long times (about 1 at 20+0.1; at 10+5 the time per move is above 10 s, log2(T / 275 ms) above 5, so s sits at its cap 5).
 Speed against Linux (4 positions, one thread, Studio/Linux): Qapla 3.1, Viridithas 3.2, Vajolet2 2.7, Carp 2.2 - Carp
 plays relatively weaker on the Studio, which does not matter for the comparison of the two Qapla versions.
 The remote control sets no tournament type: the first start ran round robin (1.0 against 1.0-time) and was aborted and
