@@ -433,26 +433,23 @@ namespace ChessEval {
 			return evalValueMap[index];
 		}
 
+		// Endgame value per square of king distance to the square in front of a passed pawn, by the rank of the pawn
+		// (index R1..R8): the opponent king far away is a bonus, the own king far away a malus.
+		static constexpr array<value_t, 8> PASSER_OPPONENT_KING_DISTANCE_EG = { 0, 0, 0, 2, 12, 21, 33, 33 };
+		static constexpr array<value_t, 8> PASSER_OWN_KING_DISTANCE_EG = { 0, 0, 0, 2, 8, 12, 20, 20 };
+
+		/**
+		 * King distances to the square in front of a passed pawn, endgame only: each king adds its distance times a
+		 * value by the rank of the pawn, the opponent king as a bonus, the own king as a malus.
+		 */
 		template <Piece COLOR>
 		static inline EvalValue kingNearPassedPawn(const MoveGenerator& position, Square frontOfPP) {
-			// 52,09 -> 10, 10
-			// 52,65 -> rank * 3
-			// 52,38 -> rank * 4
-			// 51,10 -> rank * 3, 5 - distance
-			EvalValue result = 0;
-			const value_t rank = value_t(getRank<COLOR>(frontOfPP));
-			Square ownKingSquare = position.getKingSquare<COLOR>();
-			Square opponentKingSquare = position.getKingSquare<opponentColor<COLOR>()>();
-			value_t ownDistance = EvalHelper::computeDistance(ownKingSquare, frontOfPP);
-			value_t opponentDistance = EvalHelper::computeDistance(opponentKingSquare, frontOfPP);
-			if (ownDistance < 4) {
-				if (ownDistance == 0) ownDistance = 2; // Blocking
-				result += EvalValue(0, (4 - ownDistance) * rank * 3);
-			}
-			if (opponentDistance < 4) {
-				result -= EvalValue(0, (4 - opponentDistance) * rank * 3);
-			}
-			return result;
+			const uint32_t pawnRank = uint32_t(getRank<COLOR>(frontOfPP)) - 1;
+			const value_t ownDistance = EvalHelper::computeDistance(position.getKingSquare<COLOR>(), frontOfPP);
+			const value_t opponentDistance =
+				EvalHelper::computeDistance(position.getKingSquare<opponentColor<COLOR>()>(), frontOfPP);
+			return EvalValue(0, opponentDistance * PASSER_OPPONENT_KING_DISTANCE_EG[pawnRank]
+				- ownDistance * PASSER_OWN_KING_DISTANCE_EG[pawnRank]);
 		}
 
 		template <Piece COLOR, bool STORE_DETAILS>
