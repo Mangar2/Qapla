@@ -724,3 +724,7 @@ of "neither", so they do not cancel against support and not-blocked. Time contro
 30 engines, 5000 samples x 4 games, seed and srand 113421. Linux, not the M4: Volker's tournament there ended at 16:33,
 so the rule "nothing else on Linux" no longer holds, and Linux plays about 2.4 times the games (Volker asked why the M4).
 Binary ~/dev/qapla/new-versions/Qapla-passer-defended-clop (PARAM_OPTIMIZE_PAWN, EPD 119382385 as without it).
+Changed before the start (Volker 20:35): the first start at 20:23 was stopped after a few seconds. Volker: a defended
+passer is a permanent threat and ties the blockader down even when blocked, so "defended" gets one value that is
+always given - b8d0d1c: rank value x ppThreatDefendBonus / 100 (default 30, R7 = 31 cp), replacing
+ppThreatDefendMultiplier. CLOP range for it 5..100, the other four as above. EPD 115639592 (M4 and Linux).
