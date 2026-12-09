@@ -734,3 +734,5 @@ bonus 55.1, support 29.5, not blocked 15.9, rank 19.7 - checked against the idea
 supported square above a merely free one, defended bonus R4..R7 5/10/21/43 cp) and taken rounded as 7/55/29/16/20, tag
 0.5.0-128 (b3a5623), EPD 115146367. SPRT against Qapla HCE 1.0 (~/chess/release05/versions/Qapla_HCE_1.0) on the same
 machine and time control as the CLOP, 5+0.01, 30 engines, bounds -2/+3, srand 113431, state test/log/sprt-128.state.
+
+**2026-12-10 00:40 — SPRT 128 continued to 30000 games.** Undecided at 20000 games, LLR -1.92, W/D/L 5483/8958/5559. H1 is out of reach, so the code will not stay either way; continued with maxgames=30000 on the same state because Linux has no other approved run and an H0 is a clearer record than "undecided" (CLAUDE.md: continue when the LLR is near a bound at 20000). Ends about 01:40.
