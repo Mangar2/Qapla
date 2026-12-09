@@ -714,3 +714,13 @@ from the Studio), book8ply.raw with another srand than the Studio (815), 8 engin
 Studio, not pooled.
 
 **2026-12-09 ~16:15 — M4 gauntlet stopped (Volker).** Stopped after about 20 minutes, no game finished. M4 idle until Volker gives the next run.
+
+**2026-12-09 ~20:25 — CLOP passer-defended on Linux (Volker).** Volker approved the code (branch passer-defended,
+56f616f: passed pawn attacked / defended / neither, new ppThreatDefendMultiplier) and the CLOP of five values of the
+passed pawn threat table, one value for midgame and endgame as today: ppThreatAttackMultiplier 5 (1..15),
+ppThreatDefendMultiplier 10 (5..25), ppThreatSupportMultiplier 30 (15..50), ppThreatNotBlockedMultiplier 20 (10..35),
+ppThreatRankMultiplier 22 (15..30); ppThreatAdvanceMultiplier stays 5. Attack and defend are relative to the fixed 10
+of "neither", so they do not cancel against support and not-blocked. Time control 5+0.01 (eval term, no depth in it),
+30 engines, 5000 samples x 4 games, seed and srand 113421. Linux, not the M4: Volker's tournament there ended at 16:33,
+so the rule "nothing else on Linux" no longer holds, and Linux plays about 2.4 times the games (Volker asked why the M4).
+Binary ~/dev/qapla/new-versions/Qapla-passer-defended-clop (PARAM_OPTIMIZE_PAWN, EPD 119382385 as without it).
