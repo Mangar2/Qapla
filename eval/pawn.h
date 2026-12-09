@@ -659,13 +659,13 @@ namespace ChessEval {
 		static const uint32_t PP_IS_DEFENDED_INDEX			= 0x100;
 		static const uint32_t PP_INDEX_SIZE					= 0x200;
 
-		static const int64_t THREAT_RANK_MULTIPLIER = 22;
-		static const int64_t ATTACK_MULTIPLIER = 5;
+		static const int64_t THREAT_RANK_MULTIPLIER = 20;
+		static const int64_t ATTACK_MULTIPLIER = 7;
 		// Bonus for a defended passed pawn in hundredths of its rank value, given whether it is blocked or not: a
 		// defended passer ties the blockading piece down and stays a permanent threat.
-		static const int64_t DEFEND_BONUS = 30;
-		static const int64_t SUPPORT_MULTIPLIER = 30;
-		static const int64_t NOT_BLOCKED_MULTIPLIER = 20;
+		static const int64_t DEFEND_BONUS = 55;
+		static const int64_t SUPPORT_MULTIPLIER = 29;
+		static const int64_t NOT_BLOCKED_MULTIPLIER = 16;
 		static const int64_t ADVANCE_MULTIPLIER = 5;
 	
 		static constexpr array<value_t, PP_INDEX_SIZE> ppThreatMapDefault = [] {
