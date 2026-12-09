@@ -728,3 +728,9 @@ Changed before the start (Volker 20:35): the first start at 20:23 was stopped af
 passer is a permanent threat and ties the blockader down even when blocked, so "defended" gets one value that is
 always given - b8d0d1c: rank value x ppThreatDefendBonus / 100 (default 30, R7 = 31 cp), replacing
 ppThreatDefendMultiplier. CLOP range for it 5..100, the other four as above. EPD 115639592 (M4 and Linux).
+
+**2026-12-09 ~22:40 — SPRT 0.5.0-128 on Linux.** CLOP passer-defended finished (5000 samples): attack 6.8, defend
+bonus 55.1, support 29.5, not blocked 15.9, rank 19.7 - checked against the idea (attacked below the 10 of "neither",
+supported square above a merely free one, defended bonus R4..R7 5/10/21/43 cp) and taken rounded as 7/55/29/16/20, tag
+0.5.0-128 (b3a5623), EPD 115146367. SPRT against Qapla HCE 1.0 (~/chess/release05/versions/Qapla_HCE_1.0) on the same
+machine and time control as the CLOP, 5+0.01, 30 engines, bounds -2/+3, srand 113431, state test/log/sprt-128.state.
