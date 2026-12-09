@@ -693,3 +693,12 @@ Speed against Linux (4 positions, one thread, Studio/Linux): Qapla 3.1, Viridith
 plays relatively weaker on the Studio, which does not matter for the comparison of the two Qapla versions.
 The remote control sets no tournament type: the first start ran round robin (1.0 against 1.0-time) and was aborted and
 cleared at once; type=gauntlet was set in ~/.qapla-chess-gui/qapla-chess-gui.ini with qcg closed.
+
+**2026-12-09 ~12:45 — 0.5.0-127: passed pawn king distances by rank, SPRT on the M4 (Volker).** Volker: take over
+the king distance term of Spike with its weights converted to cp (Spike counts 2 units per cp) and test it by SPRT
+against the current version on the M4. Branch passer-king-distance: endgame only, distance of each king to the square
+in front of the passer times a value by the rank of the pawn - opponent king bonus 0/0/0/2/12/21/33/33, own king malus
+0/0/0/2/8/12/20/20 cp (R1..R8); replaces Qapla's bonus/malus for kings closer than 4 squares. EPD 121606399 (1.0:
+113104288). Time control 3.2 s + 0.01 s (the M4 row of the short time control table): an eval term with no depth in
+its formula and no state built up by the search. Opponent Qapla HCE 1.0 (new-versions/Qapla-HCE-1.0-mac, same play as
+release0.5 HEAD), 8 engines, bounds -2/+3, srand 113401, state test/log/sprt-127.state.
