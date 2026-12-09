@@ -702,3 +702,13 @@ in front of the passer times a value by the rank of the pawn - opponent king bon
 113104288). Time control 3.2 s + 0.01 s (the M4 row of the short time control table): an eval term with no depth in
 its formula and no state built up by the search. Opponent Qapla HCE 1.0 (new-versions/Qapla-HCE-1.0-mac, same play as
 release0.5 HEAD), 8 engines, bounds -2/+3, srand 113401, state test/log/sprt-127.state.
+
+**2026-12-09 ~15:50 — M4 after SPRT 127 (H0): second gauntlet 1.0 / 1.0-time2 at the Studio's depth (my decision).**
+Known: no engine change is approved (the protected-passer and rook-behind-by-rank terms were only discussed; engine
+code goes through Volker first). Open and Volker's: keep 1.0-time2 or not - decided on the Studio games after game
+171, about 24 games/h, at 15:21 only 10 and 18 games (±164 / ±128 Elo). Idle would cost ~8 engines of games for hours.
+A second gauntlet with the same field (1.0 and 1.0-time2 against Vajolet2 2.8, Carp 2.0.0, Viridithas 5.1.0, opponent
+binaries copied from the Studio) at the same depth adds about half the Studio's rate to exactly that question and needs
+no answer. Depth per the tournament table: M4/Studio 19.5/13.5 = 1.44, so 864+7.2 s. Hash 256, Syzygy 5 men (copied
+from the Studio), book8ply.raw with another srand than the Studio (815), 8 engines. Reported separately from the
+Studio, not pooled.
