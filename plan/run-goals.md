@@ -96,6 +96,18 @@ nnue build needs the define.
 each, the same set 2.0.0-001 played in October, `~/chess/release05/qapla050-test.pgn`): 30.7 % against 29.2 % for
 2.0.0-001 - **+12.8 Elo (about +/-7)**. Directly against 2.0.0-001 the same net had given +28.9 (curve gauntlet): against
 other engines less than half of it remains. Per opponent from -1.0 % (Black Marlin, Minic, Counter) to +3.8 % (Velvet).
+**Qapla 2.0.0-005 (Volker 2026-11-21; committed and tagged only on 2026-12-10): q1234-02abcd-03ab-l16-no16-b75 embedded** -
+shape (2 x 256) x 16 x 32 x 1 with 8 layer stacks (the first layer 16 instead of 32, the one factor against
+q1234-02abcd-03ab-no16-b75), trainer 6.1.1, net md5 abe084d4...; data as 2.0.0-004 plus quarter 03b (Qapla HCE against
+Spike, M4), the book file with the WDL of 03ab. Curve gauntlet against 2.0.0-001, 20000 games each
+(`tmp/curve/q1234-02abcd-03ab-l16-no16-b75-run.log` on Linux): **03ab-l16 2637.1 +/-3**, 03abc-l16 2635.9, 03ab 2618.6,
+03a (2.0.0-004) 2613.5 - the best net. Released as `~/chess/release20/versions/qapla20_005` (Linux, md5 b6d04700...,
+= `new-versions/Qapla-cd28750-l16-03ab-embedded-native`): built from cd28750 with the net written into
+embedded-net.cpp by `tmp/curve/embed-net.py` and `-DQAPLA_NNUE_L1=16`, the source restored afterwards - so it reports
+`2.0.0-004-46-gcd287506`. Commit 1cf1842 holds that source (the embedded net, the default first layer now 16) and
+carries the tag. **Against the 16 opponents of release20** (qcg on Linux, `release2nnue02.qtour`, 1000 games each):
+33.3 % (W 2658 D 5345 L 7997) against 30.7 % for 2.0.0-004 and 29.2 % for 2.0.0-001 - about +20 Elo over 2.0.0-004
+(-121 +/-5 against -141 +/-5 on the field).
 **Spike data, q1234-02abcd-03a-no16-b75 = q1234-02abcd-no16-b75 plus quarter 03a (Qapla HCE depth 9 against Spike
 1.4.3 depth 8, both colours per leaf, 4,505,978 games; Volker 2026-11-03; 2026-11-05 13:07, 20000 games):
 2622.2 +/-3 against 2.0.0-001 2593.3 +/-1 (54.14 %, draws 55.4 %), first place; q1234-02abcd-no16-b75 2606.3 +/-3
