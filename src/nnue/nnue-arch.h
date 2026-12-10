@@ -61,12 +61,14 @@ namespace QaplaNnue {
 	 * other shapes: EXTRA_DEFINES="-DQAPLA_USE_NNUE -DQAPLA_NNUE_ACCUMULATOR=512 -DQAPLA_NNUE_L1=16".
 	 * The shape number of the net file follows from them, so a binary only accepts nets of its own
 	 * shape. The accumulator has to be a multiple of 16 and the first layer of 4.
+	 * The defaults are the shape of the embedded net: from 2.0.0-005 on a first layer of 16 (2.0.0-004
+	 * and its nets had 32 - those nets need -DQAPLA_NNUE_L1=32).
 	 */
 #ifndef QAPLA_NNUE_ACCUMULATOR
 #define QAPLA_NNUE_ACCUMULATOR 256
 #endif
 #ifndef QAPLA_NNUE_L1
-#define QAPLA_NNUE_L1 32
+#define QAPLA_NNUE_L1 16
 #endif
 	/*
 	 * A build for nets of the mixture of experts (format QAPLANN5): EXTRA_DEFINES="-DQAPLA_USE_NNUE
