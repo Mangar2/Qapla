@@ -1,0 +1,71 @@
+{
+  "fixture": "e284107fe2eb3f743495da5792b97bbd",
+  "runs": {
+    "pass-adam-1head": [
+      "ef2240a02563d94dc7bc0d37be019d80",
+      "55cb0439d052f441daf10a278845fdb9"
+    ],
+    "pass-adam-8heads-neighbours": [
+      "98c100a02da921828ce1593cc6a2b3f8",
+      "f3f30f34840db3267b74b8b88d43c922"
+    ],
+    "fixed-ranger-1head": [
+      "a413845ab94927625e7807eb4bf9443c",
+      "9b601bc1089a52fece74ef3f928328f2"
+    ],
+    "fixed-adam-8heads-512x16": [
+      "4c309aec975bbe2660ade94c4ac8e09a",
+      "c279163c901d91bd3f35c7cb2bfe7dd4"
+    ],
+    "fixed-ranger-1head-psqt": [
+      "76aef382cae9cb8574d5e4e65f6d2c66",
+      "51d631096a65cfaa2cfa561d863fc5f9"
+    ],
+    "pass-adam-8heads-psqt": [
+      "42308a9cbf72e2854a001207a19c42ff",
+      "5430125c731b14f7d4829d69ec392c74"
+    ],
+    "fixed-ranger-1head-sqr": [
+      "5a5838489cae31ebb91fdf7f39a8ca9d",
+      "69e9423bf7cb699e89d3d380f55a0626"
+    ],
+    "fixed-ranger-8heads-sqr": [
+      "d5874df5eb37c9ada4090aa4e9238766",
+      "389dc5a54914d044228067e967465ded"
+    ],
+    "pass-adam-8heads-neighbours-sqr": [
+      "c1b5e2cac3a8f06154c5a8468451e808",
+      "dfebac869baf6b6ebcdd637ceca1a23e"
+    ],
+    "fixed-ranger-moe": [
+      "62f453f0d4b248f5dba05dffc83384fc",
+      "0faef34f1fdbdae2f68a1bc5190d574f"
+    ],
+    "fixed-ranger-moe-full": [
+      "7b5ac29d02d506a65a446d9a507e32fc",
+      "828e8d01debb643e434879a658e3f809"
+    ],
+    "fixed-ranger-8heads-future": [
+      "6e3ca602ba31a0e45aec6f1e5757e23c",
+      "6a22a3a84aee28d58455f4b4fdf6dd83"
+    ],
+    "fixed-ranger-moe-layers": [
+      "a2f8c37cdedd5fd73307eedaff60907b",
+      "7affefb4c987755b6f877fc0de468c10"
+    ],
+    "fixed-ranger-resumed": [
+      "a413845ab94927625e7807eb4bf9443c",
+      "e7005248f863b49c12641e6d44677a13"
+    ],
+    "wdl-fixed-ranger-8heads-blend": [
+      "0329a4d2a96888b6f32410998ddcd87a",
+      "d7227d94ae84522171705d4e0b6be1a3"
+    ],
+    "wdl-fixed-ranger-8heads-blendbuckets": [
+      "4f6523d3d5f3c01a2aff195a7570dc86",
+      "27bbc39b0bb2d84fa9f66e20e99a56c3"
+    ]
+  },
+  "fixture_wdl": "4397def0b1bdf99906bde603e5341f84",
+  "version": "6.1.0"
+}

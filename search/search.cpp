@@ -885,6 +885,9 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 			}
 		}
 	}
+	// The node is done, it has a best move and a value - the point an observer is
+	// interested in. Compiled away without QAPLA_GENERATE_NNUE_DATA.
+	if (!isSearchStopped()) SearchObserver::nodeFinished(stack, depth, ply);
 	// Inform the user about advances in search
 	if (TYPE != SearchRegion::NEAR_LEAF && _isMaster) {
 		_computingInfo.setHashFullInPermill(node.getHashFillRateInPermill());
@@ -1275,6 +1278,10 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
     //printStackInfo("stack size: ");
 #ifdef USE_STOCKFISH_EVAL
 	Stockfish::Engine::set_position(position.getFen());
+#endif
+#ifdef QAPLA_USE_NNUE
+	// The bottom of the accumulator stack, computed from nothing once per iteration.
+	QaplaNnue::accumulators.reset(position);
 #endif
 	// Every move in the tablebase win bucket gets searched, plus - only if MultiPV asks for more
 	// lines than the win bucket has moves - as many more (next-best bucket first, per the sort

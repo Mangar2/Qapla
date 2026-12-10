@@ -12,6 +12,27 @@ Not `make BUILD_TYPE=Release -j` — the `Release` target sets `BUILD_TYPE` itse
 binary lands in `build/Release/Qapla.exe` (`build/Release/Qapla` on Linux/macOS) and that
 is the path the EPD, SPRT and CLOP runs below refer to.
 
+## NNUE training
+
+Everything about generating, labelling and converting game sets, training nets, the engine builds
+that play them, the tournaments that measure them and the machines it all runs on is in the skill
+`.claude/skills/nnue-training/SKILL.md`. Read it before any work on nnue data, a training run, a net
+or a tournament between nets, and keep it current: whatever was learned the hard way goes in there.
+
+## The NNUE trainer
+
+How to run, change and version the trainer in `src/trainer` - major.minor.patch in `version.py` and
+`CHANGELOG.md`, the reproducibility test that proves a patch, the trainer version in every trained
+file name, and the one-factor rule for comparing two nets - is in the skill
+`.claude/skills/nnue-trainer/SKILL.md`. Read it before touching `src/trainer`, before a training and
+before a head to head between nets.
+
+## Supervising long runs
+
+Whenever a training, labelling, tournament or SPRT runs on any machine, and after every interruption,
+the skill `.claude/skills/run-supervision/SKILL.md` applies: status timer, start checks within seconds,
+watchers, finding the cause before a restart, follow-up work, no idle machine.
+
 ## The test tools and where they live
 
 Two programs drive the tests: **qet**, the qapla-engine-tester, and **qcg**, the Qapla Chess
@@ -37,7 +58,8 @@ The places that already exist and are the ones to use:
 
 | what | where |
 |---|---|
-| SPRT state, pgn and run logs | `test/log/` |
+| SPRT and tournament state, pgn and run logs, training checkpoints, scratch files | `tmp/` (see below) |
+| nets worth keeping, training data | `test/nnue/` |
 | EPD reports | `test/epd/log/` |
 | CLOP logs | `test/clop/log/` |
 | builds | `build/<BUILD_TYPE>/` |
@@ -45,6 +67,32 @@ The places that already exist and are the ones to use:
 
 `.gitignore` keeps them out of commits; staying in the repo is about being findable, not about
 being versioned.
+
+### On the Mac, kept training data lives on the external T7
+
+The internal disk of the Mac is too small for the nnue data. **Data that is kept for the long term -
+game sets, `.gam` files, labelled chunks, trained nets and their checkpoints, the forensics - goes to
+the external volume T7**, under `/Volumes/T7/qapla/test-nnue/`. Every entry there has a symlink in
+`test/nnue/`, so all paths stay the same and remain findable inside the working copy.
+
+A computation that is running may keep its data on the internal disk (`test/nnue/<dir>` as a real
+directory, or `tmp/`); once it is finished and the result is worth keeping, its data moves to the T7
+and is replaced by a symlink. T7 is exFAT: no hard links (they become copies), and macOS adds `._*`
+files there, which are not data.
+
+### Temporary data goes to tmp/, and tmp/ can be emptied at any time
+
+Everything a run produces that is not meant to be kept - tournament and SPRT state, pgns and run logs,
+training checkpoints, speed tests, copies of chunks, scratch files - goes to `tmp/` in the repository,
+not to `test/log/` and not beside the data. `tmp/` is ignored by git and may be emptied at any moment
+without asking.
+
+Whatever is worth keeping is moved out of `tmp/` explicitly, at the moment it turns out to be worth
+keeping: a net to `test/nnue/`, a binary to `new-versions/`, a result into the version log or the
+learnings. What has not been moved out is gone the next time `tmp/` is emptied - that is the point.
+
+Before starting anything that writes gigabytes, check the free disk space; a full disk breaks a
+training run at its next checkpoint.
 
 **One working copy, one build directory.** Do not create git worktrees to build several versions
 side by side. Builds are cheap and sequential: build a version, copy its binary to `new-versions/`

@@ -1,0 +1,797 @@
+# The steps that turn book leaves into trained nets, in the order they run.
+#
+# Read by src/pipeline/pipeline.py. Every value is here; the logic of the five step kinds is in the
+# script, because chunking, resuming and the shape of a qet settings file are logic and not
+# settings. What changes between runs - which engines, which nets, which depth, which host, which
+# files - is here.
+#
+# The whole flow per data set:
+#
+#   1 play     engine against engine from the book, a template pgn without evaluations
+#   2 label    every position of it searched to depth 8, a pgn with the values
+#   3 convert  that pgn into the packed .gam of the set, which is kept on its own
+#   4 append   the new .gam onto the cumulated file, index rebuilt over one file
+#   5 train    from nothing, validation held back by whole games, then test against a reference
+#
+# Kinds 1 and 2 are implemented. A step of a kind that is not implemented stops the run with a
+# note rather than being skipped silently.
+#
+# Nine games come from every book leaf: three engines against themselves, one game each because
+# the search is deterministic at a fixed depth, and three pairings of two different engines, two
+# games each through the colour swap.
+
+[meta]
+book = "the 1,000,020 leaves of test/nnue/start-positions-1m.pgn, see src/nnue-data/generated-data.md"
+
+# --------------------------------------------------------------------------- hosts
+# concurrency is physical cores minus one: qet drives every engine process, writes the pgn and
+# keeps the state file, and at depth 6 the turnover is frequent enough that it needs a core.
+# A host has to meet the list under "What a machine needs before it can help" in
+# src/nnue-data/generated-data.md before a step is given to it.
+
+[[steps]]
+id = "set1-hce-play"
+kind = "play"
+host = "mac"
+doc = "Qapla with the hand crafted eval against itself, depth 6, one game per leaf."
+white = "hce"
+black = "hce"
+depth = 6
+games = 1000020
+book = "test/nnue/start-positions-1m.pgn"
+output = "test/nnue/games-hce-depth6.pgn"
+notation = "lan"         # started before the notation was settled; san from set 2 on
+
+[[steps]]
+id = "set1-hce-label"
+kind = "label"
+host = "mac"
+doc = "Every position of set 1 searched to depth 8 by the hand crafted eval."
+input = "test/nnue/games-hce-depth6.pgn"
+engine = "hce"
+depth = 8
+output = "test/nnue/games-hce-depth6-labelled.pgn"
+chunk_games = 10000
+chunk_dir = "test/nnue/chunks"
+
+# --------------------------------------------------------------------------- set 2: nnue1 vs nnue1
+# The next thing to run. Generation 1 is the weak net, and that is the point: its mistakes take
+# the games into positions a strong engine never visits, and the labels come from the hand crafted
+# eval afterwards, so a weak player does not mean weak values.
+
+[[steps]]
+id = "set2-nnue1-play"
+kind = "play"
+host = "qapla"
+doc = "Generation 1 against itself, depth 6, one game per leaf, on the linux machine."
+white = "nnue1"
+black = "nnue1"
+depth = 6
+games = 1000020
+book = "test/nnue/start-positions-1m.pgn"
+output = "test/nnue/games-nnue1-self-depth6.pgn"
+notation = "san"
+
+[[steps]]
+id = "set2-nnue1-label"
+kind = "label"
+host = "qapla"
+doc = "Every position of set 2 searched to depth 8 by the hand crafted eval, not by the net."
+input = "test/nnue/games-nnue1-self-depth6.pgn"
+engine = "hce"
+depth = 8
+output = "test/nnue/games-nnue1-self-labelled.pgn"
+chunk_games = 10000
+
+# --------------------------------------------------------------------------- aws spot host
+# A machine that may be taken away with two minutes' notice, so it works chunk by chunk and hands
+# every finished chunk to s3 at once. Its hostname changes with every launch, so it is named on
+# the command line: pipeline.py run --host aws.
+#
+# 32 vCPU is the spot quota in us-east-1 for this account, so c7g.8xlarge is the largest that can
+# be had without asking for an increase. A graviton3 core does about three quarters of what an
+# apple core does here: 2,385 positions per second at concurrency 31, against 917 at 9 on the mac.
+
+[[steps]]
+id = "set2-nnue1-convert"
+kind = "convert"
+host = "qapla"
+doc = "Generation 1 against itself at depth 6, labelled at depth 8."
+inputs = ["test/nnue/games-nnue1-self-labelled.pgn"]
+dataset_dir = "test/nnue/dataset"
+output = "set2-nnue1-self-depth6"
+wdl = ["result", "none"]
+expect_games = 1000020
+
+[[steps]]
+id = "set1-hce-label-aws"
+kind = "label"
+host = "aws"
+# Finished on 28.09.2026; its chunks and results have been removed from s3 again.
+done = true
+doc = "Chunks 50 to 101 of set 1, labelled on a spot instance, each result handed to s3."
+input = "test/nnue/games-hce-depth6.pgn"
+engine = "hce"
+depth = 8
+chunk_range = [50, 101]
+chunk_dir = "test/nnue/chunks"
+output_dir = "test/nnue/labelled"
+output_per_chunk = true
+s3_chunks = "set1/chunks"
+s3_results = "set1/labelled"
+
+# --------------------------------------------------------------------------- set 1: to one file
+# The two halves of set 1 - the mac's chunks 1 to 49 as one appended pgn, the instance's 50 to 101
+# as a file per chunk - become one packed game file. Twice: once with the result of every game and
+# once without it, from the identical pgn, so the two nets trained from them differ in nothing but
+# that. Whether the result helps or misleads is not something we know, so we measure it.
+
+[[steps]]
+id = "set1-convert"
+kind = "convert"
+host = "mac"
+doc = "Qapla with the hand crafted eval against itself at depth 6, labelled at depth 8."
+inputs = [
+  "test/nnue/games-hce-depth6-labelled.pgn",   # chunks 1..49, appended by the mac
+  "test/nnue/labelled/chunk-*.pgn",            # chunks 50..101, one file each, from the instance
+]
+dataset_dir = "test/nnue/dataset"
+output = "set1-hce-depth6"
+wdl = ["result", "none"]
+expect_games = 1000020
+
+[[steps]]
+id = "set1-mirror"
+kind = "mirror"
+host = "mac"
+to = "qapla"
+doc = "The dataset directory to the linux machine, so no file exists in one place only."
+dataset_dir = "test/nnue/dataset"
+
+# --------------------------------------------------------------------------- set 4: nnue1 vs hce
+# The first pairing of two different engines, so every opening is played twice with the colours
+# swapped: 2,000,040 games from 1,000,020 leaves. The whole set runs on one spot instance, chunk by
+# chunk, and every finished chunk goes to s3 at once - a run of this length will not survive on a
+# machine that can be reclaimed unless nothing of value stays only there.
+
+[[steps]]
+id = "set4-play"
+kind = "play"
+host = "aws"
+doc = "Generation 1 against the hand crafted eval, depth 6, both colours per opening."
+white = "nnue1"
+black = "hce"
+depth = 6
+openings = 1000020
+games = 2000040
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+output_dir = "test/nnue/set4-played"
+s3_results = "set4/played"
+notation = "san"
+
+[[steps]]
+id = "set4-label"
+kind = "label"
+host = "aws"
+doc = "Every position of set 4 searched to depth 8 by the hand crafted eval, not by the net."
+engine = "hce"
+depth = 8
+input = "unused - the chunks come from s3"
+chunk_dir = "test/nnue/set4-played"
+output_dir = "test/nnue/set4-labelled"
+output_per_chunk = true
+s3_chunks = "set4/played"
+s3_results = "set4/labelled"
+
+[[steps]]
+id = "set4-convert"
+kind = "convert"
+host = "aws"
+doc = "Generation 1 against the hand crafted eval at depth 6, labelled at depth 8."
+inputs = ["test/nnue/set4-labelled/chunk-*.pgn"]
+dataset_dir = "test/nnue/dataset"
+output = "set4-nnue1-hce-depth6"
+wdl = ["result", "none"]
+expect_games = 2000040
+s3_results = "set4/dataset"
+
+# --------------------------------------------------------------------------- set 3: nnue2 vs itself
+# The third self play set, and the first that uses the tester's newer features: one call for the
+# whole book with a pgn per round, and a labelling pass that takes the whole set at once because the
+# analysis no longer holds its input in memory. So the mac works the same way the other hosts do,
+# with the pieces coming from rounds rather than from a chunking of our own.
+
+[[steps]]
+id = "set3-play"
+# The queue owns set 3 since its chunks were handed over: this step must never
+# resume. It did, for two minutes, and picked up at round 5423 on the mac.
+done = true
+kind = "play"
+host = "mac"
+doc = "Generation 2 against itself, depth 6, one game per leaf."
+white = "nnue2"
+black = "nnue2"
+depth = 6
+openings = 1000020
+games = 1000000
+per_round = true
+round_openings = 100        # one game per opening in self play, so 100 games a round
+book = "test/nnue/start-positions-1m.pgn"
+output_dir = "test/nnue/set3-played"
+notation = "san"
+
+[[steps]]
+id = "set3-label"
+# The queue owns set 3 since its chunks were handed over: this step must never
+# resume. It did, for two minutes, and picked up at round 5423 on the mac.
+done = true
+kind = "label"
+host = "mac"
+doc = "Every position of set 3 searched to depth 8 by the hand crafted eval."
+engine = "hce"
+depth = 8
+input_glob = "test/nnue/set3-played/set3-play*.pgn"
+chunk_games = 0             # one call: the analysis reads its pgn one game at a time now
+chunk_dir = "test/nnue/set3-labelled"
+output = "test/nnue/set3-labelled/set3-labelled.pgn"
+
+[[steps]]
+id = "set3-convert"
+# The queue owns set 3 since its chunks were handed over: this step must never
+# resume. It did, for two minutes, and picked up at round 5423 on the mac.
+done = true
+kind = "convert"
+host = "mac"
+doc = "Generation 2 against itself at depth 6, labelled at depth 8."
+inputs = ["test/nnue/set3-labelled/set3-labelled.pgn"]
+dataset_dir = "test/nnue/dataset"
+output = "set3-nnue2-self-depth6"
+wdl = ["result", "none"]
+expect_games = 1000000
+
+[[steps]]
+id = "set3-mirror"
+kind = "mirror"
+host = "mac"
+to = "qapla"
+doc = "The dataset directory to the linux machine again, now with set 3 in it."
+dataset_dir = "test/nnue/dataset"
+
+# The instance that plays and labels set 5. Its own host key, so the three aws
+# instances never reach for the same step.
+[[steps]]
+id = "set5-play"
+kind = "play"
+host = "aws5"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "nnue2 against hce, depth 6, both colours per opening."
+white = "nnue2"
+black = "hce"
+depth = 6
+openings = 1000020
+games = 2000040
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+output_dir = "test/nnue/set5-played"
+s3_results = "set5/played"
+notation = "san"
+
+[[steps]]
+id = "set5-label"
+kind = "label"
+host = "aws5"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "Every position of set 5 searched to depth 8 by the hand crafted eval, not by a net."
+engine = "hce"
+depth = 8
+input = "unused - the chunks come from s3"
+chunk_dir = "test/nnue/set5-played"
+output_dir = "test/nnue/set5-labelled"
+output_per_chunk = true
+s3_chunks = "set5/played"
+s3_results = "set5/labelled"
+
+[[steps]]
+id = "set5-convert"
+kind = "convert"
+host = "aws5"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "nnue2 against hce at depth 6, labelled at depth 8."
+inputs = ["test/nnue/set5-labelled/chunk-*.pgn"]
+dataset_dir = "test/nnue/dataset"
+output = "set5-nnue2-hce-depth6"
+wdl = ["result", "none"]
+expect_games = 2000040
+s3_results = "set5/dataset"
+
+# --------------------------------------------------------------------------- set 6: nnue1 vs nnue2
+# A pairing of two different engines, so every opening is played twice with the colours swapped:
+# 2,000,040 games from 1,000,020 leaves. The result of a game between engines of different strength
+# says something about the players and not about the positions, so the packed file is written with
+# the result and without it, and the training uses the variant without - set 1 measured 79 Elo
+# between the two, see generated-data.md.
+
+[[steps]]
+id = "set6-play"
+kind = "play"
+host = "aws6"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "nnue1 against nnue2, depth 6, both colours per opening."
+white = "nnue1"
+black = "nnue2"
+depth = 6
+openings = 1000020
+games = 2000040
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+output_dir = "test/nnue/set6-played"
+s3_results = "set6/played"
+notation = "san"
+
+[[steps]]
+id = "set6-label"
+kind = "label"
+host = "aws6"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "Every position of set 6 searched to depth 8 by the hand crafted eval, not by a net."
+engine = "hce"
+depth = 8
+input = "unused - the chunks come from s3"
+chunk_dir = "test/nnue/set6-played"
+output_dir = "test/nnue/set6-labelled"
+output_per_chunk = true
+s3_chunks = "set6/played"
+s3_results = "set6/labelled"
+
+[[steps]]
+id = "set6-convert"
+kind = "convert"
+host = "aws6"
+# Taken over by the queue on 29.09.2026 after the machine was reclaimed.
+done = true
+doc = "nnue1 against nnue2 at depth 6, labelled at depth 8."
+inputs = ["test/nnue/set6-labelled/chunk-*.pgn"]
+dataset_dir = "test/nnue/dataset"
+output = "set6-nnue1-nnue2-depth6"
+wdl = ["result", "none"]
+expect_games = 2000040
+s3_results = "set6/dataset"
+# --------------------------------------------------------------------------- the blend experiment
+# Set 1 measured 79 Elo between a net trained with the result of every game and one trained without
+# it, at a blend that gives the result 20 to 30 percent of the target. An audit found no error in
+# that path, so the open question is whether the damage scales with that weight - a matter of dosage -
+# or whether the result competes for the capacity of a small net whatever its weight.
+#
+# Five percent instead of twenty to thirty answers it. The net goes into the same tournament as a
+# fourth engine and catches up the rounds it is missing.
+
+# On the mac, not on a spot instance. Training is the one step here that cannot be split into
+# pieces, so a machine that is taken away costs the whole run - and it was: seven reclaims in three
+# and a half hours, every restart beginning at epoch one again, and the saved nets of different
+# attempts overwriting each other into a series that did not belong together. What can be split
+# belongs on the spot market, what cannot does not.
+[[steps]]
+id = "set1-blend95-train"
+kind = "train"
+host = "mac"
+doc = "Set 1 with the result of the game at five percent of the target instead of twenty to thirty."
+games = "test/nnue/dataset/set1-hce-depth6.gam"
+out_dir = "test/nnue/nets-set1-blend95"
+blend_start = 0.95
+blend_end = 0.95
+epochs = 20
+patience = 3
+workers = 6
+seed = 1
+validation_every = 100
+done = true
+
+# --------------------------------------------------------------------------- what more games give
+# Set 1 is a million games of hce against itself, set 2 a million of nnue-1 against itself. Two runs
+# answer two different questions, and only together: set 2 alone says what games from a net rather
+# than from the hand written evaluation are worth, and set 1 with set 2 says what twice the games are
+# worth. One without the other cannot tell the two apart.
+#
+# Both without the result of the game, the same recipe set1-nowdl was trained with - that is the best
+# known setting until the tournament of the five percent blend says otherwise, and a second variable
+# would make the comparison useless.
+#
+# On the mac, and one after the other: they share one gpu, and two runs on it would only make both
+# slower and their timings incomparable.
+[[steps]]
+id = "set2-train"
+done = true
+kind = "train"
+host = "mac"
+doc = "A net from set 2 alone - a million games of nnue-1 against itself."
+games = "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam"
+out_dir = "test/nnue/nets-set2"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 3
+workers = 6
+seed = 1
+validation_every = 100
+
+# Two files, read as one corpus. The order they are named in is part of the run: the permutation
+# that splits training from validation runs across both of them, so naming them the other way round
+# holds different games back. They are read where they lie rather than copied into one file - set 2
+# is trained on alone as well, and a third copy of the same games would only have to be kept in step.
+[[steps]]
+id = "set12-train"
+done = true
+kind = "train"
+host = "mac"
+doc = "A net from set 1 and set 2 together, two million games and a random order across both."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-set2"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 3
+workers = 6
+seed = 1
+validation_every = 100
+
+# Patience 2, not 3. Seven runs are on record and two of them found their best net only after an
+# epoch that was worse than the one before - set 2 at epoch 9 after a setback at 5, set 1+2 at epoch 9
+# - so stopping at the first setback would have thrown five epochs of the second best net in the
+# tournament away. Two setbacks in a row never once came before the best net, and waiting for a third
+# cost one to three epochs, 40 to 130 minutes on the large corpora.
+# --------------------------------------------------------------------------- the sets, one by one
+# Every net joins the gauntlet on the linux machine when its training ends, against the same hce and
+# beside the ones already there - see src/pipeline/join-gauntlet.py. That is what makes the series
+# readable: one figure per set, all against the same opponent in one table.
+#
+# The pairs of runs are the point. A set alone says what its games are worth, the same set together
+# with set 1 says what they add to what was already there, and only the two together separate the
+# worth of the games from the worth of their number.
+#
+# All of them without the result of the game, the recipe of set1-nowdl, so the games are the only
+# thing that differs between them.
+
+[[steps]]
+id = "set3-train"
+done = true
+kind = "train"
+host = "mac"
+doc = "A net from set 3 alone - generation 2 against itself."
+games = "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam"
+out_dir = "test/nnue/nets-set3"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 3
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set123-train"
+kind = "train"
+host = "mac"
+doc = "Set 1, 2 and 3 as one corpus - hce self play and two generations of net self play."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-set2-set3"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 3
+workers = 6
+seed = 1
+validation_every = 100
+
+# Set 4 is the first mixed set: a net against the hand written evaluation rather than against
+# itself. The expectation to be tested is that such games are worth more per position, because each
+# side drives the other into positions it does not know - two engines that share an evaluation avoid
+# the same things and never reach them. Set 2 against set 4 isolates that: same size, same labelling,
+# same net on one side, only the pairing differs.
+[[steps]]
+id = "set4-train"
+# Stopped by hand on 30.09.2026 after epoch 12, and not measured further. Its epoch 8
+# scored 35.85 % against hce over a thousand games - the level of set1-nowdl, the
+# weakest group, while set 1 to 3 together score 62.23 %. Set 4 alone was never going
+# to reach that, and the hours are worth more spent on the four set corpus. What the
+# mixed games are worth is a question for set1234-train, not for this run.
+done = true
+kind = "train"
+host = "mac"
+doc = "A net from set 4 alone - generation 1 against the hand written evaluation, both colours per opening."
+games = "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam"
+out_dir = "test/nnue/nets-set4"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set14-train"
+# Left out by decision on 30.09.2026, never run: the four set corpus comes straight
+# after set 4 alone. Set 1 with set 4 would have said what the mixed games add to hce
+# self play, but the three source runs already say that much, and a training costs
+# hours that the larger corpus is worth more.
+done = true
+kind = "train"
+host = "mac"
+doc = "Set 1 and set 4 - the mixed games on top of hce self play."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-set4"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set1234-train"
+kind = "train"
+host = "mac"
+doc = "All four sets as one corpus."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-set2-set3-set4"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+# Set 5 is the second mixed set and the largest of them: generation 2 against the hand written
+# evaluation, both colours per opening, so two games a leaf and twice the positions of a self play set.
+# Against set 3 it isolates the pairing at the stronger generation, the way set 4 does against set 2.
+[[steps]]
+id = "set5-train"
+# Left out by decision on 01.10.2026, never run: single sets and small combinations
+# lose too much time for what they say. Set 2, 3 and 4 alone all ended in the lower
+# half of the field while every corpus of several sets ended at the top, so only the
+# large corpora are trained from here on - 1 to 4, 1 to 5, 1 to 6.
+done = true
+kind = "train"
+host = "mac"
+doc = "A net from set 5 alone - generation 2 against the hand written evaluation, both colours per opening."
+games = "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam"
+out_dir = "test/nnue/nets-set5"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set15-train"
+# Left out by decision on 01.10.2026, never run: single sets and small combinations
+# lose too much time for what they say. Set 2, 3 and 4 alone all ended in the lower
+# half of the field while every corpus of several sets ended at the top, so only the
+# large corpora are trained from here on - 1 to 4, 1 to 5, 1 to 6.
+done = true
+kind = "train"
+host = "mac"
+doc = "Set 1 and set 5 - the larger mixed set on top of hce self play."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-set5"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set12345-train"
+kind = "train"
+host = "mac"
+doc = "All five sets as one corpus."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-to-5"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+[[steps]]
+id = "set123456-train"
+# Stopped by hand after epoch 5 on 01.10.2026. From epoch 3 on it stood on the plateau every
+# corpus from three sets upwards ends on, about 62 % against hce; nothing more was to be
+# expected, and the mac was wanted for the same corpus with eight layer stacks.
+done = true
+kind = "train"
+host = "mac"
+doc = "All six sets as one corpus."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set6-nnue1-nnue2-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-to-6"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+
+# Eight layer stacks on the six set corpus. Every corpus from three sets upwards ended at the same
+# strength, 62 to 63 % against hce, and more positions only acted like the same positions again: the net
+# reached its plateau at four to six billion positions whatever they were. Whether that plateau is the
+# size of the net is what this asks. The heads start as one head copied eight times, so the run begins
+# as the same function set123456-train began with, and the epoch tournament shows whether the curve now
+# goes on rising where the single headed one flattened. Straight on six sets rather than first on three:
+# the epochs show the early part of the curve anyway.
+[[steps]]
+id = "set123456-s8-train"
+kind = "train"
+host = "mac"
+doc = "All six sets with eight layer stacks, one head per phase of the game."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set6-nnue1-nnue2-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-to-6-s8"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+stacks = 8
+
+# Eight stacks, each head also trained on the positions of the stacks next to it: head i learns from
+# stacks i-1, i and i+1, the heads at the edges from two. The number of pieces separates the phases of
+# a game only roughly - a queen less is nearer the endgame than two pawns less - so the neighbours'
+# positions are often a fair lesson, and the heads should part more softly, with less of a jump in the
+# value when a capture moves a position into the next stack. The engine still evaluates with the own
+# head alone, and the held back loss is measured that way. The outputs of all heads are computed by
+# the stacked run already, so this costs the second layer and the output for every head and nothing
+# more.
+[[steps]]
+id = "set123456-s8n-train"
+kind = "train"
+host = "mac"
+doc = "All six sets, eight layer stacks, every head also trained on its neighbours' positions."
+games = ["test/nnue/dataset/set1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set2-nnue1-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set3-nnue2-self-depth6-nowdl.gam",
+         "test/nnue/dataset/set4-nnue1-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set5-nnue2-hce-depth6-nowdl.gam",
+         "test/nnue/dataset/set6-nnue1-nnue2-depth6-nowdl.gam"]
+out_dir = "test/nnue/nets-set1-to-6-s8n"
+blend_start = 0.8
+blend_end = 0.7
+epochs = 20
+patience = 2
+workers = 6
+seed = 1
+validation_every = 100
+stacks = 8
+neighbours = true
+neighbour_weight = 1.0
+
+# ===========================================================================================
+# The sets as work for the task queue, rather than as steps bound to a machine.
+#
+# A worker takes the most urgent open task, does it, hands the result over and takes the next. The
+# rank decides what is most urgent: within a set, labelling before playing, because a set is only
+# useful once it is labelled and the labelling is the long pole. A set with a lower base is worked
+# before the next one, so machines finish one set instead of starting six.
+#
+# The chunk count follows from openings and chunk_openings; the games of a chunk from whether the
+# two engines are the same, since a self play chunk is one game per opening and a pairing of two
+# engines is two.
+
+[[sets]]
+name = "set3"
+doc = "Generation 2 against itself, depth 6, one game per leaf."
+white = "nnue2"
+black = "nnue2"
+play_depth = 6
+label_engine = "hce"
+label_depth = 8
+openings = 1000020
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+notation = "san"
+wdl = ["result", "none"]
+output = "set3-nnue2-self-depth6"
+base = 0
+
+[[sets]]
+name = "set4"
+doc = "Generation 1 against the hand crafted eval, depth 6, both colours per opening."
+white = "nnue1"
+black = "hce"
+play_depth = 6
+label_engine = "hce"
+label_depth = 8
+openings = 1000020
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+notation = "san"
+wdl = ["result", "none"]
+output = "set4-nnue1-hce-depth6"
+base = 1000000
+
+[[sets]]
+name = "set5"
+doc = "Generation 2 against the hand crafted eval, depth 6, both colours per opening."
+white = "nnue2"
+black = "hce"
+play_depth = 6
+label_engine = "hce"
+label_depth = 8
+openings = 1000020
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+notation = "san"
+wdl = ["result", "none"]
+output = "set5-nnue2-hce-depth6"
+base = 2000000
+
+[[sets]]
+name = "set6"
+doc = "The two generations against each other, depth 6, both colours per opening."
+white = "nnue1"
+black = "nnue2"
+play_depth = 6
+label_engine = "hce"
+label_depth = 8
+openings = 1000020
+chunk_openings = 10000
+book = "test/nnue/start-positions-1m.pgn"
+notation = "san"
+wdl = ["result", "none"]
+output = "set6-nnue1-nnue2-depth6"
+base = 3000000
+
+# A set that exists only to try the worker out: three chunks of twenty games, so the whole chain
+# from playing through labelling to converting runs in a couple of minutes.
+[[sets]]
+name = "smoke"
+doc = "Small enough to watch the whole chain once."
+white = "hce"
+black = "hce"
+play_depth = 4
+label_engine = "hce"
+label_depth = 4
+openings = 60
+chunk_openings = 20
+book = "test/nnue/start-positions-1m.pgn"
+notation = "san"
+wdl = ["result", "none"]
+output = "smoke-hce"
+base = 9000000

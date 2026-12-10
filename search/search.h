@@ -35,6 +35,7 @@
 #include "../eval/pawntt.h"
 #include "quiescence.h"
 #include "isearch-totals.h"
+#include "search-observer.h"
 #include "../src/syzygy/tablebase.h"
 #include "../src/nalimov-cleanroom/nalimov-tablebase.h"
 #ifdef USE_STOCKFISH_EVAL
@@ -55,6 +56,16 @@ namespace QaplaSearch {
 		Search() : _clockManager(0) {
 			_pawnTT.setSizeInKilobytes(1024);
 			_quiescence.setPawnTT(&_pawnTT);
+		}
+
+		/**
+		 * Sets the observer the search reports its finished nodes and iterations
+		 * to, see search-observer.h. Without QAPLA_GENERATE_NNUE_DATA this does
+		 * nothing and the reports are compiled away. One observer for the whole
+		 * process, so a watched search has to run single threaded.
+		 */
+		static void setObserver(ISearchObserver* observer) {
+			SearchObserver::set(observer);
 		}
 
 		/**

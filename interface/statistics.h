@@ -114,6 +114,36 @@ namespace QaplaInterface {
 		 * Handles input while in "wait for user action" mode
 		 */
 		void handleInput();
+
+		/**
+		 * Builds the library of start positions for the NNUE training data, see
+		 * src/nnue-data. Needs a build with QAPLA_GENERATE_NNUE_DATA, without it
+		 * the generator says so and does nothing.
+		 */
+		void generateNnueBook();
+
+		/**
+		 * Plays the training games from the start positions of the library, see
+		 * src/nnue-data. Needs no special build.
+		 */
+		void generateNnueGames();
+
+		/**
+		 * Writes the lines of a position library as a pgn, which is what an engine
+		 * tester takes as an opening library.
+		 */
+		void exportNnueOpenings();
+
+		/**
+		 * Writes a net of pseudo random weights, to test the inference before a net
+		 * has been trained.
+		 */
+		void writeNnueNet();
+
+		/**
+		 * Evaluates the current position with the net.
+		 */
+		void evalNnue();
 		volatile Mode _mode;
 		bool _xBoardMode;
 		bool _computerIsWhite;

@@ -42,6 +42,8 @@
 #include "../bitbase/bitbase-options.h"
 #include "../src/syzygy/tablebase.h"
 #include "../src/nalimov-cleanroom/nalimov-tablebase.h"
+#include "../src/nnue/nnue-accumulator.h"
+#include "../src/nnue/nnue-evaluator.h"
 
 using namespace QaplaMoveGenerator;
 using namespace QaplaInterface;
@@ -69,7 +71,11 @@ namespace QaplaSearch {
 		 */
 		virtual map<string, string> getEngineInfo() { 
 			return map<string, string>{
+#ifdef QAPLA_USE_NNUE
+				{ "name", "Qapla " QAPLA_VERSION },
+#else
 				{ "name", "Qapla HCE " QAPLA_VERSION },
+#endif
 				{ "author", "Volker Boehm"},
 				{ "engine-about", "Qapla by Volker Boehm, see github.com/Mangar2/Qapla"}
 			};
@@ -98,6 +104,7 @@ namespace QaplaSearch {
 		virtual std::vector<UciOption> getUciOptions() const {
 			return {
 				UciOption::spin("Hash", 32, 1, 32000),
+				UciOption::string("NnueFile", ""),
 				UciOption::spin("MultiPV", 1, 1, 40),
 				UciOption::spin("Threads", 1, 1, 64),
 				UciOption::spin("SplitThreads", 8, 1, 64),
@@ -106,6 +113,13 @@ namespace QaplaSearch {
 		}
 
 		virtual bool setUciOption(const std::string& name, const std::string& value) {
+
+			if (name == "NnueFile") {
+				// Loading a net is allowed in every build; only a build with
+				// QAPLA_USE_NNUE plays with it, see Eval::eval.
+				if (!value.empty()) QaplaNnue::loadNetwork(value);
+				return true;
+			}
 
 			if (name == "Hash") {
 				iterativeDeepening.setTTSizeInKilobytes(uciValueToInt(value, 32) * 1024);
@@ -180,6 +194,30 @@ namespace QaplaSearch {
 	     * Returns the current position in FEN format
 		 */
 		virtual std::string getFen() { return position.getFen(moveHistory.getHalfMoveCount() / 2); }
+
+		/**
+		 * Evaluates the current position with the nnue net. The net is kept, so a
+		 * second call needs no path.
+		 */
+		virtual std::string nnueEvalInfo(const std::string& netFile) {
+			if (!netFile.empty() && !QaplaNnue::loadNetwork(netFile)) return "no net loaded";
+			if (QaplaNnue::network() == nullptr) {
+				return "no net loaded, give one with 'net <file>' or the option NnueFile";
+			}
+			// Always the full computation here: the accumulators of a search are not
+			// kept up to date outside one.
+			const QaplaNnue::Evaluator evaluator(*QaplaNnue::network());
+			const value_t value = evaluator.evaluate(position);
+			const value_t reference = evaluator.evaluateReference(position);
+			// The value the search really uses: the net plus the corrections of the
+			// endgame knowledge, see Eval::correctValue. In a build without the net it
+			// is the hand written evaluation and the two are not comparable.
+			const value_t used = Eval::eval(position);
+			return "nnue " + std::to_string(value) + " reference " + std::to_string(reference)
+				+ (value == reference ? " (equal)" : " (DIFFERENT)")
+				+ " " + QaplaNnue::Evaluator::vectorPath()
+				+ ", used by the search " + std::to_string(used);
+		}
 
 		/**
 		 * Retrieves the what if object

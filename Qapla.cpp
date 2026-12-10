@@ -27,6 +27,9 @@
 #ifdef USE_STOCKFISH_EVAL
 #include "nnue/engine.h"
 #endif
+#ifdef QAPLA_USE_NNUE
+#include "src/nnue/nnue-accumulator.h"
+#endif
 
 #ifndef QAPLA_VERSION
 #define QAPLA_VERSION "dev"
@@ -109,7 +112,22 @@ int main()
 	Stockfish::Engine::load_network("NNUE1", "NNUE2");
 #endif
 
+#ifdef QAPLA_USE_NNUE
+	/*
+	 * Built to play with a net of its own: the net compiled into the engine
+	 * (src/nnue/embedded-net.cpp) is the default; the uci option NnueFile names another one.
+	 */
+	std::cout << (QaplaNnue::loadEmbeddedNetwork()
+		? "info string embedded net loaded"
+		: "info string the embedded net cannot be read, set the option NnueFile")
+		<< std::endl;
+#endif
+
+#ifdef QAPLA_USE_NNUE
+	std::cout << "Qapla " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
+#else
 	std::cout << "Qapla HCE " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
+#endif
 	QaplaSearch::ChessEnvironment environment;
 	// The environment collates the interface with the chess engine. Both are separated by an adapter interface to be
 	// reusable for other engines. 

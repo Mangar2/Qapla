@@ -6,11 +6,18 @@ BUILD_TYPE   ?= Debug
 BUILD_BASE   := build
 BUILD_DIR    := $(BUILD_BASE)/$(BUILD_TYPE)
 EXTRA_DEFINES ?=
+# Release 2.0 is the NNUE version of Qapla (1.0 is the hand written evaluation): every build
+# of this branch plays with the net compiled into it, see src/nnue/embedded-net.cpp.
+NNUE_DEFINE  := -DQAPLA_USE_NNUE
+
+# The training lives in the repository and is Python; its virtual environment
+# carries C and C++ sources of its own, which are none of the engine's business.
+NON_ENGINE   := ./src/trainer/*
 
 # Version: development builds carry the git description, the shipped build
 # (ReleasePGO) carries the plain release number. Bump QAPLA_RELEASE by hand
 # at a release. Overridable: make QAPLA_VERSION=0.4.0 Release
-QAPLA_RELEASE  := 1.0
+QAPLA_RELEASE  := 2.0.0
 QAPLA_VERSION  ?= $(shell git describe --tags --always 2>/dev/null || echo unknown)
 VERSION_DEFINE := -DQAPLA_VERSION=\"$(QAPLA_VERSION)\"
 
@@ -39,8 +46,8 @@ PGO_PROFDIR := $(shell cygpath -m '$(abspath $(BUILD_BASE)/pgo)')
 PGO_DATA    := $(PGO_PROFDIR)/qapla.profdata
 
 # Source discovery (exclude build dir)
-SRC_CPP := $(shell C:/msys64/usr/bin/find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | C:/msys64/usr/bin/sed 's|^\./||')
-SRC_C   := $(shell C:/msys64/usr/bin/find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | C:/msys64/usr/bin/sed 's|^\./||')
+SRC_CPP := $(shell C:/msys64/usr/bin/find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" ! -path "$(NON_ENGINE)" | C:/msys64/usr/bin/sed 's|^\./||')
+SRC_C   := $(shell C:/msys64/usr/bin/find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" ! -path "$(NON_ENGINE)" | C:/msys64/usr/bin/sed 's|^\./||')
 SRC     := $(SRC_CPP) $(SRC_C)
 
 OBJ_CPP := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRC_CPP))
@@ -105,11 +112,18 @@ else # Release
   LDFLAGS_PLAT  := -MT -flto -fuse-ld=lld -link -SUBSYSTEM:CONSOLE
 endif
 
+# NATIVE=1 as on Linux: for the machine that compiles. -arch:AVX2 above already takes the avx2
+# path of the nnue; native adds what else the cpu has (bmi2, and avx-512 where there is one).
+ifdef NATIVE
+  CXXFLAGS_BT += /clang:-march=native
+  CFLAGS_BT   += /clang:-march=native
+endif
+
 # Merge tool for raw profiles (LLVM toolchain)
 PROFDATA ?= llvm-profdata
 
 # Final flags
-CXXFLAGS := $(CXXFLAGS_BASE) $(CXXFLAGS_THREAD) $(CXXFLAGS_BT) $(VERSION_DEFINE) $(EXTRA_DEFINES)
+CXXFLAGS := $(CXXFLAGS_BASE) $(CXXFLAGS_THREAD) $(CXXFLAGS_BT) $(VERSION_DEFINE) $(NNUE_DEFINE) $(EXTRA_DEFINES)
 CFLAGS   := $(CFLAGS_BASE)   $(CFLAGS_THREAD)   $(CFLAGS_BT) $(EXTRA_DEFINES)
 LDFLAGS  := $(LDFLAGS_THREAD) $(LDFLAGS_PLAT)
 
@@ -138,8 +152,8 @@ PGO_PROFDIR := $(abspath $(BUILD_BASE)/pgo)
 PGO_DATA    := $(PGO_PROFDIR)/qapla.profdata
 
 # Source discovery (exclude build dir)
-SRC_CPP := $(shell find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | sed 's|^\./||')
-SRC_C   := $(shell find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | sed 's|^\./||')
+SRC_CPP := $(shell find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" ! -path "$(NON_ENGINE)" | sed 's|^\./||')
+SRC_C   := $(shell find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" ! -path "$(NON_ENGINE)" | sed 's|^\./||')
 SRC     := $(SRC_CPP) $(SRC_C)
 
 OBJ_CPP := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRC_CPP))
@@ -151,6 +165,21 @@ ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
   # x86_64: baseline (SSE2 only) and optimized (SSE4.2, POPCNT, etc.)
   ARCH_BASE := -march=x86-64
   ARCH_OPT  := -march=x86-64-v2
+  # NATIVE=1 builds for the machine that compiles instead, which is what the ARM branch below does
+  # unconditionally. It is not the default because the release has to start on old hardware and
+  # x86-64-v2 is where that line was drawn. It matters for the nnue: v2 is 128 bit wide, so the
+  # evaluation takes its ssse3 path on a machine that has avx2 and gives away 22 % of its speed -
+  # the same nodes, only slower. Every binary that never leaves the machine it was built on - test,
+  # tournament, data generation - is built with NATIVE=1, and forgetting it cost exactly that 22 %
+  # in an nnue tournament on 29.09.2026 before anyone looked at the vector path.
+  ifdef NATIVE
+    ARCH_NATIVE_OK := $(shell echo 'int main(){return 0;}' | $(CXX) -march=native -x c++ - -o /dev/null 2>/dev/null && echo yes)
+    ifeq ($(ARCH_NATIVE_OK),yes)
+      ARCH_OPT := -march=native
+    else
+      $(warning NATIVE=1 asked for, but this compiler will not take -march=native - staying with $(ARCH_OPT))
+    endif
+  endif
 else ifneq ($(filter aarch64 arm64,$(UNAME_M)),)
   # ARM64 (Apple Silicon, AWS Graviton, Ampere, etc.)
   ARCH_BASE := -mcpu=native
@@ -220,7 +249,7 @@ else ifeq ($(BUILD_TYPE),ReleasePGO)
 endif
 
 # Final flags
-CXXFLAGS := $(CXXFLAGS_BASE) $(CXXFLAGS_THREAD) $(CXXFLAGS_BT) $(VERSION_DEFINE) $(EXTRA_DEFINES)
+CXXFLAGS := $(CXXFLAGS_BASE) $(CXXFLAGS_THREAD) $(CXXFLAGS_BT) $(VERSION_DEFINE) $(NNUE_DEFINE) $(EXTRA_DEFINES)
 CFLAGS   := $(CFLAGS_BASE)   $(CFLAGS_THREAD)   $(CFLAGS_BT) $(EXTRA_DEFINES)
 LDFLAGS  := $(LDFLAGS_THREAD) $(LDFLAGS_PLAT)
 

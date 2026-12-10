@@ -21,6 +21,9 @@
 #include "statistics.h"
 #include <vector>
 #include <algorithm>
+#include "../src/nnue-data/book-generator.h"
+#include "../src/nnue-data/game-generator.h"
+#include "../src/nnue/nnue-arch.h"
 
 using namespace std;
 
@@ -140,7 +143,9 @@ void Statistics::runLoop() {
 	_mode = Mode::WAIT;
 	string token = "";
 	getBoard()->initialize();
-	while (token != "quit" && _mode != Mode::QUIT) {
+	// isFatalError covers the end of the input: without it the loop turns without end at
+	// full cpu once stdin is closed, as the uci and winboard loops already guard against.
+	while (token != "quit" && _mode != Mode::QUIT && !isFatalError()) {
 		switch (_mode) {
 		case Mode::COMPUTE: handleInputWhileComputingMove(); break;
 		default: 
@@ -174,5 +179,169 @@ void Statistics::handleInput() {
 	else if (token == "cores") readCores();
 	else if (token == "memory") readMemory();
 	else if (token == "epd") loadEPD();
+	else if (token == "nnuebook") generateNnueBook();
+	else if (token == "nnuegames") generateNnueGames();
+	else if (token == "nnueopenings") exportNnueOpenings();
+	else if (token == "nnuenet") writeNnueNet();
+	else if (token == "nnueeval") evalNnue();
 	else if (checkClockCommands()) {}
+}
+
+/**
+ * nnuebook [out <file>] [add <file>] [leaves <n>] [sd <n>] [collect <n>]
+ *          [margin <n>] [maxply <n>] [seed <n>]
+ */
+void Statistics::generateNnueBook() {
+	QaplaNnueData::BookGenerator::Settings settings;
+	while (getNextTokenNonBlocking() != "") {
+		const string token = getCurrentToken();
+		if (token == "out") {
+			if (getNextTokenNonBlocking() != "") settings.outputFile = getCurrentToken();
+		}
+		else if (token == "add") {
+			if (getNextTokenNonBlocking() != "") settings.inputFile = getCurrentToken();
+		}
+		else if (token == "leaves") {
+			if (getNextTokenNonBlocking() != "") settings.leaves = getCurrentTokenAsUnsignedInt();
+		}
+		else if (token == "sd") {
+			if (getNextTokenNonBlocking() != "") settings.searchDepth = uint32_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "collect") {
+			if (getNextTokenNonBlocking() != "") settings.collectRemainingDepth = QaplaSearch::ply_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "margin") {
+			if (getNextTokenNonBlocking() != "") settings.margin = value_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "maxply") {
+			if (getNextTokenNonBlocking() != "") settings.maxPly = QaplaSearch::ply_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "seed") {
+			if (getNextTokenNonBlocking() != "") settings.seed = getCurrentTokenAsUnsignedInt();
+		}
+		else {
+			println("Error (unknown nnuebook parameter): " + token);
+			return;
+		}
+	}
+	QaplaNnueData::BookGenerator generator(getBoard());
+	generator.generate(settings);
+}
+
+/**
+ * nnuegames [book <file>] [out <file>] [sd <n>] [win <n>] [maxply <n>]
+ *           [first <n>] [games <n>] [threads <n>] [hash <mb>] [clearhash]
+ */
+void Statistics::generateNnueGames() {
+	QaplaNnueData::GameGenerator::Settings settings;
+	while (getNextTokenNonBlocking() != "") {
+		const string token = getCurrentToken();
+		if (token == "book") {
+			if (getNextTokenNonBlocking() != "") settings.bookFile = getCurrentToken();
+		}
+		else if (token == "out") {
+			if (getNextTokenNonBlocking() != "") settings.outputFile = getCurrentToken();
+		}
+		else if (token == "sd") {
+			if (getNextTokenNonBlocking() != "") settings.searchDepth = uint32_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "win") {
+			if (getNextTokenNonBlocking() != "") settings.winThreshold = value_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "maxply") {
+			if (getNextTokenNonBlocking() != "") settings.maxHalfMoves = uint32_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "first") {
+			if (getNextTokenNonBlocking() != "") settings.firstLeaf = getCurrentTokenAsUnsignedInt();
+		}
+		else if (token == "games") {
+			if (getNextTokenNonBlocking() != "") settings.games = getCurrentTokenAsUnsignedInt();
+		}
+		else if (token == "threads") {
+			if (getNextTokenNonBlocking() != "") settings.threads = uint32_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "hash") {
+			if (getNextTokenNonBlocking() != "") settings.hashInMegabytes = uint32_t(getCurrentTokenAsUnsignedInt());
+		}
+		else if (token == "clearhash") {
+			settings.clearHashPerGame = true;
+		}
+		else {
+			println("Error (unknown nnuegames parameter): " + token);
+			return;
+		}
+	}
+	QaplaNnueData::GameGenerator generator(getBoard());
+	generator.generate(settings);
+}
+
+/**
+ * nnuenet <file> [seed <n>]
+ */
+void Statistics::writeNnueNet() {
+	std::string file = getNextTokenNonBlocking();
+	if (file.empty()) {
+		println("Error (no file): nnuenet <file> [seed <n>]");
+		return;
+	}
+	uint64_t seed = 1;
+	while (getNextTokenNonBlocking() != "") {
+		if (getCurrentToken() == "seed") {
+			if (getNextTokenNonBlocking() != "") seed = getCurrentTokenAsUnsignedInt();
+		}
+		else {
+			println("Error (unknown nnuenet parameter): " + getCurrentToken());
+			return;
+		}
+	}
+	const auto network = QaplaNnue::randomNetwork(seed);
+	if (QaplaNnue::writeNetwork(file, *network)) println("Written " + file);
+}
+
+/**
+ * nnueeval [net <file>]
+ */
+void Statistics::evalNnue() {
+	std::string netFile;
+	while (getNextTokenNonBlocking() != "") {
+		if (getCurrentToken() == "net") {
+			if (getNextTokenNonBlocking() != "") netFile = getCurrentToken();
+		}
+		else {
+			println("Error (unknown nnueeval parameter): " + getCurrentToken());
+			return;
+		}
+	}
+	println(getBoard()->nnueEvalInfo(netFile));
+}
+
+/**
+ * nnueopenings <book file> <pgn file> [max <n>]
+ */
+void Statistics::exportNnueOpenings() {
+	const std::string bookFile = getNextTokenNonBlocking();
+	const std::string pgnFile = getNextTokenNonBlocking();
+	if (bookFile.empty() || pgnFile.empty()) {
+		println("Error (missing file): nnueopenings <book file> <pgn file> [max <n>]");
+		return;
+	}
+	uint64_t maxLines = 0;
+	while (getNextTokenNonBlocking() != "") {
+		if (getCurrentToken() == "max") {
+			if (getNextTokenNonBlocking() != "") maxLines = getCurrentTokenAsUnsignedInt();
+		}
+		else {
+			println("Error (unknown nnueopenings parameter): " + getCurrentToken());
+			return;
+		}
+	}
+	QaplaNnueData::PositionBook book;
+	if (!book.readFromFile(bookFile)) {
+		println("Error (cannot read book): " + bookFile);
+		return;
+	}
+	println("Read " + std::to_string(book.size()) + " moves, "
+		+ std::to_string(book.leafCount()) + " leaves from " + bookFile);
+	const auto written = QaplaNnueData::exportOpenings(book, pgnFile, maxLines);
+	if (written) println("Written " + std::to_string(*written) + " lines to " + pgnFile);
 }
