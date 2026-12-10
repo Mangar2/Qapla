@@ -46,7 +46,8 @@ namespace QaplaSearch {
 	template<typename T>
 	class MoveKeyedTable {
 	public:
-		static constexpr uint32_t SIZE = (QaplaBasics::BLACK_KING - QaplaBasics::WHITE_PAWN + 1) * QaplaBasics::BOARD_SIZE;
+		static constexpr uint32_t SIZE =
+			(uint32_t(QaplaBasics::BLACK_KING) - uint32_t(QaplaBasics::WHITE_PAWN) + 1) * uint32_t(QaplaBasics::BOARD_SIZE);
 
 		T& operator[](QaplaBasics::Move move) { return _table[index(move)]; }
 		const T& operator[](QaplaBasics::Move move) const { return _table[index(move)]; }

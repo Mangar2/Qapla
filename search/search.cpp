@@ -781,7 +781,6 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// 1. Detect direct cutoffs without requiring search or eval
 	// This includes checking the hash and setting the hash information like ttMove
 	if (nonSearchingCutoff<TYPE>(position, stack, node, alpha, beta, depth, ply)) return node.bestValue;
-	SearchNode& childNode = stack[ply + 1];
 	SearchNode& parentNode = stack[ply - 1];
 
 	// 2. Quiescense search
