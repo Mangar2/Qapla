@@ -746,3 +746,13 @@ converted from about 3 internal units per cp and changed - never Stockfish's own
 values: nullmoveEvalDepth 1..9, nullmoveEvalImproving 4..36, nullmoveEvalConst 30..230. The depth is in the formula,
 so tournament depth: 19.5+0.1 with 8 engines on the M4 (CLAUDE.md table), 2000 samples x 4 games (three values),
 seed and srand 113441, about 13 hours. Opponent: the same binary at its defaults 0 / 0 / 0 = the play of 1.0.
+
+**2026-12-10 ~21:10 — CLOP null move margin stopped at sample 1855 of 2000, SPRT 0.5.0-129 on the M4.** Volker: "da
+passiert nichts mehr". Estimates since about sample 600 within 0.3 (depth) and 2 (improving), the constant drifting
+about 1 cp per 100 samples (82 -> 74); final 5.00 / 19.57 / 74.1, rounded 5 / 20 / 75. Against the idea: the margin
+75 - 5 * depth - 20 * improving falls with the depth, 70 cp at depth 1, below zero from depth 15 (11 improving) - as
+intended. The M4 slept 20:27-20:46 (idle sleep, then thermal emergency sleep; the CLOP ran without caffeinate), so
+up to 8 games of at most 2 samples probably lost on time - irrelevant for the estimate. 0.5.0-129 (tag on
+nullmove-margin), EPD 113104288 -> 129714685 (different, the change is reached). SPRT against Qapla HCE 1.0
+(new-versions/Qapla-HCE-1.0-mac) at the CLOP's 19.5+0.1, 8 engines, bounds -2/+3, srand 113452, state
+test/log/sprt-129.state, under caffeinate (tmp/run-sprt-129.sh).
