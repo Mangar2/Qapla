@@ -2886,6 +2886,24 @@ rn6/P4ppk/1B2p2p/3p4/8/3P4/5PPP/R5K1 b - - 0 1).
 - SPRT 127 against Qapla HCE 1.0, 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 113401: **H0 accepted after
   12510 games**, LLR −2.98, W 3396 D 5581 L 3533 (2026-12-09 12:43 – 15:38).
 
+## 0.5.0-128 — passed pawn attacked, defended or neither; bonus for a defended passer
+
+Branch `dead/passer-defended`, on Qapla HCE 1.0 (release0.5). Proposed by Volker after the position
+rn6/P4ppk/1B2p2p/3p4/8/3P4/5PPP/R5K1 b - - 0 1. The attacked bit of the passed pawn threat table (from rank 4 on) now
+means "the opponent has the upper hand on the pawn's square", a new bit "defended" the reverse, neither when nobody
+covers it or both equally. Only a square covered by both sides is resolved further, by masks only: own pawn, then
+minor piece, then rook, then king - the first kind only one side has decides; the queen is left out. A defended
+passer gets rank value x ppThreatDefendBonus / 100 whether it is blocked or not (it ties the blockader down); the
+first form, a defended factor on the free squares ahead, was dropped before any run because it gave a blocked passer
+nothing.
+- CLOP (Linux, 5+0.01, 30 engines, base 1.0, 5000 samples x 4 games, seed/srand 113421): attack 6.8 (start 5,
+  1..15), defend bonus 55.1 (30, 5..100), support 29.5 (30, 15..50), not blocked 15.9 (20, 10..35), rank 19.7 (22,
+  15..30); advance stays 5. Taken as 7/55/29/16/20 (defended bonus R4..R7 5/10/21/43 cp).
+- EPD wmtest depth 18: 115146367 (1.0: 113104288).
+- SPRT 128 against Qapla HCE 1.0, 5+0.01 on Linux, 30 engines, bounds −2/+3, srand 113431: undecided at 20000
+  games (LLR −1.92), continued to maxgames 30000: **H0 accepted after 22855 games**, LLR −2.95, W 6254 D 10223
+  L 6378 (2026-12-09 22:31 – 2026-12-10 00:55).
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
