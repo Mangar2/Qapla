@@ -736,3 +736,5 @@ supported square above a merely free one, defended bonus R4..R7 5/10/21/43 cp) a
 machine and time control as the CLOP, 5+0.01, 30 engines, bounds -2/+3, srand 113431, state test/log/sprt-128.state.
 
 **2026-12-10 00:40 — SPRT 128 continued to 30000 games.** Undecided at 20000 games, LLR -1.92, W/D/L 5483/8958/5559. H1 is out of reach, so the code will not stay either way; continued with maxgames=30000 on the same state because Linux has no other approved run and an H0 is a clearer record than "undecided" (CLAUDE.md: continue when the LLR is near a bound at 20000). Ends about 01:40.
+
+**2026-12-10 ~01:00 — Linux and M4 idle until Volker gives the next item.** SPRT 128 ended with H0 at 00:55 (22855 games). No further engine change is approved (engine code goes through Volker first), the two passed pawn ideas of the day (127, 128) are both H0, and the Studio comparison of 1.0 and 1.0-time2 is his. No measurement is pending that a coming decision needs. Cost: Linux about 2.9 games/s at 5+0.01.
