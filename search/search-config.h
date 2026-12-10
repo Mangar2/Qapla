@@ -155,7 +155,7 @@ namespace QaplaSearch {
 		// Set to true to make the time management settable by UCI, see tunable.h
 		static constexpr bool optimizeTime = false;
 
-		// Futility Pruning (in move loop) - predicts forward futility will prune
+		// Futility Pruning (in move loop) - predicts the reverse futility pruning will cut
 		static const ply_t FUTILITY_DEPTH = 7;
 		static const uint32_t FUTILITY_PRUNING_MIN_MOVE_NUMBER = 3;
 

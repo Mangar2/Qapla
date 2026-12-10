@@ -50,7 +50,7 @@ using namespace ChessEval;
 
 enum class Cutoff {
 	NONE, DRAW_BY_REPETITION, DRAW_BY_50_MOVES_RULE, HASH, FASTER_MATE_FOUND, RAZORING, NOT_ENOUGH_MATERIAL,
-	NULL_MOVE, FUTILITY, TABLEBASE, LOST_WINNING_BONUS, MAX_SEARCH_DEPTH, ABORT, MULTI_CUT, PROBCUT,
+	NULL_MOVE, REVERSE_FUTILITY, TABLEBASE, LOST_WINNING_BONUS, MAX_SEARCH_DEPTH, ABORT, MULTI_CUT, PROBCUT,
 	COUNT
 };
 
@@ -417,15 +417,16 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Examine, if we can do a futility pruning based on an evaluation score
+		 * Reverse futility pruning: cuts the node before its move loop when the evaluation lies a depth dependent
+		 * margin above beta
 		 */
-		inline bool forewardFutility(MoveGenerator& position) {
+		inline bool reverseFutilityPruning(MoveGenerator& position) {
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
-			if (tunable<OPT, "ffDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
+			if (tunable<OPT, "rfpDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
-			if (adjustedEval - tunable<OPT, "ffMargin", 0, -50, 50>() < beta) return false;
+			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
@@ -442,14 +443,14 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "ffDepthFactor", 90, 0, 180>() * remainingDepth
-				+ tunable<OPT, "ffBase", 84, 0, 168>()
-				- tunable<OPT, "ffImprovingBonus", 122, 0, 244>() * isImproving;
+			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
+				+ tunable<OPT, "rfpBase", 84, 0, 168>()
+				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
 				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
 				bestValue = beta + (adjustedEval - beta) * 10 /
-					tunable<OPT, "ffBestValueDivisor", 24, 1, 47>();
+					tunable<OPT, "rfpBestValueDivisor", 24, 1, 47>();
 			}
 			return doFutility;
 		}
@@ -457,21 +458,21 @@ namespace QaplaSearch {
 		
 		/**
 		 * Check if a quiet move can be pruned via futility pruning (in move loop)
-		 * Futility pruning predicts that forward futility will prune after this move
+		 * Futility pruning predicts that the reverse futility pruning will cut the child after this move
 		 * 
 		 * @param position The current position
 		 * @param move The move to check (must be quiet, no capture/promotion/check)
 		 * @return true if move should be pruned
 		 */
 		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
-			// Only at low depths (more conservative than forward futility)
+			// Only at low depths (more conservative than the reverse futility pruning)
 			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			
-			// Predict forward futility will prune: eval + moveValue + margin < alpha
+			// Predict the reverse futility pruning will cut: eval + moveValue + margin < alpha
 			// More conservative margin because opponent will improve position. Coefficients of
-			// its own throughout, nothing here is derived from the forward futility margin.
+			// its own throughout, nothing here is derived from the reverse futility pruning margin.
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * remainingDepth
 				+ tunable<OPT, "futBase", 80, 0, 160>()

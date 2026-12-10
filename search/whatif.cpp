@@ -133,7 +133,7 @@ void WhatIf::moveSearched(const Board &board, const ComputingInfo &computingInfo
  */
 string getCutoffString(Cutoff cutoff)
 {
-	return array<string, int(Cutoff::COUNT)>{"NONE", "REPT", "50MO", "HASH", "MATE", "RAZO", "NEM", "NULL", "FUTL",
+	return array<string, int(Cutoff::COUNT)>{"NONE", "REPT", "50MO", "HASH", "MATE", "RAZO", "NEM", "NULL", "RFUT",
 		"BITB", "LOST", "MAXD", "ABOR", "MCUT", "PCUT"}[int(cutoff)];
 }
 

@@ -296,7 +296,7 @@ namespace QaplaSearch {
 		 * @return true if a cutoff occurred (futility pruning or null move), false otherwise
 		 * 
 		 * @note In check positions, evaluation is set to previous ply's eval and no cutoffs occur
-		 * @note Forward futility pruning is attempted after TT probe (requires TT information)
+		 * @note Reverse futility pruning is attempted after TT probe (requires TT information)
 		 * @note Null move cutoff is only attempted when TYPE == SearchRegion::INNER
 		 * @note Sets node.adjustedEval, node.eval, and node.isImproving as side effects
 		 */

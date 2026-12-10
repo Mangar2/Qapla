@@ -77,8 +77,8 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 	// Must be after node.probeTT, because futility uses the information from TT
 	// Tested 0.5.0-028-3: fail low futility on the evaluation (eval + margin <= alpha):
 	// H0 accepted, bounds -3/+2, 514 games, 32.49 %. Removed.
-	if (node.forewardFutility(position)) {
-		node.setCutoff(Cutoff::FUTILITY);
+	if (node.reverseFutilityPruning(position)) {
+		node.setCutoff(Cutoff::REVERSE_FUTILITY);
 		return true;
 	} 
 	// Tested 0.5.0-028-3: fail low futility on a null window quiescence value (qvalue <= alpha - margin):
