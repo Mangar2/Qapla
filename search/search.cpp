@@ -313,9 +313,15 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 		result = false;
 	}
 	*/
-	else if (node.adjustedEval < node.beta) {
+	// The null move is tried only when the evaluation lies a margin above beta. The margin shrinks with the depth -
+	// a deep null move search is more reliable than the evaluation and worth trying closer to beta - and when the
+	// position is improving. At 0 / 0 / 0 this is the former condition eval >= beta.
+	else if (node.adjustedEval < node.beta
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 0, 0, 20>() * depth
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 0, 0, 80>() * node.isImproving
+		+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 0, 0, 400>()) {
 		return false;
-	} 
+	}
 	else if (position.getMaterialValue(position.isWhiteToMove()).midgame() + MaterialBalance::PAWN_VALUE_MG < node.beta) {
 		result = false;
 	}
