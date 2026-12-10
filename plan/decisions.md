@@ -738,3 +738,11 @@ machine and time control as the CLOP, 5+0.01, 30 engines, bounds -2/+3, srand 11
 **2026-12-10 00:40 — SPRT 128 continued to 30000 games.** Undecided at 20000 games, LLR -1.92, W/D/L 5483/8958/5559. H1 is out of reach, so the code will not stay either way; continued with maxgames=30000 on the same state because Linux has no other approved run and an H0 is a clearer record than "undecided" (CLAUDE.md: continue when the LLR is near a bound at 20000). Ends about 01:40.
 
 **2026-12-10 ~01:00 — Linux and M4 idle until Volker gives the next item.** SPRT 128 ended with H0 at 00:55 (22855 games). No further engine change is approved (engine code goes through Volker first), the two passed pawn ideas of the day (127, 128) are both H0, and the Studio comparison of 1.0 and 1.0-time2 is his. No measurement is pending that a coming decision needs. Cost: Linux about 2.9 games/s at 5+0.01.
+
+**2026-12-10 ~09:00 — CLOP null move margin on the M4 (Volker).** Volker: the null move condition as eval >= beta -
+x * depth - y * improving + z, CLOP and SPRT on the M4, start values 5 / 20 / 130 cp (Stockfish's form, its values
+converted from about 3 internal units per cp and changed - never Stockfish's own values). Branch nullmove-margin
+(neutral at 0 / 0 / 0, EPD 113104288 identical, also with optimizeNullmove = true). Ranges centred on the start
+values: nullmoveEvalDepth 1..9, nullmoveEvalImproving 4..36, nullmoveEvalConst 30..230. The depth is in the formula,
+so tournament depth: 19.5+0.1 with 8 engines on the M4 (CLAUDE.md table), 2000 samples x 4 games (three values),
+seed and srand 113441, about 13 hours. Opponent: the same binary at its defaults 0 / 0 / 0 = the play of 1.0.
