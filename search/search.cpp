@@ -316,6 +316,7 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 	// The null move is tried only when the evaluation lies a margin above beta. The margin shrinks with the depth -
 	// a deep null move search is more reliable than the evaluation and worth trying closer to beta - and when the
 	// position is improving. At 0 / 0 / 0 this is the former condition eval >= beta; 5 / 20 / 75 from a CLOP.
+	// SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games, bounds -2/+3.
 	else if (node.adjustedEval < node.beta
 		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 5, 0, 20>() * depth
 		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 20, 0, 80>() * node.isImproving
