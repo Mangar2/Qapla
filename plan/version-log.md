@@ -2904,6 +2904,18 @@ nothing.
   games (LLR −1.92), continued to maxgames 30000: **H0 accepted after 22855 games**, LLR −2.95, W 6254 D 10223
   L 6378 (2026-12-09 22:31 – 2026-12-10 00:55).
 
+## 0.5.0-129 — null move only from eval >= beta - x * depth - y * improving + z
+
+Branch `dead/nullmove-margin`, on Qapla HCE 1.0 (release0.5). Proposed by Volker: the null move condition eval >= beta
+gets a margin that shrinks with the depth and when the position is improving (start values 5 / 20 / 130 cp, Stockfish's
+form, values of our own). Neutral at 0 / 0 / 0 (EPD 113104288 identical, also with optimizeNullmove = true).
+- CLOP (M4, 19.5+0.1, 8 engines, base 1.0, opponent the same binary at 0 / 0 / 0, 4 games a sample, seed/srand 113441):
+  stopped at sample 1855 of 2000 (no more movement): depth 5.00 (start 5, 1..9), improving 19.57 (20, 4..36), constant
+  74.1 (130, 30..230). Taken as 5 / 20 / 75: margin 70 cp at depth 1, below zero from depth 15.
+- EPD wmtest depth 18: 129714685 (1.0: 113104288).
+- SPRT 129 against Qapla HCE 1.0, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, srand 113452: **H0 accepted after
+  9488 games**, LLR −2.95, W 2152 D 5059 L 2277 (2026-12-10 21:11 – 2026-12-11 12:58).
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
