@@ -772,3 +772,8 @@ waiting for a machine is Volker's tt fix of 08:00; the Lauf C port is an open qu
 EPD once to see whether the change is reached. SPRT as a bugfix: 130 is the base, Qapla HCE 1.0
 (new-versions/Qapla-HCE-1.0-mac) the challenger, bounds -2/+3, maxgames 50000 (memory: bugfixes stay - the fix goes
 only if 1.0 gets H1). Tournament depth on the M4: 19.5+0.1, 8 engines, srand 113462, random openings, caffeinate.
+
+**2026-12-11 ~14:30 — Lauf C into the engine once the M4 is free (Volker).** Volker: port the values of HCE tuner
+run C (NNUE training games part 02, teacher 2.0.0-005, with the scale factor, tmp/hce-tuner/run-nnue02-scale) to the
+C++ eval with a parity check, as soon as the M4 is free after SPRT 130, then an SPRT against the current base. Not
+started earlier: the M4 is busy with the tt bugfix SPRT and the port needs it for the parity check and the SPRT.
