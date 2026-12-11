@@ -27,6 +27,34 @@
 
 #ifdef USE_STOCKFISH_EVAL
 #include "nnue/engine.h"
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
+
+/**
+ * The directory the program file lies in, empty if the system does not tell
+ */
+static std::filesystem::path executableDirectory() {
+#ifdef _WIN32
+	char buffer[MAX_PATH];
+	const DWORD length = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+	if (length == 0 || length >= MAX_PATH) return {};
+	return std::filesystem::path(std::string(buffer, length)).parent_path();
+#elif defined(__APPLE__)
+	char buffer[4096];
+	uint32_t size = sizeof(buffer);
+	if (_NSGetExecutablePath(buffer, &size) != 0) return {};
+	return std::filesystem::path(buffer).parent_path();
+#else
+	std::error_code error;
+	const auto path = std::filesystem::read_symlink("/proc/self/exe", error);
+	return error ? std::filesystem::path() : path.parent_path();
+#endif
+}
 #endif
 
 #ifndef QAPLA_VERSION
@@ -106,14 +134,29 @@ int main()
 	 */
 #ifdef USE_STOCKFISH_EVAL
 	Stockfish::Engine::initialize();
-	// Files on every system, looked for next to the working directory. Windows once took them as
-	// resources linked into the program, but the build does not link nnue-files.rc any more, and an
-	// absent resource left both nets empty: every evaluation was 0, without an error that stopped it.
+	// Files on every system, in nnue/ of the working directory or, if not there, in nnue/ next to the program: a
+	// GUI starts the engine in a working directory of its own choice. Windows once took them as resources linked
+	// into the program, but the build does not link nnue-files.rc any more, and an absent resource left both nets
+	// empty: every evaluation was 0, without an error that stopped it. So without both nets the engine stops.
 	// nnue/big.nnue, where there is one, replaces the big net: a net of our own training is played by
-	// giving the engine a working directory that holds it, without a build of its own.
-	Stockfish::Engine::load_network(
-		std::filesystem::exists("nnue/big.nnue") ? "nnue/big.nnue" : "nnue/nn-1111cefa1111.nnue",
-		"nnue/nn-37f18f62d772.nnue");
+	// giving the engine a directory that holds it, without a build of its own.
+	{
+		std::filesystem::path netDirectory;
+		for (const auto& base : { std::filesystem::current_path(), executableDirectory() }) {
+			if (!base.empty() && std::filesystem::exists(base / "nnue" / "nn-37f18f62d772.nnue")) {
+				netDirectory = base / "nnue";
+				break;
+			}
+		}
+		const auto bigNet = netDirectory / (std::filesystem::exists(netDirectory / "big.nnue")
+			? "big.nnue" : "nn-1111cefa1111.nnue");
+		if (netDirectory.empty() || !std::filesystem::exists(bigNet)) {
+			std::cout << "info string error: stockfish nets not found in nnue/ of the working directory "
+				"or next to the program" << std::endl;
+			return 1;
+		}
+		Stockfish::Engine::load_network(bigNet.string(), (netDirectory / "nn-37f18f62d772.nnue").string());
+	}
 #endif
 
 	std::cout << "Qapla HCE " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
