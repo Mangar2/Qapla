@@ -764,3 +764,11 @@ Commit d3ea4f3 on tt-exact-age (from release0.5), no tag yet. Not a measurement 
 Test as a bugfix (memory: bugfixes stay): the fixed version is the base, the old version the challenger; the fix is
 removed only if the old version gets H1. The change works across moves of a game, so tournament depth (19.5+0.1 on
 the M4, 29+0.15 on Linux). The EPD test may not reach it if it clears the tt between positions - check that first.
+
+**2026-12-11 ~13:25 — M4: SPRT 129 H0, next the tt-exact-age bugfix SPRT (0.5.0-130).** SPRT 129 ended at 12:58 with
+H0 after 9488 games; branch renamed to dead/nullmove-margin (never merged, nothing to revert). The one run ordered and
+waiting for a machine is Volker's tt fix of 08:00; the Lauf C port is an open question, nothing else is approved.
+0.5.0-130 = tag on tt-exact-age (d3ea4f3, without the neutral warning fix 6a19afb - not rebased, the branch is pushed).
+EPD once to see whether the change is reached. SPRT as a bugfix: 130 is the base, Qapla HCE 1.0
+(new-versions/Qapla-HCE-1.0-mac) the challenger, bounds -2/+3, maxgames 50000 (memory: bugfixes stay - the fix goes
+only if 1.0 gets H1). Tournament depth on the M4: 19.5+0.1, 8 engines, srand 113462, random openings, caffeinate.
