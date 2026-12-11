@@ -756,3 +756,11 @@ up to 8 games of at most 2 samples probably lost on time - irrelevant for the es
 nullmove-margin), EPD 113104288 -> 129714685 (different, the change is reached). SPRT against Qapla HCE 1.0
 (new-versions/Qapla-HCE-1.0-mac) at the CLOP's 19.5+0.1, 8 engines, bounds -2/+3, srand 113452, state
 test/log/sprt-129.state, under caffeinate (tmp/run-sprt-129.sh).
+
+**2026-12-11 ~08:00 — Branch tt-exact-age, SPRT pending until a machine is free (Volker).** In the primary tt slot a
+non-pv entry never replaced an exact entry, whatever its age (the exact check came before the age check), so exact
+entries piled up over a game. Volker's fix: protect exact entries only from the current and the previous search.
+Commit d3ea4f3 on tt-exact-age (from release0.5), no tag yet. Not a measurement for the long time control question.
+Test as a bugfix (memory: bugfixes stay): the fixed version is the base, the old version the challenger; the fix is
+removed only if the old version gets H1. The change works across moves of a game, so tournament depth (19.5+0.1 on
+the M4, 29+0.15 on Linux). The EPD test may not reach it if it clears the tt between positions - check that first.
