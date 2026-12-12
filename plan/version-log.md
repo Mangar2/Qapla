@@ -2944,6 +2944,18 @@ Branch `se-margin`, on Qapla HCE 1.0. Big step against the long time control wea
   (2026-12-12 05:54 – ~07:15, Volker: it cannot win back a large part of the loss): Lynx −58 ±103, Carp −95 ±126,
   Vajolet2 −50 ±107; against HCE 1.0 at the same time control −42 ±69 on average, far from the +76 the weakness is.
 
+## 0.5.0-134 — eval values of HCE tuner run C
+
+Branch `lauf-c`, on 130 (release0.5 with the tt fix). The values of HCE tuner run C (NNUE training games part 02,
+teacher 2.0.0-005, fitted with a free scale - the scale itself is not ported) in the C++ eval: 706 of 875 values in
+12 files, 615 of them by 10 % or more (list: tmp/hce-tuner/port/changes-10pct.txt). Parity with the Python port:
+identical on 41632 + 390797 positions. Through the pawn value the null move material condition (80 → 90) and
+TB_CURSED_BONUS (95 → 119) move with the eval scale.
+- EPD wmtest depth 18: 111680990 (130: 113104288).
+- SPRT 134 against 130, 19.5+0.1 on the M4, 8 engines, srand 113475: started with bounds −2/+3 (normalized), stopped
+  at LLR 1.89 after 506 games and continued in the same state with bounds 30/40, model logistic (Volker): **H1
+  accepted after 520 games**, LLR 2.97, W 195 D 231 L 94 (2026-12-12 06:36 – 07:43). Merged into release0.5.
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
