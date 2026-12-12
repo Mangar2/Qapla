@@ -236,7 +236,7 @@ namespace ChessEval {
 		// Row 7 map per rook. Seems to be pretty useless in playingstrength but also does not hurt
 		static constexpr std::array<EvalValue, 8> ROOK_ROW_7_MAP = { {
 				// no rook, one rook, two rooks or more, not defined, queen(s), one rook and queen(s), two rooks or more and queen(s), not defined
-				{ 0, 0 }, { 10, 0 }, { 10, 0 }, { 0, 0 }, { 0, 0 }, { 20, 0 }, { 20, 0 }, { 0, 0 }
+				{ 0, 0 }, { 14, 9 }, { 23, 12 }, { 0, 0 }, { 0, 0 }, { 30, 3 }, { 21, 0 }, { 0, 0 }
 			} };
 
 		// Mobility Map
@@ -248,8 +248,10 @@ namespace ChessEval {
 			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
 			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
 			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
-			{ 0, -72 }, { 0, -36 }, { 0, -17 }, { 0, -8 }, { 0, 0 }, { 8, 8 }, { 12, 12 }, { 16, 16 },
-			{ 20, 20 }, { 25, 25 }, { 25, 25 }, { 25, 25 }, { 25, 25 }, { 25, 25 }, { 25, 25 }
+			// 0.5.0-137: the tuner run D had weakened the endgame values of 0..3 squares; restored to those of 052
+			// without an SPRT (Volker 2026-12-12): rare positions, too small an effect to measure, important where they occur
+			{ -16, -72 }, { -9, -36 }, { -3, -17 }, { -3, -8 }, { 0, 0 }, { 2, 5 }, {  6,  8 }, { 10,  8 },
+			{ 13, 17 }, { 17, 22 }, { 18, 26 }, { 18, 30 }, { 18, 31 }, { 18, 33 }, { 18, 35 }
 		} };
 
 		static const uint32_t INDEX_SIZE = 0x40 * 8;
@@ -261,12 +263,12 @@ namespace ChessEval {
 		static const uint32_t DOUBLE_ROOK_INDEX = 0x20;
 		static const uint32_t ROW_7_INDEX = 0x40;
 
-		static constexpr value_t _trapped[2] = { -50, -16 };
-		static constexpr value_t _openFile[2] = { 18, 6 };
-		static constexpr value_t _halfOpenFile[2] = { 10, 0 };
-		static constexpr value_t _protectsPP[2] = { 25, 0 };
-		static constexpr value_t _pinned[2] = { -23, 0 };
-		static constexpr value_t _doubleRook[2] = { -13, 0 };
+		static constexpr value_t _trapped[2] = { -53,  -8 };
+		static constexpr value_t _openFile[2] = { 13,  0 };
+		static constexpr value_t _halfOpenFile[2] = { 17, 6 };
+		static constexpr value_t _protectsPP[2] = { 14, 17 };
+		static constexpr value_t _pinned[2] = { -57, -22 };
+		static constexpr value_t _doubleRook[2] = {   7, -10 };
 
 		static constexpr array<EvalValue, INDEX_SIZE> EVAL_MAP_DEFAULT = [] {
 			array<EvalValue, INDEX_SIZE> map;

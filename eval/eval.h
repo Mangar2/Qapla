@@ -180,7 +180,7 @@ namespace ChessEval {
 			}();
 
 
-		static const value_t tempo = 8;
+		static const value_t tempo = 16;
 
 	};
 }
