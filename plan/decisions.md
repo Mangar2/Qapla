@@ -812,3 +812,13 @@ the Linux one is not directly comparable (Studio ≈ 9 min on Linux in depth, an
 faster relative to Vajolet2 / Carp there than on Linux, roughly 20–25 Elo against Carp). Volker: we are looking for
 large changes, not small ones, so this is accepted. qet gauntlet, 12 parallel, 256 MB hash, Syzygy for Qapla and
 Vajolet2 as in the Studio tournament, random openings srand 113473, pgn appended, tmp/nullmove-test/ on the Studio.
+
+## 2026-12-12 ~07:10 – 0.5.0-133 (SE margin 1 cp per ply) against the focus group on Linux (Volker)
+
+Third depth dependent term next to LMR (132, Windows) and the null move margin (129, Studio): the singular extension
+margin grows with 4 cp per ply (80 cp at depth 20), far more than the deep searches of other engines use, so the
+deeper Qapla searches the less often it extends. Big step: 1 cp per ply in PV and non PV nodes. Volker stopped the
+qcg tournament on Linux gracefully; qet starts once its last games are over (script waits for the engines). Same
+settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, 5 min + 1.1 s, 32 MB
+hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
+with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
