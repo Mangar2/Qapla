@@ -908,3 +908,10 @@ running until we know. Same state file, rounds raised to 1000 (run-focus-132b.cm
 combination of 129, 132 and 135 on 1.0, branch combo-129-132-135) was created on a misread instruction and deleted
 again, branch and tag, local and on GitHub (Volker: no combination before the single tests are done). The number
 0.5.0-138 is free again.
+
+## 2026-12-12 ~14:40 – Tournaments run on until there is a decision (Volker)
+
+Volker: the 600 games per candidate were an arbitrary choice of mine and grossly wrong - the tournaments run on until
+there is a decision. Linux 135: a waiting script (run-focus-135b.sh) continues the same state file with rounds=1000
+as soon as the first run (rounds=100) ends, log appended. Windows 132 already continues with rounds=1000, Studio 129
+was started with rounds=1000.
