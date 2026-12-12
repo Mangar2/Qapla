@@ -986,3 +986,10 @@ tournament keeps running), and leave Volker a full analysis with a proposal for 
 
 SPRT 137 stopped (D accepted by Volker, see the version log). My proposal, 1.0-003 against 1.0 at 19.5+0.1 on the M4
 as a second measurement for the night watch, declined: the M4 stays free tonight.
+
+## 2026-12-12 ~23:00 – SPRT 138 decided, Studio free
+
+Bug fix SPRT 138: H0 for the old rule after 8899 games - the fix stays, merged into release0.5 (it is already in
+1.0-003/004). The Studio is free; it stays reserved for the night watch analysis (Volker: use the Studio if the Linux
+tournament shows a clear problem). No other run there - nothing is open that a run could answer before the tournament
+results are in, and Volker wants the night quiet apart from the Linux tournament.
