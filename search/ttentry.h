@@ -252,6 +252,8 @@ namespace QaplaSearch {
 			// A non-pv entry never overwrites an exact entry of the current or the previous search. An exact
 			// entry of an older search is replaced like any other old entry - otherwise exact entries pile up
 			// over a game and block the primary slots for the rest of it.
+			// Bugfix, SPRT 0.5.0-130 at 19.5+0.1 (M4) with the old rule as challenger: H0 accepted after 10234
+			// games, bounds -2/+3, so the fix stays.
 			if (isExact() && isEntryFromCurrentOrPreviousSearch(ageIndicator)) return false;
 			// Former search entries are always overwritten
 			if (isEntryFromFormerSearch(ageIndicator)) return true;
