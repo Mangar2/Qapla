@@ -853,3 +853,14 @@ SPRT 134 (tuner run C against 130) stood at LLR 1.89 of ±2.94 with bounds −2/
 size, before run D (trainer with fixed zero points) is built; D then has to win against C. The state file keeps the
 games; bounds changed in it and on the command line. Model switched from normalized to logistic so that 30/40 are
 the Elo Volker reasoned in (60 % ≈ +70). Resumed with the 506 games: LLR 2.75 at once.
+
+## 2026-12-12 ~12:00 – 0.5.0-136 (HCE tuner run D) against 134 as a bugfix SPRT on the M4 (Volker)
+
+Run D: train.py with one reference entry of every table whose constant shift is undetermined pinned at its default
+(trainer commit c90b969), otherwise the command of run C; loss −25.2 % against the scaled defaults (C: −25.9 %). The
+king attack artefact of C (index 0 at −50) is gone. Volker approved smoothing the remaining non-monotone entries
+shown to him (knight/bishop/rook/queen mobility, connected pawn rank 6/7), each pooled to its rounded mean. Branch
+lauf-d from release0.5, tag 0.5.0-136, 586 literals. Parity identical on 41632 + 390797 positions. EPD 110357002
+(134: 111680990). As ordered, D is treated like a bugfix: D is the base, C (134) the gauntlet challenger, so D is
+only rejected if C reaches H1. Bounds −2/+3 (the standard ini, normalized), maxgames 50000, 19.5 s + 0.1 s and 8
+engines like SPRT 134, srand 113477.
