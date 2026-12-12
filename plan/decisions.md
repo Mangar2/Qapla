@@ -880,7 +880,7 @@ srand 113478. Version log: 136 stopped, replaced by 137.
 Linux baseline). Volker: continue, it is the most promising candidate, so more games there are worth the most. The
 tournament is set to 1000 rounds and keeps running unchanged; next look at 800 games (error about ±28, ~18:15).
 
-## 2026-12-12 ~12:50 – HCE tuner run E: run D on positions without a pending tactic (Volker)
+## 2026-12-12 ~12:10 – HCE tuner run E: run D on positions without a pending tactic (Volker)
 
 The positions with the largest relative deviation between D and the NNUE (|scale·HCE − NNUE| / max(1, |NNUE|/100),
 one per game) were all a queen up for one side with the NNUE near 0; the three drawn games showed why: the next move
