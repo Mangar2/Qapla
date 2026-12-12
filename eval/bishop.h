@@ -173,7 +173,9 @@ namespace ChessEval {
 			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
 			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
 			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
-			{ -28, -41 }, { -14, -15 }, { -4,  -6 }, { 2,  2 }, {  8, 8 }, { 12, 12 }, { 14, 16 }, { 16, 20 },
+			// 0.5.0-137: the tuner run D had weakened the endgame values of 0..3 squares; restored to those of 052
+			// without an SPRT (Volker 2026-12-12): rare positions, too small an effect to measure, important where they occur
+			{ -28, -72 }, { -14, -36 }, { -4, -17 }, { 2, -8 }, {  8, 8 }, { 12, 12 }, { 14, 16 }, { 16, 20 },
 			{ 19, 22 }, { 21, 22 }, { 24, 22 }, { 24, 24 }, { 24, 26 }, { 24, 27 }, { 25, 25 }
 		} };
 
