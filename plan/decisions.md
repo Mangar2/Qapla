@@ -926,3 +926,14 @@ Linux) between Linux 5 min + 1.1 s plus the Studio speed advantage (−56 ±28 +
 (with factor 1.48 instead of 1.8: +39 ±30). The interpolation adds an uncertainty of its own; Volker considers −66
 conservative. Decision: 129 counts as positive and goes into the final combination, which is tested as a whole on
 Linux.
+
+## 2026-12-12 ~15:55 – Studio: 129 stopped, bug fix SPRT 0.5.0-138 started (Volker)
+
+129 is decided (see above), further games on the Studio only refine a figure that is not needed. Volker: stop it and
+use the Studio for the null move verification fix. 129 stopped after 656 games at round 168 (state file kept).
+0.5.0-138 (branch nullmove-verify-next-move, on release0.5 5bce6c1): the verification no longer forbids null moves in
+its whole subtree, only its own first move is a real one - the same behaviour as 0.5.0-092 before 094 (in the 094 bug
+fix SPRT the old 092 got H1 after 30918 games; Volker now considers the subtree-wide ban the bug). EPD wmtest depth
+18: release0.5 111680990 → 138 106622490 nodes. Bug fix SPRT at tournament depth: 138 base, release0.5 challenger
+(gauntlet), 13.5+0.07, 12 engines, bounds −2/+3, maxgames 50000, opening seed 113491, tmp/nm-138/ on the Studio.
+Decision criterion: the fix stays unless release0.5 gets H1.
