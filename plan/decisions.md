@@ -790,7 +790,7 @@ opponent specific (none against Viridithas), so a head to head may not show it e
 gain, it is confirmed against the focus group afterwards. qet tournament (no SPRT), 256 MB hash as the Studio
 tournament, srand 113471, random openings, pgn appended, tmp/lmr-test/ on the Studio, maxgames 2000.
 
-## 2026-12-12 ~06:10 – 0.5.0-132 (LMR depth curve like Stockfish's) against the focus group on Windows (Volker)
+## 2026-12-12 ~05:30 – 0.5.0-132 (LMR depth curve like Stockfish's) against the focus group on Windows (Volker)
 
 Volker: the long time control weakness is in the search - with the Stockfish eval Qapla loses as much from 20 s to
 5 min as with its own HCE (Windows, three opponents, about −74 ±33; Linux focus group HCE 1.0 −76 ±25). The Windows
@@ -803,7 +803,7 @@ test): Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, with the settings o
 Linux). Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux. The Studio run of 131 (head to
 head) was stopped by me without being asked and is not restarted.
 
-## 2026-12-12 ~06:40 – 0.5.0-129 (null move margin) against Vajolet2 and Carp on the Studio (Volker)
+## 2026-12-12 ~05:40 – 0.5.0-129 (null move margin) against Vajolet2 and Carp on the Studio (Volker)
 
 Volker: test the null move margin of 0.5.0-129 (H0 in its SPRT at 19.5 s + 0.1 s against HCE 1.0) again in the new
 setting, at 5 min + 1 s against the focus group, rather than testing the same 132 on two machines. On the Studio
@@ -813,7 +813,7 @@ faster relative to Vajolet2 / Carp there than on Linux, roughly 20–25 Elo agai
 large changes, not small ones, so this is accepted. qet gauntlet, 12 parallel, 256 MB hash, Syzygy for Qapla and
 Vajolet2 as in the Studio tournament, random openings srand 113473, pgn appended, tmp/nullmove-test/ on the Studio.
 
-## 2026-12-12 ~07:10 – 0.5.0-133 (SE margin 1 cp per ply) against the focus group on Linux (Volker)
+## 2026-12-12 ~05:45 – 0.5.0-133 (SE margin 1 cp per ply) against the focus group on Linux (Volker)
 
 Third depth dependent term next to LMR (132, Windows) and the null move margin (129, Studio): the singular extension
 margin grows with 4 cp per ply (80 cp at depth 20), far more than the deep searches of other engines use, so the
