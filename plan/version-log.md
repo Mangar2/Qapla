@@ -2916,6 +2916,17 @@ form, values of our own). Neutral at 0 / 0 / 0 (EPD 113104288 identical, also wi
 - SPRT 129 against Qapla HCE 1.0, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, srand 113452: **H0 accepted after
   9488 games**, LLR −2.95, W 2152 D 5059 L 2277 (2026-12-10 21:11 – 2026-12-11 12:58).
 
+## 0.5.0-130 — tt: exact entries of older searches are replaceable (bugfix)
+
+Branch `tt-exact-age`, on Qapla HCE 1.0. A non-pv entry never overwrote an exact entry in the primary slot, whatever
+its age, so exact entries piled up over a game and blocked primary slots for the rest of it. Now only exact entries of
+the current or the previous search are protected.
+- EPD wmtest depth 18: 113104288, identical to 1.0 (the EPD test starts every position with an empty table, so the
+  change cannot be reached there).
+- SPRT 130 with the bug as challenger (bugfix rule): Qapla HCE 1.0 against 130, 19.5+0.1 on the M4, 8 engines, bounds
+  −2/+3, maxgames 50000, srand 113462: **H0 accepted after 10234 games**, LLR −2.95, from 1.0's view W 2299 D 5513
+  L 2422 (2026-12-11 13:21 – 2026-12-12 06:20). The fix stays, merged into release0.5.
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
