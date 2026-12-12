@@ -915,3 +915,14 @@ Volker: the 600 games per candidate were an arbitrary choice of mine and grossly
 there is a decision. Linux 135: a waiting script (run-focus-135b.sh) continues the same state file with rounds=1000
 as soon as the first run (rounds=100) ends, log appended. Windows 132 already continues with rounds=1000, Studio 129
 was started with rounds=1000.
+
+## 2026-12-12 ~15:10 – 129 (null move margin) counts as positive and goes into the final version (Volker)
+
+The Studio run (5 min + 1 s, 12 engines, 256 MB hash, Syzygy, no draw adjudication - the settings of the Studio
+10 min + 5 s tournament, not those of the Linux focus runs) has no own HCE 1.0 baseline. Expected HCE 1.0 result
+there, Carp and Vajolet2 together, interpolated on a log time scale (time per game in Linux seconds, Studio = 1.8 ×
+Linux) between Linux 5 min + 1.1 s plus the Studio speed advantage (−56 ±28 + 13 = −43 ±28, 366 s) and the Studio
+10 min + 5 s anchor (−103 ±30, 1620 s): −66 ±21 at 648 s. 129 measured −22 ±22 (569 games), so it recovers +44 ±30
+(with factor 1.48 instead of 1.8: +39 ±30). The interpolation adds an uncertainty of its own; Volker considers −66
+conservative. Decision: 129 counts as positive and goes into the final combination, which is tested as a whole on
+Linux.
