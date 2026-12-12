@@ -161,8 +161,7 @@ namespace QaplaSearch {
 			setWindowAtPlyStart(alpha, beta);
 			movesTried = 0;
 			_nodeType = childNodeType(parentNode._nodeType, isPVNode);
-			isVerifyingNullmove = parentNode.isVerifyingNullmove;
-			noNullmove = isVerifyingNullmove || parentNode.previousMove.isNullMove() || previousMove.isNullMove();
+			noNullmove = parentNode.previousMove.isNullMove() || previousMove.isNullMove();
 		}
 
 		/**
@@ -186,7 +185,6 @@ namespace QaplaSearch {
 			isImproving = from.isImproving;
 			sideToMoveIsInCheck = from.sideToMoveIsInCheck;
 			_nodeType = from._nodeType;
-			isVerifyingNullmove = from.isVerifyingNullmove;
 			noNullmove = from.noNullmove;
 		}
 
@@ -291,7 +289,6 @@ namespace QaplaSearch {
 			bestMove.setEmpty();
 			bestValue = -MAX_VALUE;
 			_nodeType = NodeType::PV;
-			isVerifyingNullmove = false;
 			noNullmove = true;
 			cutoff = Cutoff::NONE;
 			positionHash = position.computeBoardHash();
@@ -723,7 +720,6 @@ namespace QaplaSearch {
 		bool sideToMoveIsInCheck;
 		bool ttValueIsGreaterOrEqualBeta;
 		bool ttValueIsLessOrEqualAlpha;
-		bool isVerifyingNullmove;
 		bool isImproving;
 		value_t ttValue;
 		ply_t ttDepth;
