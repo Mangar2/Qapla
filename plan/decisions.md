@@ -833,3 +833,15 @@ identical on 41632 + 390797 positions with the tuned values (and with the defaul
 113104288). The new material values also reach the null move material condition (PAWN_VALUE_MG 80 → 90) and
 TB_CURSED_BONUS (PAWN_VALUE_EG 95 → 119), both in the eval scale, left as they are. SPRT 134 against 130 (the binary of
 release0.5's code), 19.5 s + 0.1 s as confirmed by Volker, 8 engines, bounds −2/+3, srand 113475.
+
+## 2026-12-12 ~07:15 – Linux: 133 (SE margin) stopped, 0.5.0-135 (history bonus cap at depth 10) instead (Volker)
+
+133 stood at −70 ±81 against HCE 1.0 after 73 games (−42 ±69 at the stop, 88 games): even the upper end stays far
+below the +76 of the weakness, so the SE margin is not a large cause. Candidates considered for the next one: null
+move verification (rejected by Volker, interacts with the null move margin test 129), hash size (excluded with
+existing data, Volker: the Studio 10 min + 5 s tournament had 256 MB, relatively far more room than 32 MB at
+5 min on Linux, and the weakness was larger there). Chosen: the history update at depth - the bonus 128·depth is
+capped at depth 20 only (about 2400 against a gravity of 14000, an update of a deep search moves an entry up to 17 %);
+big step: cap at depth 10. Branched from 1.0 (d42d971, before the tt fix merge) so it differs from the HCE 1.0
+baseline in this one point, like 132 and 133. Linux, same settings as 133, srand 113476, test/log/focus-135/.
+EPD for 135 still to do once a machine is free.
