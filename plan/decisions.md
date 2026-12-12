@@ -937,3 +937,19 @@ fix SPRT the old 092 got H1 after 30918 games; Volker now considers the subtree-
 18: release0.5 111680990 → 138 106622490 nodes. Bug fix SPRT at tournament depth: 138 base, release0.5 challenger
 (gauntlet), 13.5+0.07, 12 engines, bounds −2/+3, maxgames 50000, opening seed 113491, tmp/nm-138/ on the Studio.
 Decision criterion: the fix stays unless release0.5 gets H1.
+
+## 2026-12-12 ~16:20 – Plan to the release 1.0 (Volker, may change with new results)
+
+- The time stretch (1.0-time, 1.0-time2) is out: on the Studio it showed no advantage at long time controls either.
+- 1.0-002, when the SPRTs on the Studio (138) and the M4 (137) are done or decided early: 1.0 plus the decided fixes,
+  plus 135 (history cap depth 10), 132 (LMR depth curve) and 129 (null move margin 5/20/75) - none of the three
+  finally decided, all three with a positive tendency. No new eval values. Open: which base (1.0 or release0.5 with
+  tuner run C and the tt fix 130) and which SPRT-decided changes are meant.
+- On Linux: first the 15-engine tournament at 20+0.1 against the previous version. If it is not clearly worse (about
+  10-20 Elo), the same 15 engines at 5 min + 1 s; expected: the depth dependence at least partly reduced.
+- 1.0-003: 1.0-002 plus the eval of tuner run D (if it wins SPRT 137), again the 20+0.1 tournament. This is the
+  version to ship.
+- Release checks of 1.0-003: runs cleanly on Windows, Linux and the Studio; three PGO builds; final tournaments with
+  the usual opponents on Windows and Linux, a reduced one on the Studio (maybe a longer time control); a qet test run.
+- Not to forget: with Nalimov tables available, a 5-piece position must show the Nalimov mate (at the root or in the
+  search), not a search without a mate score. Check whether Nalimov tables were ever installed in the tests.
