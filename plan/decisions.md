@@ -845,3 +845,11 @@ capped at depth 20 only (about 2400 against a gravity of 14000, an update of a d
 big step: cap at depth 10. Branched from 1.0 (d42d971, before the tt fix merge) so it differs from the HCE 1.0
 baseline in this one point, like 132 and 133. Linux, same settings as 133, srand 113476, test/log/focus-135/.
 EPD for 135 still to do once a machine is free.
+
+## 2026-12-12 ~07:40 – SPRT 134 continued with bounds 30/40 (Volker)
+
+SPRT 134 (tuner run C against 130) stood at LLR 1.89 of ±2.94 with bounds −2/+3 after 506 games, a score of about
+60 %. Volker: continue the same run with H0 30 / H1 40 instead, so that the decision also says something about the
+size, before run D (trainer with fixed zero points) is built; D then has to win against C. The state file keeps the
+games; bounds changed in it and on the command line. Model switched from normalized to logistic so that 30/40 are
+the Elo Volker reasoned in (60 % ≈ +70). Resumed with the 506 games: LLR 2.75 at once.
