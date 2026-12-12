@@ -890,3 +890,12 @@ comment of the move played, depth 9) differs from the static HCE evaluation (def
 pawns - below a piece. Book positions without a search value stay. 625099 of 4415784 positions dropped, 3790685
 kept (nnue02-gap200.npz). Run E = command of D (trainer c90b969, --fit-scale, 1000 steps) on that set. On the M4
 beside SPRT 137 with nice and 2 threads (D took 13 minutes); both SPRT engines are slowed alike.
+
+## 2026-12-12 ~13:30 – Windows idle after 132 (600 games), waiting for Volker
+
+132 (LMR curve like Stockfish) ended at 600 games: +12 ±32 of the +76 (Lynx +3 ±54, Carp +44 ±59, Vajolet2 −11 ±53).
+Next proposed at 12:56: 138 = reverse futility pruning like Stockfish (to depth 19 instead of 12, about 25 cp per ply
+instead of 90·d + 84), not yet answered. A new search candidate is engine code Volker decides on. No independent run
+found: continuing 132 cannot move a mean of +12 near +76; run E (tuner on positions without pending tactics) needs
+its artefact review with Volker before a version exists. Cost: ~0.022 games/s of focus games per waiting hour.
+EPD for 135 done on the M4 meanwhile: 109160898 (1.0: 113104288), different - the change is active.
