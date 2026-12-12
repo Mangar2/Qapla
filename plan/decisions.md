@@ -822,3 +822,14 @@ qcg tournament on Linux gracefully; qet starts once its last games are over (scr
 settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, 5 min + 1.1 s, 32 MB
 hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
 with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
+
+## 2026-12-12 ~07:20 – SPRT 130 done, 0.5.0-134 (HCE tuner run C) SPRT on the M4 (Volker)
+
+SPRT 130 (tt fix as base, the old rule as challenger) ended with H0 after 10234 games, bounds −2/+3: the fix stays,
+merged into release0.5, which is now the newest best version. As ordered on 2026-12-11 for the free M4 (confirmed by
+Volker today): the values of HCE tuner run C (run-nnue02-scale, fitted with a free scale; the scale itself is not
+ported) went into the C++ eval, 706 values in 12 files, branch lauf-c, tag 0.5.0-134. Parity with the Python port:
+identical on 41632 + 390797 positions with the tuned values (and with the defaults before). EPD 111680990 (release0.5:
+113104288). The new material values also reach the null move material condition (PAWN_VALUE_MG 80 → 90) and
+TB_CURSED_BONUS (PAWN_VALUE_EG 95 → 119), both in the eval scale, left as they are. SPRT 134 against 130 (the binary of
+release0.5's code), 19.5 s + 0.1 s as confirmed by Volker, 8 engines, bounds −2/+3, srand 113475.
