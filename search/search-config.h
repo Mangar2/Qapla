@@ -171,9 +171,11 @@ namespace QaplaSearch {
 		// Quiescence - SHORT. qsAlphaSafetyMargin (quiescencese.cpp). No depth in it.
 		static constexpr bool optimizeQS = false;
 
-		// Singular extension - LONG. seTTMinDepthReduction, seDepthDivisor, sePvMarginConst, sePvMarginFactor,
-		// seNonPvMarginConst, seNonPvMarginFactor (search.cpp se()). The margin grows with the depth, and the
-		// extension is tried from depth 4 on.
+		// Singular extension - TOURNAMENT. seTTMinDepthReduction, seDepthDivisor, sePvMarginConst, sePvMarginFactor,
+		// seNonPvMarginConst, seNonPvMarginFactor (search.cpp se()). The margin grows with the depth, but the
+		// extension acts from depth 4 on, so tournament depth covers most of its range; it brings very little and
+		// is not worth a long tuning run (Volker 2026-12-12; 0.5.0-133, margin factor 1 instead of 4, showed no gain
+		// at 5 min + 1.1 s).
 		static constexpr bool optimizeSE = false;
 
 		// Correction history - TOURNAMENT. chPawnWeight, chMaterialWeight, chMoveWeight, chMaxCorrection, chMaxStep,
