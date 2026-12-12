@@ -688,12 +688,14 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 	if (node.ttValue != NO_VALUE && (node.ttValue < -MIN_MATE_VALUE || node.ttValue > MIN_MATE_VALUE)) return 0;
 
 	// The margin the remaining moves must fail below to make the tt move singular. PV and non
-	// PV nodes get their own values, the tt value is a much weaker information in a non PV node
+	// PV nodes get their own values, the tt value is a much weaker information in a non PV node.
+	// Test of the weakness at long time controls (Volker 2026-12-12): 1 cp per ply instead of 4 in both, so the
+	// margin grows much more slowly with the depth and deep searches still extend (80 cp at depth 20 before).
 	node.setSE(IS_PV
 		? tunable<SearchConfig::optimizeSE, "sePvMarginConst", 1, -100, 300>()
-			+ tunable<SearchConfig::optimizeSE, "sePvMarginFactor", 4, 0, 100>() * depth
+			+ tunable<SearchConfig::optimizeSE, "sePvMarginFactor", 1, 0, 100>() * depth
 		: tunable<SearchConfig::optimizeSE, "seNonPvMarginConst", 0, -100, 300>()
-			+ tunable<SearchConfig::optimizeSE, "seNonPvMarginFactor", 4, 0, 100>() * depth);
+			+ tunable<SearchConfig::optimizeSE, "seNonPvMarginFactor", 1, 0, 100>() * depth);
 	_computingInfo._nodesSearched++;
 
 	// Cutoffs checks all kind of cutoffs including futility, nullmove, bitbase and others 
