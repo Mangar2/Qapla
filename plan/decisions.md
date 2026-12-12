@@ -873,3 +873,9 @@ positions, an effect too small to measure, important where they occur. 0.5.0-137
 eight entries. EPD 111564863 (136: 110357002). SPRT 136 stopped at 376 games (LLR −0.27), restarted as 137 against 134
 with the same settings (D as base, C as gauntlet challenger, −2/+3, maxgames 50000, 19.5 s + 0.1 s, 8 engines),
 srand 113478. Version log: 136 stopped, replaced by 137.
+
+## 2026-12-12 ~12:00 – Studio: null move margin 129 continues past 400 games (Volker)
+
+129 reached the planned 400 games at +39 ±39 (Carp +58 ±58, Vajolet2 +19 ±51; Studio, not directly comparable to the
+Linux baseline). Volker: continue, it is the most promising candidate, so more games there are worth the most. The
+tournament is set to 1000 rounds and keeps running unchanged; next look at 800 games (error about ±28, ~18:15).
