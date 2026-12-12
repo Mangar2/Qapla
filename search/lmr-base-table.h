@@ -42,8 +42,11 @@ namespace QaplaSearch {
 		static constexpr std::array<int32_t, POINTS> MOVE_POINTS = { 2, 5, 9, 16, 30 };
 		static constexpr std::array<int32_t, POINTS> DEPTH_POINTS = { 1, 4, 8, 15, 30 };
 		// The depth curve at its last point is fixed: scaling one curve up and the other down by the same factor
-		// gives the same table, so one value must not move.
-		static constexpr int32_t DEPTH_LAST_VALUE = 55;
+		// gives the same table, so one value must not move. It is also the only value beyond depth 15, where
+		// the tuning runs hardly ever searched. 55 (until 1.0) let the reduction grow almost linearly with the
+		// depth, to about 19 plies in a cut node at depth 30; 40 keeps the growth beyond depth 15 small
+		// (Volker 2026-12-11, test of the weakness at long time controls).
+		static constexpr int32_t DEPTH_LAST_VALUE = 40;
 
 		/**
 		 * Builds the table from the values of the two curves at their points
