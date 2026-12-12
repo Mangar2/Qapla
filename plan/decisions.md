@@ -953,3 +953,14 @@ Decision criterion: the fix stays unless release0.5 gets H1.
   the usual opponents on Windows and Linux, a reduced one on the Studio (maybe a longer time control); a qet test run.
 - Not to forget: with Nalimov tables available, a 5-piece position must show the Nalimov mate (at the root or in the
   search), not a search without a mate score. Check whether Nalimov tables were ever installed in the tests.
+
+## 2026-12-12 ~22:40 – 1.0-003 and 1.0-004 built for Linux (Volker)
+
+Volker starts them on Linux himself before the night, although no result is final yet.
+- 1.0-003 (branch release1.0): the base the focus candidates were measured on (1.0 plus behaviour-neutral commits,
+  d5fc08b) plus 135 (history cap depth 10), 132 (LMR depth curve), 129 (null move margin 5/20/75, active again) and
+  the 138 null move verification fix. No eval change, no tt fix 130, no time stretch.
+- 1.0-004 (branch release1.0-d): 1.0-003 plus the eval files of 0.5.0-137 (tuner run D, smoothed, endgame
+  penalties 0..3 squares restored).
+- EPD wmtest depth 18 on Linux: 1.0 113104288, 1.0-003 136489388, 1.0-004 130440297 nodes.
+- Binaries: ~/chess/release05/versions/Qapla_HCE_1.0-003 and Qapla_HCE_1.0-004 on Linux.
