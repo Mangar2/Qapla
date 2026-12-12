@@ -802,3 +802,13 @@ test): Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, with the settings o
 (5 min + 1.1 s, 32 MB hash, book8ply random, draw adjudication from move 80), 15 parallel on Windows (same CPU as
 Linux). Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux. The Studio run of 131 (head to
 head) was stopped by me without being asked and is not restarted.
+
+## 2026-12-12 ~06:40 – 0.5.0-129 (null move margin) against Vajolet2 and Carp on the Studio (Volker)
+
+Volker: test the null move margin of 0.5.0-129 (H0 in its SPRT at 19.5 s + 0.1 s against HCE 1.0) again in the new
+setting, at 5 min + 1 s against the focus group, rather than testing the same 132 on two machines. On the Studio
+only Vajolet2 2.8 and Carp 2.0.0 (Volker: enough for now). There is no HCE 1.0 baseline on the Studio at 5 min + 1 s;
+the Linux one is not directly comparable (Studio ≈ 9 min on Linux in depth, and Qapla computes about 11 % / 30 %
+faster relative to Vajolet2 / Carp there than on Linux, roughly 20–25 Elo against Carp). Volker: we are looking for
+large changes, not small ones, so this is accepted. qet gauntlet, 12 parallel, 256 MB hash, Syzygy for Qapla and
+Vajolet2 as in the Studio tournament, random openings srand 113473, pgn appended, tmp/nullmove-test/ on the Studio.
