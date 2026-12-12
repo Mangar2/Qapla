@@ -225,6 +225,16 @@ namespace QaplaSearch {
 		}
 
 		/**
+		 * returns true, if the entry is from the current search or from the search directly before it.
+		 * The age indicator wraps around, so an entry exactly a multiple of its range older counts as current.
+		 */
+		bool isEntryFromCurrentOrPreviousSearch(int32_t ageIndicator) const {
+			const int32_t previous = (ageIndicator - 1) & getAgeIndicatorRangeMask();
+			const int32_t entryAge = int32_t(getAgeIndicator());
+			return entryAge == ageIndicator || entryAge == previous;
+		}
+
+		/**
 		 * checks if the new entry is more valuable to store than the current entry
 		 * Tested, but not good: overwrite less, if no hash move is provided
 		 */
@@ -239,8 +249,10 @@ namespace QaplaSearch {
 			} 			
 			// A new search for the same position will always overwrite the old search result
 			if (sameHash) return true;
-			// We never overwrite pv entries without fail high/fail low with a new non-pv entry
-			if (isExact()) return false;
+			// A non-pv entry never overwrites an exact entry of the current or the previous search. An exact
+			// entry of an older search is replaced like any other old entry - otherwise exact entries pile up
+			// over a game and block the primary slots for the rest of it.
+			if (isExact() && isEntryFromCurrentOrPreviousSearch(ageIndicator)) return false;
 			// Former search entries are always overwritten
 			if (isEntryFromFormerSearch(ageIndicator)) return true;
 			// We always keep positions with a best move - having best moves gives a big advantage
