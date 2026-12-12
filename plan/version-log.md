@@ -2974,6 +2974,17 @@ restored to those of 052 without an SPRT of their own (Volker).
   maxgames 50000, opening seed 113478: **stopped undecided after 8159 games** (Volker 2026-12-12 ~22:55), LLR −0.58,
   W 1926 D 4289 L 1945 (134's view). Volker: C and D are close enough that D can be used; it goes into 1.0-004.
 
+## 0.5.0-138 — the null move verification forbids the null move only for its own first move
+
+Branch `nullmove-verify-next-move`, on release0.5 5bce6c1 (Volker 2026-12-12): the flag `isVerifyingNullmove`, which
+the children inherited, forbade the null move in the whole subtree of the verification. Removed - the verification
+searches the node's own moves, so the first move is a real one, below it null moves are allowed again (the behaviour
+of 0.5.0-092 before 094). Volker considers the subtree-wide ban a bug.
+- EPD wmtest depth 18: 106622490 (release0.5 5bce6c1: 111680990).
+- **Bug fix SPRT, release0.5 5bce6c1 as challenger against 138** at tournament depth, 13.5+0.07 on the Studio,
+  12 engines, bounds −2/+3, maxgames 50000, opening seed 113491: **H0 accepted after 8899 games**, LLR −2.98,
+  W 1916 D 4942 L 2041 (release0.5's view). The fix stays; merged into release0.5 and part of 1.0-003/1.0-004.
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
