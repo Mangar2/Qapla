@@ -82,16 +82,8 @@ namespace QaplaSearch {
 		// Tested 0.4.0-056: 2 in cut nodes with an upper bound tt value: -3.4 Elo, 13138 games
 		static const ply_t IIR_REDUCTION = 1;
 
-		// Set to true to make the late move reduction and move count pruning parameters
-		// settable by UCI, see tunable.h
-		static constexpr bool optimizeLMR = false;
-		// Set to true to make the four late move reduction divisors (PV, tt pv, cut, all) settable by UCI
-		static constexpr bool optimizeLmrDivisor = false;
-
 		static const bool USE_HASH_IN_QUIESCENSE = true;
 		static const bool EVADES_CHECK_IN_QUIESCENSE = true;
-		// Set to true to make the quiescence parameters settable by UCI, see tunable.h
-		static constexpr bool optimizeQS = false;
 
 		static const bool DO_MOVE_ORDERING_STATISTIC = false;
 		static const bool CLEAR_ORDERING_STATISTIC_BEFORE_EACH_MOVE = false;
@@ -104,20 +96,12 @@ namespace QaplaSearch {
 		// the defaults of seNonPvMargin*, seTTMinDepthReduction 3 and seDepthDivisor 263,
 		// they belong to tag 0.4.0-032 and have to come back when this is switched on again.
 		static constexpr bool DO_SE_IN_NON_PV = false;
-		// Set to true to make the singular extension parameters settable by UCI, see tunable.h
-		static constexpr bool optimizeSE = false;
 
 		// Multi cut, computed within the singular extension search, see se(). Switched off
 		// together with the non pv singular extension, it lives inside that search
 		static const bool DO_MULTI_CUT = false;
 
 		static const bool DO_PASSED_PAWN_EXTENSIONS = false;
-
-		// Set to true to make the correction history values settable by UCI, see tunable.h and correction-history.h
-		static constexpr bool optimizeCorrectionHistory = false;
-
-		// Set to true to make the futility margins settable by UCI, see tunable.h
-		static constexpr bool optimizeFutility = false;
 
 		// SEE pruning (Volker 2026-11-28): a move whose static exchange value falls below a margin is skipped.
 		// Three kinds, each switchable on its own: captures (the value comes from the move ordering,
@@ -126,24 +110,10 @@ namespace QaplaSearch {
 		static constexpr bool DO_SEE_PRUNING_CAPTURES = true;
 		static constexpr bool DO_SEE_PRUNING_CHECKS = true;
 		static constexpr bool DO_SEE_PRUNING_QUIET = true;
-		// Set to true to make the SEE pruning margins settable by UCI, see tunable.h
-		static constexpr bool optimizeSeePruning = false;
-		// Set to true to make the null move reduction and verification depth settable by UCI, see tunable.h
-		static constexpr bool optimizeNullmove = false;
-
-		// Set to true to make the ProbCut margin settable by UCI, see tunable.h (ProbCut is switched off, see
-		// Search::isProbCut)
-		static constexpr bool optimizeProbCut = false;
 		// ProbCut searches the capture this many plies shallower than the node; from this depth on, so that the
 		// reduced search is at least one ply deep
 		static constexpr ply_t PROBCUT_REDUCTION = 4;
 		static constexpr ply_t PROBCUT_MIN_DEPTH = 5;
-
-		// Set to true to make the history (butterfly board) bonus and gravity settable by UCI, see tunable.h
-		static constexpr bool optimizeHistory = false;
-
-		// Set to true to make the aspiration window size settable by UCI, see tunable.h
-		static constexpr bool optimizeAspiration = false;
 
 		/**
 		 * Extra draft a tablebase answer is stored with. The answer does not depend on
@@ -152,9 +122,6 @@ namespace QaplaSearch {
 		 */
 		static constexpr ply_t TABLEBASE_TT_DEPTH_BONUS = 6;
 
-		// Set to true to make the time management settable by UCI, see tunable.h
-		static constexpr bool optimizeTime = false;
-
 		// Futility Pruning (in move loop) - predicts the reverse futility pruning will cut
 		static const ply_t FUTILITY_DEPTH = 7;
 		static const uint32_t FUTILITY_PRUNING_MIN_MOVE_NUMBER = 3;
@@ -162,6 +129,90 @@ namespace QaplaSearch {
 		static const Rank PASSED_PAWN_EXTENSION_WHITE_MIN_TARGET_RANK = Rank::R7;
 		static const Rank PASSED_PAWN_EXTENSION_BLACK_MIN_TARGET_RANK = Rank::R2;
 
+
+		// =============================================================================================================
+		// Tuning groups (Volker 2026-12-12)
+		//
+		// Every tunable search value (tunable<FLAG, "name", default, min, max>(), see tunable.h) belongs to exactly one
+		// group below. Setting a group flag to true makes all values of the group UCI options; a CLOP tunes one group
+		// at a time (never more than 10 values, see CLAUDE.md). Each group names the time control it must be tuned
+		// at, so that a value is never tuned at a depth it does not reach:
+		//
+		//   SHORT       5 s + 0.01 s, Linux, 30 games in parallel - the value acts at every depth a short game
+		//               reaches
+		//   TOURNAMENT  20 s + 0.1 s, Linux, 15 games in parallel - the value depends on the depth, directly or
+		//               through state the search builds up (history tables)
+		//   LONG        5 min + 1.1 s, Linux, 15 games in parallel - the value acts at depths only long games reach
+		//               (the long time control weakness, 2026-12-12)
+		//
+		// The time controls hold for one engine at the Linux nodes per second of its setting; on another machine the
+		// time is scaled by the nodes per second (CLAUDE.md, "Short time control or tournament depth"):
+		//   Linux, 15 in parallel: about 2.7 M nodes/s per engine (qet --systemtest)
+		//   Linux, 30 in parallel: about 1.9 M nodes/s per engine (derived from 20+0.1 at 15 = 29+0.15 at 30; to be
+		//                          measured with qet --systemtest)
+		//
+		// ANCHOR: a value that must not be tuned together with its group, because scaling it against the others
+		// gives the same search - it is tuned alone, the others then serve as its anchor. Anchors are compile time
+		// constants today and named in their group.
+		// =============================================================================================================
+
+		// LMR - LONG. The reduction table and its adjustments (search.cpp lmrMoveValues, lmrDepthValues,
+		// computeLmr): lmrMove2, lmrMove5, lmrMove9, lmrMove16, lmrMove30, lmrDepth1, lmrDepth4, lmrDepth8,
+		// lmrDepth15, lmrPassedPawnDivisorAdd, lmrNotImprovingAdd - 11 values, more than one run takes: split it.
+		// The table also drives move count pruning and the quiet SEE pruning depth. LONG because lmrDepth15 acts at
+		// depth 15 and beyond only, and the move curve acts at every depth.
+		// ANCHOR: LmrBaseTable::DEPTH_LAST_VALUE (lmr-base-table.h), the depth curve at depth 30.
+		static constexpr bool optimizeLMR = false;
+
+		// LMR divisors - TOURNAMENT. lmrPvDivisor, lmrTtPvDivisor, lmrCutDivisor, lmrAllDivisor (search.cpp).
+		// Never in one run with LMR: the divisors scale the table the curves build (numerator and denominator).
+		static constexpr bool optimizeLmrDivisor = false;
+
+		// Quiescence - SHORT. qsAlphaSafetyMargin (quiescencese.cpp). No depth in it.
+		static constexpr bool optimizeQS = false;
+
+		// Singular extension - LONG. seTTMinDepthReduction, seDepthDivisor, sePvMarginConst, sePvMarginFactor,
+		// seNonPvMarginConst, seNonPvMarginFactor (search.cpp se()). The margin grows with the depth, and the
+		// extension is tried from depth 4 on.
+		static constexpr bool optimizeSE = false;
+
+		// Correction history - TOURNAMENT. chPawnWeight, chMaterialWeight, chMoveWeight, chMaxCorrection, chMaxStep,
+		// chLearnRate (correction-history.h). The tables are filled by the search.
+		static constexpr bool optimizeCorrectionHistory = false;
+
+		// Futility - TOURNAMENT. Reverse futility rfpDepthLimit, rfpMargin, rfpDepthFactor, rfpBase,
+		// rfpImprovingBonus, rfpBestValueDivisor; move loop futility futDepthFactor, futBase, futImprovingMalus
+		// (search-node.h) - 9 values. The margins grow with the depth up to depth 12 (reverse) and 7 (move loop).
+		static constexpr bool optimizeFutility = false;
+
+		// SEE pruning - TOURNAMENT. seePruneCapture, seePruneCheck, seePruneQuiet (search.cpp). The margins are
+		// multiplied by the depth (quiet moves: by the reduced depth squared).
+		static constexpr bool optimizeSeePruning = false;
+
+		// Null move - LONG. nullmoveRConst, nullmoveRDepth, nullmoveREval, nullmoveREvalCap, nullmoveVerifyDepth
+		// (search.cpp); with the margin of 0.5.0-129 also nullmoveEvalDepth, nullmoveEvalImproving, nullmoveEvalConst.
+		// The reduction grows with the depth, the verification starts at depth 10.
+		static constexpr bool optimizeNullmove = false;
+
+		// ProbCut - TOURNAMENT. probCutMargin (search.cpp). ProbCut is switched off, see Search::isProbCut.
+		static constexpr bool optimizeProbCut = false;
+
+		// History - LONG. historyBonusOffset, historyGravity (butterfly-boards.h), contHistWeight, contHistWeight2
+		// (moveprovider.h), lmrHistoryFactor (search.cpp). The tables are built by the search; the bonus is capped
+		// at a depth (0.5.0-036 won at a short time control and was worth nothing at tournament depth; the cap is
+		// reached at depth 20 only).
+		// ANCHOR: the slope 128 of the bonus (butterfly-boards.h computeChange) - scaling every constant of the
+		// update by one factor changes nothing. Not tunable today: the cap 128 * 20 (a constant, LONG).
+		static constexpr bool optimizeHistory = false;
+
+		// Aspiration window - TOURNAMENT. awDepthFactor, awValueFactor, awRetryFactor, awMinSize
+		// (aspirationwindow.h). The window depends on the depth.
+		static constexpr bool optimizeAspiration = false;
+
+		// Time management - TOURNAMENT. timeNormalFactor, timeCriticalFactor, timeSuddenDeathFactor, timeBookFactor
+		// (searchstate.h), movesToGoStart, movesToGoKeep, movesToGoSmoothing, timeShareMin, timeShareMax,
+		// timeShareHalfTime (clockmanager.h) - 10 values. Tuned at the time control it is meant for.
+		static constexpr bool optimizeTime = false;
 	};
 }
 
