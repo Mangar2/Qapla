@@ -487,7 +487,7 @@ namespace {
 	template <bool OPT>
 	std::array<int32_t, LmrBaseTable::POINTS> lmrDepthValues() {
 		return { tunable<OPT, "lmrDepth1", 9, 0, 14>(), tunable<OPT, "lmrDepth4", 19, 0, 26>(),
-			tunable<OPT, "lmrDepth8", 21, 0, 42>(), tunable<OPT, "lmrDepth15", 32, 0, 70>(),
+			tunable<OPT, "lmrDepth8", 21, 0, 42>(), tunable<OPT, "lmrDepth15", 23, 0, 70>(),
 			LmrBaseTable::DEPTH_LAST_VALUE };
 	}
 
