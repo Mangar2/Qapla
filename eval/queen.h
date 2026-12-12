@@ -138,7 +138,7 @@ namespace ChessEval {
 
 		static constexpr value_t _pinned[2] = { 0, 0 };
 
-		static constexpr std::array<EvalValue, 2> QUEEN_PROPERTY_MAP_DEFAULT = { { { 43, 64 }, { -7, -7 } } };
+		static constexpr std::array<EvalValue, 2> QUEEN_PROPERTY_MAP_DEFAULT = { { {  0,  0 }, { -38, -27 } } };
 		static inline std::string QUEEN_PROPERTY_INFO[2] = {
 			"", "<pin>"
 		};
@@ -151,9 +151,9 @@ namespace ChessEval {
 			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
 			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
 			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
-			{   0, -72 }, {  -4, -35 }, {   2, -17 }, {  1, -8 }, { 2, -2 }, { 3, 0 }, { 4, 0 }, { 6, 2 }, { 7, 3 }, {  8,  8 },
-			{  7, 11 }, {  8, 14 }, {  8, 17 }, {  8, 20 }, {  9, 20 }, {  7, 24 }, {  7, 24 }, {  7, 22 }, { 10, 19 }, { 12, 15 },
-			{ 16,  8 }, { 15, 11 }, { 12, 13 }, { 12,  6 }, { 11,  9 }, { 11,  8 }, { 10,  8 }, { 10,  8 }, { 10, 10 }, { 10, 10 }
+			{   -3, -72 }, {  -3, -35 }, {   1, -17 }, {  0, -7 }, { 0,  0 }, { 3, 0 }, { 3, 1 }, { 5, 3 }, { 6, 5 }, {  6,  10 },
+			{  6, 13 }, {  6, 16 }, {  6, 19 }, {  6, 23 }, {  6, 23 }, {  6, 27 }, {  6, 27 }, {  6, 25 }, {  9, 22 }, { 11, 18 },
+			{ 15,  10 }, { 15, 13 }, { 12, 14 }, { 12,  8 }, { 11,  11 }, { 11,  9 }, { 10,  9 }, { 10,  8 }, { 10, 10 }, { 10, 10 }
 		} };
 
 #ifndef PARAM_OPTIMIZE_QUEEN
