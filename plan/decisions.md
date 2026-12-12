@@ -981,3 +981,8 @@ new games opponent by opponent with it. If a version plays clearly worse - at le
 the upper end of its ± below the expectation - I start the analysis on my own: check the composition (diffs, values,
 binaries), measure the single contributions on the Studio at tournament depth (once SPRT 138 is over, the Linux
 tournament keeps running), and leave Volker a full analysis with a proposal for the morning.
+
+## 2026-12-12 ~23:00 – M4 free tonight (Volker)
+
+SPRT 137 stopped (D accepted by Volker, see the version log). My proposal, 1.0-003 against 1.0 at 19.5+0.1 on the M4
+as a second measurement for the night watch, declined: the M4 stays free tonight.
