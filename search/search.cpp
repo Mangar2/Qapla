@@ -313,16 +313,14 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 		result = false;
 	}
 	*/
-	// Switched off: the null move only from a margin above beta, shrinking with the depth and when the position is
-	// improving - eval >= beta - x * depth - y * improving + z, 5 / 20 / 75 from a CLOP (0 / 0 / 0 is the condition
-	// below). SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games, bounds -2/+3.
-	// else if (node.adjustedEval < node.beta
-	// 	- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 5, 0, 20>() * depth
-	// 	- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 20, 0, 80>() * node.isImproving
-	// 	+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 75, 0, 400>()) {
-	// 	return false;
-	// }
-	else if (node.adjustedEval < node.beta) {
+	// The null move only from a margin above beta, shrinking with the depth and when the position is improving:
+	// eval >= beta - x * depth - y * improving + z, 5 / 20 / 75 from a CLOP (0 / 0 / 0 is the former eval >= beta).
+	// SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games, bounds -2/+3. Taken into 1.0-003
+	// for the long time control: at 5 min + 1 s against Carp and Vajolet2 it recovered part of the loss (Volker).
+	else if (node.adjustedEval < node.beta
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 5, 0, 20>() * depth
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 20, 0, 80>() * node.isImproving
+		+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 75, 0, 400>()) {
 		return false;
 	}
 	else if (position.getMaterialValue(position.isWhiteToMove()).midgame() + MaterialBalance::PAWN_VALUE_MG < node.beta) {
