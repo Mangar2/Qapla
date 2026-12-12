@@ -582,6 +582,8 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	// The verification of a null move cutoff searches the node's own moves, so the side to move has to play a real move
 	// first. Below that move null moves are allowed again: the verification must not search its whole subtree without
 	// them (0.5.0-094 did, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
+	// Bug fix SPRT, the old release0.5 as challenger against 0.5.0-138 at 13.5+0.07 (Studio, tournament depth), bounds
+	// -2/+3: H0 accepted after 8899 games; the fix stays.
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
 	computeMoves(position, node);
