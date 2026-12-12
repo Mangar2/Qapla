@@ -41,8 +41,9 @@ namespace QaplaSearch {
 		// reduced), after the last point both curves stay constant.
 		static constexpr std::array<int32_t, POINTS> MOVE_POINTS = { 2, 5, 9, 16, 30 };
 		static constexpr std::array<int32_t, POINTS> DEPTH_POINTS = { 1, 4, 8, 15, 30 };
-		// The depth curve at its last point is fixed: scaling one curve up and the other down by the same factor
-		// gives the same table, so one value must not move.
+		// The depth curve at its last point is the anchor of the table: scaling one curve up and the other down by
+		// the same factor gives the same table, so this value is never tuned together with the others - only alone,
+		// as the UCI option lmrDepth30 (see search-config.h).
 		static constexpr int32_t DEPTH_LAST_VALUE = 55;
 
 		/**

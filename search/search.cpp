@@ -313,16 +313,14 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 		result = false;
 	}
 	*/
-	// Switched off: the null move only from a margin above beta, shrinking with the depth and when the position is
-	// improving - eval >= beta - x * depth - y * improving + z, 5 / 20 / 75 from a CLOP (0 / 0 / 0 is the condition
-	// below). SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games, bounds -2/+3.
-	// else if (node.adjustedEval < node.beta
-	// 	- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 5, 0, 20>() * depth
-	// 	- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 20, 0, 80>() * node.isImproving
-	// 	+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 75, 0, 400>()) {
-	// 	return false;
-	// }
-	else if (node.adjustedEval < node.beta) {
+	// The null move only from a margin above beta, shrinking with the depth and when the position is improving -
+	// eval >= beta - x * depth - y * improving + z. The defaults 0 / 0 / 0 are the plain condition eval >= beta.
+	// 5 / 20 / 75 from a CLOP: SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games,
+	// bounds -2/+3; against the focus group at 5 min + 1 s (Studio) it counts as positive (Volker 2026-12-12).
+	else if (node.adjustedEval < node.beta
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 0, 0, 20>() * depth
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 0, 0, 80>() * node.isImproving
+		+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 0, 0, 400>()) {
 		return false;
 	}
 	else if (position.getMaterialValue(position.isWhiteToMove()).midgame() + MaterialBalance::PAWN_VALUE_MG < node.beta) {
@@ -488,7 +486,7 @@ namespace {
 	std::array<int32_t, LmrBaseTable::POINTS> lmrDepthValues() {
 		return { tunable<OPT, "lmrDepth1", 9, 0, 14>(), tunable<OPT, "lmrDepth4", 19, 0, 26>(),
 			tunable<OPT, "lmrDepth8", 21, 0, 42>(), tunable<OPT, "lmrDepth15", 32, 0, 70>(),
-			LmrBaseTable::DEPTH_LAST_VALUE };
+			tunable<OPT, "lmrDepth30", LmrBaseTable::DEPTH_LAST_VALUE, 0, 110>() };
 	}
 
 	const LmrBaseTable LMR_BASE_TABLE = [] {

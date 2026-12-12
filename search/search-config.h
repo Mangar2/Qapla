@@ -151,9 +151,9 @@ namespace QaplaSearch {
 		//   Linux, 30 in parallel: about 1.9 M nodes/s per engine (derived from 20+0.1 at 15 = 29+0.15 at 30; to be
 		//                          measured with qet --systemtest)
 		//
-		// ANCHOR: a value that must not be tuned together with its group, because scaling it against the others
-		// gives the same search - it is tuned alone, the others then serve as its anchor. Anchors are compile time
-		// constants today and named in their group.
+		// ANCHOR: a value that must not be tuned together with the rest of its group, because scaling it against
+		// the others gives the same search. It is exposed by the group flag like the others, but a CLOP run takes
+		// it alone (only its --clopvalue) - the others then serve as its anchor.
 		// =============================================================================================================
 
 		// LMR - LONG. The reduction table and its adjustments (search.cpp lmrMoveValues, lmrDepthValues,
@@ -161,7 +161,8 @@ namespace QaplaSearch {
 		// lmrDepth15, lmrPassedPawnDivisorAdd, lmrNotImprovingAdd - 11 values, more than one run takes: split it.
 		// The table also drives move count pruning and the quiet SEE pruning depth. LONG because lmrDepth15 acts at
 		// depth 15 and beyond only, and the move curve acts at every depth.
-		// ANCHOR: LmrBaseTable::DEPTH_LAST_VALUE (lmr-base-table.h), the depth curve at depth 30.
+		// ANCHOR: lmrDepth30, the depth curve at depth 30 (default LmrBaseTable::DEPTH_LAST_VALUE). Tested: 0.5.0-131
+		// (40) stopped after 212 games; 0.5.0-132 (26, with lmrDepth15 23) against the focus group at 5 min + 1.1 s.
 		static constexpr bool optimizeLMR = false;
 
 		// LMR divisors - TOURNAMENT. lmrPvDivisor, lmrTtPvDivisor, lmrCutDivisor, lmrAllDivisor (search.cpp).
@@ -172,7 +173,8 @@ namespace QaplaSearch {
 		static constexpr bool optimizeQS = false;
 
 		// Singular extension - TOURNAMENT. seTTMinDepthReduction, seDepthDivisor, sePvMarginConst, sePvMarginFactor,
-		// seNonPvMarginConst, seNonPvMarginFactor (search.cpp se()). The margin grows with the depth, but the
+		// seNonPvMarginConst, seNonPvMarginFactor (search.cpp se()). seNonPv* are not reached while
+		// DO_SE_IN_NON_PV is false - leave them out of a run then. The margin grows with the depth, but the
 		// extension acts from depth 4 on, so tournament depth covers most of its range; it brings very little and
 		// is not worth a long tuning run (Volker 2026-12-12; 0.5.0-133, margin factor 1 instead of 4, showed no gain
 		// at 5 min + 1.1 s).
@@ -191,20 +193,23 @@ namespace QaplaSearch {
 		// multiplied by the depth (quiet moves: by the reduced depth squared).
 		static constexpr bool optimizeSeePruning = false;
 
-		// Null move - LONG. nullmoveRConst, nullmoveRDepth, nullmoveREval, nullmoveREvalCap, nullmoveVerifyDepth
-		// (search.cpp); with the margin of 0.5.0-129 also nullmoveEvalDepth, nullmoveEvalImproving, nullmoveEvalConst.
-		// The reduction grows with the depth, the verification starts at depth 10.
+		// Null move - LONG. Reduction and verification: nullmoveRConst, nullmoveRDepth, nullmoveREval,
+		// nullmoveREvalCap, nullmoveVerifyDepth (search.cpp). Margin of the eval over beta: nullmoveEvalDepth,
+		// nullmoveEvalImproving, nullmoveEvalConst, default 0 / 0 / 0 (the plain eval >= beta); 0.5.0-129 tested
+		// 5 / 20 / 75 (H0 at 19.5+0.1, positive against the focus group at 5 min + 1 s). 8 values. The reduction
+		// grows with the depth, the verification starts at depth 10.
 		static constexpr bool optimizeNullmove = false;
 
 		// ProbCut - TOURNAMENT. probCutMargin (search.cpp). ProbCut is switched off, see Search::isProbCut.
 		static constexpr bool optimizeProbCut = false;
 
-		// History - LONG. historyBonusOffset, historyGravity (butterfly-boards.h), contHistWeight, contHistWeight2
-		// (moveprovider.h), lmrHistoryFactor (search.cpp). The tables are built by the search; the bonus is capped
-		// at a depth (0.5.0-036 won at a short time control and was worth nothing at tournament depth; the cap is
-		// reached at depth 20 only).
-		// ANCHOR: the slope 128 of the bonus (butterfly-boards.h computeChange) - scaling every constant of the
-		// update by one factor changes nothing. Not tunable today: the cap 128 * 20 (a constant, LONG).
+		// History - LONG. historyBonusOffset, historyBonusCapDepth, historyGravity (butterfly-boards.h),
+		// contHistWeight, contHistWeight2 (moveprovider.h), lmrHistoryFactor (search.cpp) - 6 values. The tables are
+		// built by the search (0.5.0-036 won at a short time control and was worth nothing at tournament depth);
+		// historyBonusCapDepth (20) is reached at depth 20 only - 0.5.0-135 (10) against the focus group at
+		// 5 min + 1.1 s.
+		// The slope 128 of the bonus (butterfly-boards.h computeChange) is the fixed scale of all of them and no
+		// tunable: scaling every constant of the update by one factor changes nothing.
 		static constexpr bool optimizeHistory = false;
 
 		// Aspiration window - TOURNAMENT. awDepthFactor, awValueFactor, awRetryFactor, awMinSize
