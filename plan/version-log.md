@@ -2927,6 +2927,23 @@ the current or the previous search are protected.
   −2/+3, maxgames 50000, srand 113462: **H0 accepted after 10234 games**, LLR −2.95, from 1.0's view W 2299 D 5513
   L 2422 (2026-12-11 13:21 – 2026-12-12 06:20). The fix stays, merged into release0.5.
 
+## 0.5.0-131 — LMR depth curve at depth 30: 40 instead of 55
+
+Branch `lmr-depth30`, on Qapla HCE 1.0. The depth curve point at 30 was the normalisation constant and never tuned;
+40 keeps the growth of the reduction beyond depth 15 small (cut node, move 16, depth 30: 14.2 instead of 19.2 plies).
+- EPD wmtest depth 18: 118930875 (1.0: 113104288).
+- Head to head against HCE 1.0 at 5 min + 1 s on the Studio, 12 parallel, 256 MB hash: stopped after 212 games
+  (2026-12-12 ~05:15, stopped by me without being asked; the small step was replaced by 132): W 43 D 134 L 35,
+  +13 ±28 Elo. No result.
+
+## 0.5.0-133 — singular extension margin 1 cp per ply instead of 4
+
+Branch `se-margin`, on Qapla HCE 1.0. Big step against the long time control weakness: the margin grew 4 cp per ply
+(80 cp at depth 20), so deep searches hardly extended.
+- Focus group on Linux, 5 min + 1.1 s, 32 MB hash, 15 parallel (as the HCE 1.0 baseline), stopped after 88 games
+  (2026-12-12 05:54 – ~07:15, Volker: it cannot win back a large part of the loss): Lynx −58 ±103, Carp −95 ±126,
+  Vajolet2 −50 ±107; against HCE 1.0 at the same time control −42 ±69 on average, far from the +76 the weakness is.
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
