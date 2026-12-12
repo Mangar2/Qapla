@@ -397,7 +397,6 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		// The verification searches this node again and overwrites its state, see VerificationSnapshot
 		const auto snapshot = node.saveBeforeVerification();
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
-		node.isVerifyingNullmove = false;
 		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
 	}
@@ -580,11 +579,9 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	SearchNode& node = stack[ply];
 	SearchNode& childNode = stack[ply + 1];
 	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, false);
-	// The verification of a null move cutoff: no null move in its whole subtree, the children take the flag over in
-	// setFromParentNode. Set here, as setFromParentNode copies the flag of the parent into this node.
-	// Bug fix SPRT 0.5.0-094, the old 092 (verification with null moves) as challenger, 19.5+0.1, bounds -2/+3:
-	// H1 accepted for the old 092 after 30918 games. Kept by Volker's decision: the verification is wanted.
-	node.isVerifyingNullmove = true;
+	// The verification of a null move cutoff searches the node's own moves, so the side to move has to play a real move
+	// first. Below that move null moves are allowed again: the verification must not search its whole subtree without
+	// them (0.5.0-094 did, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
 	computeMoves(position, node);
