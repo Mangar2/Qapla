@@ -853,3 +853,131 @@ SPRT 134 (tuner run C against 130) stood at LLR 1.89 of ±2.94 with bounds −2/
 size, before run D (trainer with fixed zero points) is built; D then has to win against C. The state file keeps the
 games; bounds changed in it and on the command line. Model switched from normalized to logistic so that 30/40 are
 the Elo Volker reasoned in (60 % ≈ +70). Resumed with the 506 games: LLR 2.75 at once.
+
+## 2026-12-12 ~08:40 – 0.5.0-136 (HCE tuner run D) against 134 as a bugfix SPRT on the M4 (Volker)
+
+Run D: train.py with one reference entry of every table whose constant shift is undetermined pinned at its default
+(trainer commit c90b969), otherwise the command of run C; loss −25.2 % against the scaled defaults (C: −25.9 %). The
+king attack artefact of C (index 0 at −50) is gone. Volker approved smoothing the remaining non-monotone entries
+shown to him (knight/bishop/rook/queen mobility, connected pawn rank 6/7), each pooled to its rounded mean. Branch
+lauf-d from release0.5, tag 0.5.0-136, 586 literals. Parity identical on 41632 + 390797 positions. EPD 110357002
+(134: 111680990). As ordered, D is treated like a bugfix: D is the base, C (134) the gauntlet challenger, so D is
+only rejected if C reaches H1. Bounds −2/+3 (the standard ini, normalized), maxgames 50000, 19.5 s + 0.1 s and 8
+engines like SPRT 134, srand 113477.
+
+## 2026-12-12 ~09:18 – SPRT 136 stopped, 0.5.0-137 against 134 instead (Volker)
+
+Run D had weakened the endgame penalties of bishops and rooks with 0..3 squares (bishop −72/−36/−17/−8 → −41/−15/−6/2,
+rook → −52/−15/−12/−3; queen and knight unchanged). Volker: restore them without an SPRT of their own - rare
+positions, an effect too small to measure, important where they occur. 0.5.0-137 = 136 with the 052 values for these
+eight entries. EPD 111564863 (136: 110357002). SPRT 136 stopped at 376 games (LLR −0.27), restarted as 137 against 134
+with the same settings (D as base, C as gauntlet challenger, −2/+3, maxgames 50000, 19.5 s + 0.1 s, 8 engines),
+srand 113478. Version log: 136 stopped, replaced by 137.
+
+## 2026-12-12 ~12:00 – Studio: null move margin 129 continues past 400 games (Volker)
+
+129 reached the planned 400 games at +39 ±39 (Carp +58 ±58, Vajolet2 +19 ±51; Studio, not directly comparable to the
+Linux baseline). Volker: continue, it is the most promising candidate, so more games there are worth the most. The
+tournament is set to 1000 rounds and keeps running unchanged; next look at 800 games (error about ±28, ~18:15).
+
+## 2026-12-12 ~12:10 – HCE tuner run E: run D on positions without a pending tactic (Volker)
+
+The positions with the largest relative deviation between D and the NNUE (|scale·HCE − NNUE| / max(1, |NNUE|/100),
+one per game) were all a queen up for one side with the NNUE near 0; the three drawn games showed why: the next move
+was a checking fork that won the queen back (Nc7+, Ne6+, Re7+). The dataset filter (side to move in check, move
+played a capture) lets such positions through. Volker: drop every position whose HCE search value in the game (the
+comment of the move played, depth 9) differs from the static HCE evaluation (default parameters) by more than 2
+pawns - below a piece. Book positions without a search value stay. 625099 of 4415784 positions dropped, 3790685
+kept (nnue02-gap200.npz). Run E = command of D (trainer c90b969, --fit-scale, 1000 steps) on that set. On the M4
+beside SPRT 137 with nice and 2 threads (D took 13 minutes); both SPRT engines are slowed alike.
+
+## 2026-12-12 ~13:30 – Windows idle after 132 (600 games), waiting for Volker
+
+132 (LMR curve like Stockfish) ended at 600 games: +12 ±32 of the +76 (Lynx +3 ±54, Carp +44 ±59, Vajolet2 −11 ±53).
+Next proposed at 12:56: 138 = reverse futility pruning like Stockfish (to depth 19 instead of 12, about 25 cp per ply
+instead of 90·d + 84), not yet answered. A new search candidate is engine code Volker decides on. No independent run
+found: continuing 132 cannot move a mean of +12 near +76; run E (tuner on positions without pending tactics) needs
+its artefact review with Volker before a version exists. Cost: ~0.022 games/s of focus games per waiting hour.
+EPD for 135 done on the M4 meanwhile: 109160898 (1.0: 113104288), different - the change is active.
+
+## 2026-12-12 ~14:30 – Windows: 132 continues past 600 games (Volker)
+
+132 (LMR curve like Stockfish) stood at +12 ±32 after 600 games - it can contribute or harm, the data cannot tell.
+Volker: the weakness is likely a combination of several components, so the only logical decision is to keep it
+running until we know. Same state file, rounds raised to 1000 (run-focus-132b.cmd, log appended). 0.5.0-138 (the
+combination of 129, 132 and 135 on 1.0, branch combo-129-132-135) was created on a misread instruction and deleted
+again, branch and tag, local and on GitHub (Volker: no combination before the single tests are done). The number
+0.5.0-138 is free again.
+
+## 2026-12-12 ~14:40 – Tournaments run on until there is a decision (Volker)
+
+Volker: the 600 games per candidate were an arbitrary choice of mine and grossly wrong - the tournaments run on until
+there is a decision. Linux 135: a waiting script (run-focus-135b.sh) continues the same state file with rounds=1000
+as soon as the first run (rounds=100) ends, log appended. Windows 132 already continues with rounds=1000, Studio 129
+was started with rounds=1000.
+
+## 2026-12-12 ~15:10 – 129 (null move margin) counts as positive and goes into the final version (Volker)
+
+The Studio run (5 min + 1 s, 12 engines, 256 MB hash, Syzygy, no draw adjudication - the settings of the Studio
+10 min + 5 s tournament, not those of the Linux focus runs) has no own HCE 1.0 baseline. Expected HCE 1.0 result
+there, Carp and Vajolet2 together, interpolated on a log time scale (time per game in Linux seconds, Studio = 1.8 ×
+Linux) between Linux 5 min + 1.1 s plus the Studio speed advantage (−56 ±28 + 13 = −43 ±28, 366 s) and the Studio
+10 min + 5 s anchor (−103 ±30, 1620 s): −66 ±21 at 648 s. 129 measured −22 ±22 (569 games), so it recovers +44 ±30
+(with factor 1.48 instead of 1.8: +39 ±30). The interpolation adds an uncertainty of its own; Volker considers −66
+conservative. Decision: 129 counts as positive and goes into the final combination, which is tested as a whole on
+Linux.
+
+## 2026-12-12 ~15:55 – Studio: 129 stopped, bug fix SPRT 0.5.0-138 started (Volker)
+
+129 is decided (see above), further games on the Studio only refine a figure that is not needed. Volker: stop it and
+use the Studio for the null move verification fix. 129 stopped after 656 games at round 168 (state file kept).
+0.5.0-138 (branch nullmove-verify-next-move, on release0.5 5bce6c1): the verification no longer forbids null moves in
+its whole subtree, only its own first move is a real one - the same behaviour as 0.5.0-092 before 094 (in the 094 bug
+fix SPRT the old 092 got H1 after 30918 games; Volker now considers the subtree-wide ban the bug). EPD wmtest depth
+18: release0.5 111680990 → 138 106622490 nodes. Bug fix SPRT at tournament depth: 138 base, release0.5 challenger
+(gauntlet), 13.5+0.07, 12 engines, bounds −2/+3, maxgames 50000, opening seed 113491, tmp/nm-138/ on the Studio.
+Decision criterion: the fix stays unless release0.5 gets H1.
+
+## 2026-12-12 ~16:20 – Plan to the release 1.0 (Volker, may change with new results)
+
+- The time stretch (1.0-time, 1.0-time2) is out: on the Studio it showed no advantage at long time controls either.
+- 1.0-002, when the SPRTs on the Studio (138) and the M4 (137) are done or decided early: 1.0 plus the decided fixes,
+  plus 135 (history cap depth 10), 132 (LMR depth curve) and 129 (null move margin 5/20/75) - none of the three
+  finally decided, all three with a positive tendency. No new eval values. Open: which base (1.0 or release0.5 with
+  tuner run C and the tt fix 130) and which SPRT-decided changes are meant.
+- On Linux: first the 15-engine tournament at 20+0.1 against the previous version. If it is not clearly worse (about
+  10-20 Elo), the same 15 engines at 5 min + 1 s; expected: the depth dependence at least partly reduced.
+- 1.0-003: 1.0-002 plus the eval of tuner run D (if it wins SPRT 137), again the 20+0.1 tournament. This is the
+  version to ship.
+- Release checks of 1.0-003: runs cleanly on Windows, Linux and the Studio; three PGO builds; final tournaments with
+  the usual opponents on Windows and Linux, a reduced one on the Studio (maybe a longer time control); a qet test run.
+- Not to forget: with Nalimov tables available, a 5-piece position must show the Nalimov mate (at the root or in the
+  search), not a search without a mate score. Check whether Nalimov tables were ever installed in the tests.
+
+## 2026-12-12 ~22:40 – 1.0-003 and 1.0-004 built for Linux (Volker)
+
+Volker starts them on Linux himself before the night, although no result is final yet.
+- 1.0-003 (branch release1.0): the base the focus candidates were measured on (1.0 plus behaviour-neutral commits,
+  d5fc08b) plus 135 (history cap depth 10), 132 (LMR depth curve), 129 (null move margin 5/20/75, active again) and
+  the 138 null move verification fix. No eval change, no tt fix 130, no time stretch.
+- 1.0-004 (branch release1.0-d): 1.0-003 plus the eval files of 0.5.0-137 (tuner run D, smoothed, endgame
+  penalties 0..3 squares restored).
+- EPD wmtest depth 18 on Linux: 1.0 113104288, 1.0-003 136489388, 1.0-004 130440297 nodes.
+- Binaries: ~/chess/release05/versions/Qapla_HCE_1.0-003 and Qapla_HCE_1.0-004 on Linux.
+
+## 2026-12-12 ~22:30 – Linux and Windows tonight (Volker)
+
+The focus runs 135 (Linux, 1153 games, +10 ±28 recovered) and 132 (Windows, 1216 games, +16 ±28) stopped, state
+files kept. Linux: Volker installs the pending software updates, reboots and then starts the tournaments with 1.0-003
+and 1.0-004 himself. Windows belongs tonight to a parallel session that brings qet and the Qapla Chess GUI up to date
+and runs all integration tests - no runs of mine there.
+
+## 2026-12-12 ~22:50 – Night watch on the Linux 20+0.1 tournament (Volker)
+
+Volker started the 15-engine tournament at 20+0.1 with 1.0-003 and 1.0-004 on Linux. Expectation against 1.0
+(mine, asked by Volker): 1.0-003 about −3 (−10 … +5), 1.0-004 about +30 (+20 … +40). Reference available in the old
+tournament: Qapla HCE 1.0-time (singe-core-05.qtour, 1000 games per opponent); tmp/long-tc/tour-check.py compares the
+new games opponent by opponent with it. If a version plays clearly worse - at least 20 Elo below its expectation and
+the upper end of its ± below the expectation - I start the analysis on my own: check the composition (diffs, values,
+binaries), measure the single contributions on the Studio at tournament depth (once SPRT 138 is over, the Linux
+tournament keeps running), and leave Volker a full analysis with a proposal for the morning.

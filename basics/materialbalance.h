@@ -143,16 +143,18 @@ namespace QaplaBasics {
 		// Since 0.5.0-134 these and all other eval values come from HCE tuner run C (fitted to the NNUE
 		// evaluation). SPRT 134 against 130 at 19.5+0.1 (M4): H1 accepted after 520 games, bounds 30/40
 		// (logistic; the first 506 games ran with bounds -2/+3).
-		constexpr static value_t PAWN_VALUE_MG_DEFAULT = 90;
-		constexpr static value_t PAWN_VALUE_EG_DEFAULT = 119;
-		constexpr static value_t KNIGHT_VALUE_MG_DEFAULT = 363;
-		constexpr static value_t KNIGHT_VALUE_EG_DEFAULT = 334;
-		constexpr static value_t BISHOP_VALUE_MG_DEFAULT = 359;
-		constexpr static value_t BISHOP_VALUE_EG_DEFAULT = 369;
-		constexpr static value_t ROOK_VALUE_MG_DEFAULT = 546;
-		constexpr static value_t ROOK_VALUE_EG_DEFAULT = 645;
-		constexpr static value_t QUEEN_VALUE_MG_DEFAULT = 1071;
-		constexpr static value_t QUEEN_VALUE_EG_DEFAULT = 1142;
+		// Since 0.5.0-136 from HCE tuner run D: one entry of every table whose constant shift is undetermined
+		// pinned at its default, a few non-monotone mobility and connected pawn entries smoothed by hand.
+		constexpr static value_t PAWN_VALUE_MG_DEFAULT = 82;
+		constexpr static value_t PAWN_VALUE_EG_DEFAULT = 117;
+		constexpr static value_t KNIGHT_VALUE_MG_DEFAULT = 359;
+		constexpr static value_t KNIGHT_VALUE_EG_DEFAULT = 348;
+		constexpr static value_t BISHOP_VALUE_MG_DEFAULT = 370;
+		constexpr static value_t BISHOP_VALUE_EG_DEFAULT = 385;
+		constexpr static value_t ROOK_VALUE_MG_DEFAULT = 540;
+		constexpr static value_t ROOK_VALUE_EG_DEFAULT = 638;
+		constexpr static value_t QUEEN_VALUE_MG_DEFAULT = 1093;
+		constexpr static value_t QUEEN_VALUE_EG_DEFAULT = 1184;
 
 	#ifndef PARAM_OPTIMIZE_MATERIALBALANCE
 		constexpr static value_t PAWN_VALUE_MG = PAWN_VALUE_MG_DEFAULT;
