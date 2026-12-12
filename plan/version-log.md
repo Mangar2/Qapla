@@ -2956,6 +2956,15 @@ TB_CURSED_BONUS (95 → 119) move with the eval scale.
   at LLR 1.89 after 506 games and continued in the same state with bounds 30/40, model logistic (Volker): **H1
   accepted after 520 games**, LLR 2.97, W 195 D 231 L 94 (2026-12-12 06:36 – 07:43). Merged into release0.5.
 
+## 0.5.0-136 — eval values of HCE tuner run D
+
+Branch `lauf-d`, on 134. HCE tuner run D: like run C, but one reference entry of every table whose constant shift is
+undetermined pinned at its default (the king attack index 0 had moved to −50 in C). A few non-monotone mobility and
+connected pawn entries smoothed by hand (Volker). 586 literals; parity identical on 41632 + 390797 positions.
+- EPD wmtest depth 18: 110357002 (134: 111680990).
+- SPRT against 134 (136 as base, 134 as gauntlet challenger, bugfix rule), 19.5+0.1 on the M4, bounds −2/+3:
+  **stopped** after 376 games, LLR −0.27 - replaced by 137 (Volker: restore the cramped endgame penalties first).
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
