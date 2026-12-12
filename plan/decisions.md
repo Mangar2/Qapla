@@ -899,3 +899,11 @@ instead of 90·d + 84), not yet answered. A new search candidate is engine code 
 found: continuing 132 cannot move a mean of +12 near +76; run E (tuner on positions without pending tactics) needs
 its artefact review with Volker before a version exists. Cost: ~0.022 games/s of focus games per waiting hour.
 EPD for 135 done on the M4 meanwhile: 109160898 (1.0: 113104288), different - the change is active.
+
+## 2026-12-12 ~14:30 – Windows: 132 continues past 600 games (Volker)
+
+132 (LMR curve like Stockfish) stood at +12 ±32 after 600 games - it can contribute or harm, the data cannot tell.
+Volker: the weakness is likely a combination of several components, so the only logical decision is to keep it
+running until we know. Same state file, rounds raised to 1000 (run-focus-132b.cmd, log appended). 0.5.0-138 (the
+combination of 129, 132 and 135 on 1.0, branch combo-129-132-135) was created on a misread instruction; it stays
+untested until Volker decides.
