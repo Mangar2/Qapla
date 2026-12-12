@@ -777,3 +777,15 @@ only if 1.0 gets H1). Tournament depth on the M4: 19.5+0.1, 8 engines, srand 113
 run C (NNUE training games part 02, teacher 2.0.0-005, with the scale factor, tmp/hce-tuner/run-nnue02-scale) to the
 C++ eval with a parity check, as soon as the M4 is free after SPRT 130, then an SPRT against the current base. Not
 started earlier: the M4 is busy with the tt bugfix SPRT and the port needs it for the parity check and the SPRT.
+
+**2026-12-12 ~01:15 — Studio: 0.5.0-131 (lmr depth curve at depth 30 from 55 to 40) against 1.0, head to head at
+5 min + 1 s (Volker: free hand, Studio as soon as the GUI tournament is through).** The depth curve point at 30 was
+the normalisation constant and never tuned; beyond depth 15 the reduction grew almost linearly (cut node, move 16,
+depth 30: 19.2 plies; with 40: 14.2). The monotone spline also moves depths 10-14 by up to +0.2 plies. EPD
+113104288 -> 118930875 (different). Design: head to head, not a gauntlet - the Studio has Carp and Vajolet2 but no
+Lynx, and at 5 min + 1 s with 12 engines it plays about 30 games an hour; a gauntlet of both versions against two
+opponents would give about 90 games per pairing in 12 hours, far too few to see a difference of 50 Elo, while a head
+to head measures the difference between the versions about four times as precisely per game. Risk: the weakness is
+opponent specific (none against Viridithas), so a head to head may not show it even if the fix works; if it shows a
+gain, it is confirmed against the focus group afterwards. qet tournament (no SPRT), 256 MB hash as the Studio
+tournament, srand 113471, random openings, pgn appended, tmp/lmr-test/ on the Studio, maxgames 2000.
