@@ -447,10 +447,10 @@ namespace ChessEval {
 			value_t opponentDistance = EvalHelper::computeDistance(opponentKingSquare, frontOfPP);
 			if (ownDistance < 4) {
 				if (ownDistance == 0) ownDistance = 2; // Blocking
-				result += EvalValue(0, (4 - ownDistance) * rank * 3);
+				result += EvalValue(0, (4 - ownDistance) * rank * 5);
 			}
 			if (opponentDistance < 4) {
-				result -= EvalValue(0, (4 - opponentDistance) * rank * 3);
+				result -= EvalValue(0, (4 - opponentDistance) * rank * 5);
 			}
 			return result;
 		}
@@ -703,13 +703,13 @@ namespace ChessEval {
 		static constexpr EvalValue ISOLATED_PAWN_VALUE { -15, -15 };
 		static constexpr EvalValue WEAK_PAWN_VALUE { -10, 0 };
 		*/
-		static constexpr EvalValue DOUBLE_PAWN_VALUE { -12, -24 };
-		static constexpr EvalValue ISOLATED_PAWN_VALUE { -12, -10 };
-		static constexpr EvalValue WEAK_PAWN_VALUE { -10, -1 };
+		static constexpr EvalValue DOUBLE_PAWN_VALUE { -17, -27 };
+		static constexpr EvalValue ISOLATED_PAWN_VALUE {  -9,  -9 };
+		static constexpr EvalValue WEAK_PAWN_VALUE {  -6, -6 };
 		
-		static constexpr RankEvalArray_t SINGLE_CONNECT_VALUES = { { { 0, 0 }, {5, 0}, {6, 3}, {10, 10}, {16, 20}, {25, 40}, {30, 50}, {0, 0} } };
-		static constexpr RankEvalArray_t DOUBLE_CONNECT_VALUES = { { { 0, 0 }, {5, 0}, {8, 4}, {12, 12}, {20, 25}, {30, 45}, {30, 55}, {0, 0} } };
-		static constexpr RankEvalArray_t PASSED_VALUES = { { { 0, 0 }, {9, 10}, {9, 10}, {18, 30}, {36, 40}, {45, 50}, {80, 88}, {0, 0} } };
+		static constexpr RankEvalArray_t SINGLE_CONNECT_VALUES = { { { 0, 0 }, {4, -3}, {10, 2}, {14,  5}, {17, 15}, {34, 39}, {47, 87}, {0, 0} } };
+		static constexpr RankEvalArray_t DOUBLE_CONNECT_VALUES = { { { 0, 0 }, {2, -9}, {15, 5}, {22,  8}, {26, 21}, {41, 49}, {31, 56}, {0, 0} } };
+		static constexpr RankEvalArray_t PASSED_VALUES = { { { 0, 0 }, {0, 10}, {2, 11}, { 2, 21}, {18, 43}, {47, 66}, {102, 154}, {0, 0} } };
 		static constexpr RankEvalArray_t DISTANT_PASSED_VALUES = { { { 0, 0 }, {25, 25}, {50, 50}, {60, 60}, {80, 80}, {100, 100}, {150, 150}, {0, 0} } };
 		static constexpr RankEvalArray_t CANDIDATE_PASSED_VALUES = { { { 0, 0 }, {5, 5}, {5, 5}, {10, 10}, {20, 20}, {25, 25}, {40, 40}, {0, 0} } };
 

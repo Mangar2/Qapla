@@ -216,10 +216,11 @@ namespace ChessEval {
 
 		static constexpr array<value_t, MAX_WEIGHT_COUNT + 1> ATTACK_WEIGHT_DEFAULT =
 
-		// Generated from the seven support points 0, -3, -13, -32, -85, -234, -658. Index 0 means
-		// no attack at all and is kept at 0: anything else would be a standing bonus for nothing.
-		{ 0, -1, -3, -7, -13, -22, -32, -42, -53, -67, -85, -108, -135, -166, -199, -234, -269, -305, -341, -376, -410, -444, -476, -506, -535, -561,
-		  -585, -606, -624, -638, -649, -656, -658 };
+		// Values of HCE tuner run C (fitted to the NNUE evaluation). Until then generated from the seven support
+		// points 0, -3, -13, -32, -85, -234, -658 with index 0 (no attack at all) kept at 0; the tuner moved index 0
+		// to -50, a standing value whenever the king attack is evaluated.
+		{ -50, -41, -41, -51, -51, -55, -66, -74, -84, -97, -108, -124, -141, -160, -180, -205, -232, -261, -297, -331, -372, -410, -447, -479, -517, -549,
+		  -573, -599, -619, -634, -647, -653, -656 };
 
 		/*
 		// Tuned king attack weights: worse result than 0.4.0-025a, therefore commented out.
@@ -303,8 +304,9 @@ namespace ChessEval {
 		// subtracted from each other, so a constant added to all eight entries cancels out - up
 		// to the rounding of the midgame scaling it changes nothing. It is a degree of freedom
 		// that carries no information and that a tuning run could not resolve, so the full
-		// shield, index 7, is pinned at 0 and the other seven are measured against it.
-		static constexpr array<value_t, 8> PAWN_INDEX_FACTOR_DEFAULT = { -13, -19, -24, -17, -15, -8, -10, 0 };
+		// shield, index 7, was pinned at 0 and the other seven measured against it. HCE tuner run C moved
+		// all eight, index 7 to 4.
+		static constexpr array<value_t, 8> PAWN_INDEX_FACTOR_DEFAULT = { -28, -18, -24, -15, -16, -3,  -6, 4 };
 
 #ifndef PARAM_OPTIMIZE_KING_ATTACK
 		static constexpr array<value_t, 8> pawnIndexFactor = PAWN_INDEX_FACTOR_DEFAULT;

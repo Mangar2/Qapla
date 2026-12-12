@@ -158,8 +158,8 @@ namespace ChessEval {
 
 		// Mobility Map for knights
 		static constexpr std::array<EvalValue, 9> KNIGHT_MOBILITY_MAP_DEFAULT = { {
-			{ -30, -30 }, { -20, -20 }, { -10, -10 }, { 0, 0 }, { 10, 10 },
-			{ 20, 20 }, { 25, 25 }, { 25, 25 }, { 25, 25 }
+			{ -27, -29 }, { -16, -22 }, {  -6,  -4 }, { 1, 8 }, {  9, 16 },
+			{ 16, 24 }, { 20, 27 }, { 25, 28 }, { 27, 24 }
 		} };
 
 		static const uint32_t OUTPOST = 1;
@@ -169,7 +169,7 @@ namespace ChessEval {
 		static constexpr value_t _pinned[2] = { -43, 0 };
 
 		static constexpr std::array<EvalValue, 4> KNIGHT_PROPERTY_MAP_DEFAULT = { {
-			 {  0,   0}, { 20, 0}, { -43,  0}, {-23,  0}
+			 {  -1,   17}, { 25, 23}, { -41,  -15}, {-26,  0}
 		} };
 
 		static inline std::string KNIGHT_PROPERTY_INFO[4] = {

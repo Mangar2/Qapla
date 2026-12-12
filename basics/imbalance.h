@@ -163,11 +163,11 @@ namespace ChessEval {
 
 		// PP, PN, PB, PR, PQ, NP, NN, NB, NR, NQ, BP, BN, BB, BR, BQ, RP, RN, RB, RR, RQ, QP, QN, QB, QR, QQ
 		static constexpr CoeffMatrix OWN_COEFF_DEFAULT = {{
-			{{ 15, 0, 0, 0, 0 }},
-			{{ 86, -13, 0, 0, 0 }},
-			{{ 9, 40, 14, 0, 0 }},
-			{{ 60, 42, 83, 16, 0 }},
-			{{ 2, -36, -23, -46, 80 }}
+			{{ 16, 0, 0, 0, 0 }},
+			{{ 97,  -1, 0, 0, 0 }},
+			{{ 29, 33, 14, 0, 0 }},
+			{{ 55, 50, 94, 16, 0 }},
+			{{ 3, -37, -31, -46, 82 }}
 		}};
 
 		// Opponent diagonal entries (PP, NN, BB, RR, QQ) are set to 0 intentionally.
@@ -175,10 +175,10 @@ namespace ChessEval {
 		// so exposing/tuning them has no effect.
 		static constexpr CoeffMatrix OPP_COEFF_DEFAULT = {{
 			{{ 0, 0, 0, 0, 0 }},
-			{{ 23, 0, 0, 0, 0 }},
-			{{ 51, 5, 0, 0, 0 }},
-			{{ -18, -18, -47, 0, 0 }},
-			{{ 106, 27, -4, 21, 0 }}
+			{{ 26, 0, 0, 0, 0 }},
+			{{ 42, 2, 0, 0, 0 }},
+			{{ -14, -26, -64, 0, 0 }},
+			{{ 122, 25,  3, 16, 0 }}
 		}};
 
 		// The endgame tables differ from the midgame ones in the pawn coefficients of knight, bishop and rook
@@ -186,18 +186,18 @@ namespace ChessEval {
 		// test/eval-weakness/piece-vs-pawns.py)
 		// SPRT 0.5.0-097 against 096 at 13.5+0.07 (Studio, tournament depth): H1 accepted, bounds -2/+3, 5776 games
 		static constexpr CoeffMatrix OWN_COEFF_EG_DEFAULT = {{
-			{{ 15, 0, 0, 0, 0 }},
-			{{ 125, -13, 0, 0, 0 }},
-			{{ 53, 40, 14, 0, 0 }},
-			{{ 28, 42, 83, 16, 0 }},
-			{{ 2, -36, -23, -46, 80 }}
+			{{ 36, 0, 0, 0, 0 }},
+			{{ 154, -17, 0, 0, 0 }},
+			{{ -5, 30, 18, 0, 0 }},
+			{{ 78, 51, 69, 20, 0 }},
+			{{ 40, -35, -25, -44, 83 }}
 		}};
 		static constexpr CoeffMatrix OPP_COEFF_EG_DEFAULT = {{
 			{{ 0, 0, 0, 0, 0 }},
 			{{ 82, 0, 0, 0, 0 }},
-			{{ 126, 5, 0, 0, 0 }},
-			{{ 176, -18, -47, 0, 0 }},
-			{{ 106, 27, -4, 21, 0 }}
+			{{ 142, 11, 0, 0, 0 }},
+			{{ 140, -13, -53, 0, 0 }},
+			{{ 152, 30,  9, 31, 0 }}
 		}};
 
 	#ifdef PARAM_OPTIMIZE_IMBALANCE
