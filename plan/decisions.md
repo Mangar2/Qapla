@@ -823,7 +823,7 @@ settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 20
 hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
 with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
 
-## 2026-12-12 ~07:20 – SPRT 130 done, 0.5.0-134 (HCE tuner run C) SPRT on the M4 (Volker)
+## 2026-12-12 ~06:40 – SPRT 130 done, 0.5.0-134 (HCE tuner run C) SPRT on the M4 (Volker)
 
 SPRT 130 (tt fix as base, the old rule as challenger) ended with H0 after 10234 games, bounds −2/+3: the fix stays,
 merged into release0.5, which is now the newest best version. As ordered on 2026-12-11 for the free M4 (confirmed by
