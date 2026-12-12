@@ -789,3 +789,16 @@ to head measures the difference between the versions about four times as precise
 opponent specific (none against Viridithas), so a head to head may not show it even if the fix works; if it shows a
 gain, it is confirmed against the focus group afterwards. qet tournament (no SPRT), 256 MB hash as the Studio
 tournament, srand 113471, random openings, pgn appended, tmp/lmr-test/ on the Studio, maxgames 2000.
+
+## 2026-12-12 ~06:10 – 0.5.0-132 (LMR depth curve like Stockfish's) against the focus group on Windows (Volker)
+
+Volker: the long time control weakness is in the search - with the Stockfish eval Qapla loses as much from 20 s to
+5 min as with its own HCE (Windows, three opponents, about −74 ±33; Linux focus group HCE 1.0 −76 ±25). The Windows
+Stockfish-eval tournament was ended for this. The test takes the big step first, not 55 → 40 → 30: 0.5.0-132 sets
+the LMR depth curve at depth 15 / 30 to 23 / 26 (was 32 / 55), so a cut node at move 16 is reduced 8.4 / 8.8 / 9.4
+plies at depth 15 / 20 / 30 (was 11.5 / 14.1 / 19.2), about Stockfish's values. If this does not reduce the loss,
+LMR is ruled out. It plays against the agreed focus group, not against HCE 1.0 (Volker: no head to head for this
+test): Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, with the settings of the Linux 5 min tournament
+(5 min + 1.1 s, 32 MB hash, book8ply random, draw adjudication from move 80), 15 parallel on Windows (same CPU as
+Linux). Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux. The Studio run of 131 (head to
+head) was stopped by me without being asked and is not restarted.
