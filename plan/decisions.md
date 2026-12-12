@@ -879,3 +879,14 @@ srand 113478. Version log: 136 stopped, replaced by 137.
 129 reached the planned 400 games at +39 ±39 (Carp +58 ±58, Vajolet2 +19 ±51; Studio, not directly comparable to the
 Linux baseline). Volker: continue, it is the most promising candidate, so more games there are worth the most. The
 tournament is set to 1000 rounds and keeps running unchanged; next look at 800 games (error about ±28, ~18:15).
+
+## 2026-12-12 ~12:50 – HCE tuner run E: run D on positions without a pending tactic (Volker)
+
+The positions with the largest relative deviation between D and the NNUE (|scale·HCE − NNUE| / max(1, |NNUE|/100),
+one per game) were all a queen up for one side with the NNUE near 0; the three drawn games showed why: the next move
+was a checking fork that won the queen back (Nc7+, Ne6+, Re7+). The dataset filter (side to move in check, move
+played a capture) lets such positions through. Volker: drop every position whose HCE search value in the game (the
+comment of the move played, depth 9) differs from the static HCE evaluation (default parameters) by more than 2
+pawns - below a piece. Book positions without a search value stay. 625099 of 4415784 positions dropped, 3790685
+kept (nnue02-gap200.npz). Run E = command of D (trainer c90b969, --fit-scale, 1000 steps) on that set. On the M4
+beside SPRT 137 with nice and 2 threads (D took 13 minutes); both SPRT engines are slowed alike.
