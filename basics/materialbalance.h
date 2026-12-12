@@ -139,16 +139,16 @@ namespace QaplaBasics {
 		//
 		// Tested 0.4.0-087 (N 365/310, B 365/330, R 575/565, Q 1070/1060): about -5 Elo, 8666 games.
 		// Neither set survives a game result. The rollback had no basis, its outcome holds anyway.
-		constexpr static value_t PAWN_VALUE_MG_DEFAULT = 80;
-		constexpr static value_t PAWN_VALUE_EG_DEFAULT = 95;
-		constexpr static value_t KNIGHT_VALUE_MG_DEFAULT = 360;
-		constexpr static value_t KNIGHT_VALUE_EG_DEFAULT = 310;
-		constexpr static value_t BISHOP_VALUE_MG_DEFAULT = 360;
-		constexpr static value_t BISHOP_VALUE_EG_DEFAULT = 330;
-		constexpr static value_t ROOK_VALUE_MG_DEFAULT = 560;
-		constexpr static value_t ROOK_VALUE_EG_DEFAULT = 570;
-		constexpr static value_t QUEEN_VALUE_MG_DEFAULT = 1035;
-		constexpr static value_t QUEEN_VALUE_EG_DEFAULT = 1085;
+		constexpr static value_t PAWN_VALUE_MG_DEFAULT = 90;
+		constexpr static value_t PAWN_VALUE_EG_DEFAULT = 119;
+		constexpr static value_t KNIGHT_VALUE_MG_DEFAULT = 363;
+		constexpr static value_t KNIGHT_VALUE_EG_DEFAULT = 334;
+		constexpr static value_t BISHOP_VALUE_MG_DEFAULT = 359;
+		constexpr static value_t BISHOP_VALUE_EG_DEFAULT = 369;
+		constexpr static value_t ROOK_VALUE_MG_DEFAULT = 546;
+		constexpr static value_t ROOK_VALUE_EG_DEFAULT = 645;
+		constexpr static value_t QUEEN_VALUE_MG_DEFAULT = 1071;
+		constexpr static value_t QUEEN_VALUE_EG_DEFAULT = 1142;
 
 	#ifndef PARAM_OPTIMIZE_MATERIALBALANCE
 		constexpr static value_t PAWN_VALUE_MG = PAWN_VALUE_MG_DEFAULT;

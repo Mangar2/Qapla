@@ -162,7 +162,7 @@ namespace ChessEval {
 		};
 
 		static constexpr std::array<EvalValue, BISHOP_PROPERTY_SIZE> BISHOP_PROPERTY_MAP_DEFAULT = { {
-			{  0,   0}, { 26,  14}, {-10,   0}, { 15,  14}
+			{  10,   24}, { 34,  44}, {-23,   -7}, {  7,   8}
 		} };
 		
 		static constexpr std::array<EvalValue, 15> BISHOP_MOBILITY_MAP_DEFAULT = { {
@@ -173,8 +173,8 @@ namespace ChessEval {
 			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
 			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
 			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
-			{ -15, -72 }, { -10, -36 }, { 0, -17 }, { 5, -8 }, { 8, 8 }, { 13, 13 }, { 16, 16 }, { 18, 18 },
-			{ 20, 20 }, { 22, 22 }, { 24, 24 }, { 25, 25 }, { 25, 25 }, { 25, 25 }, { 25, 25 }
+			{ -26, -45 }, { -12, -19 }, { -2,  -9 }, { 4, -1 }, { 11, 5 }, { 14, 10 }, { 17, 14 }, { 19, 17 },
+			{ 22, 20 }, { 24, 21 }, { 29, 19 }, { 28, 23 }, { 24, 25 }, { 24, 26 }, { 25, 25 }
 		} };
 
 #ifndef PARAM_OPTIMIZE_BISHOP
