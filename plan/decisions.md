@@ -905,5 +905,6 @@ EPD for 135 done on the M4 meanwhile: 109160898 (1.0: 113104288), different - th
 132 (LMR curve like Stockfish) stood at +12 ±32 after 600 games - it can contribute or harm, the data cannot tell.
 Volker: the weakness is likely a combination of several components, so the only logical decision is to keep it
 running until we know. Same state file, rounds raised to 1000 (run-focus-132b.cmd, log appended). 0.5.0-138 (the
-combination of 129, 132 and 135 on 1.0, branch combo-129-132-135) was created on a misread instruction; it stays
-untested until Volker decides.
+combination of 129, 132 and 135 on 1.0, branch combo-129-132-135) was created on a misread instruction and deleted
+again, branch and tag, local and on GitHub (Volker: no combination before the single tests are done). The number
+0.5.0-138 is free again.
