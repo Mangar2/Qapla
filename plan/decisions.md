@@ -964,3 +964,10 @@ Volker starts them on Linux himself before the night, although no result is fina
   penalties 0..3 squares restored).
 - EPD wmtest depth 18 on Linux: 1.0 113104288, 1.0-003 136489388, 1.0-004 130440297 nodes.
 - Binaries: ~/chess/release05/versions/Qapla_HCE_1.0-003 and Qapla_HCE_1.0-004 on Linux.
+
+## 2026-12-12 ~22:30 – Linux and Windows tonight (Volker)
+
+The focus runs 135 (Linux, 1153 games, +10 ±28 recovered) and 132 (Windows, 1216 games, +16 ±28) stopped, state
+files kept. Linux: Volker installs the pending software updates, reboots and then starts the tournaments with 1.0-003
+and 1.0-004 himself. Windows belongs tonight to a parallel session that brings qet and the Qapla Chess GUI up to date
+and runs all integration tests - no runs of mine there.
