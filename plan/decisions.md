@@ -971,3 +971,13 @@ The focus runs 135 (Linux, 1153 games, +10 ±28 recovered) and 132 (Windows, 121
 files kept. Linux: Volker installs the pending software updates, reboots and then starts the tournaments with 1.0-003
 and 1.0-004 himself. Windows belongs tonight to a parallel session that brings qet and the Qapla Chess GUI up to date
 and runs all integration tests - no runs of mine there.
+
+## 2026-12-12 ~22:50 – Night watch on the Linux 20+0.1 tournament (Volker)
+
+Volker started the 15-engine tournament at 20+0.1 with 1.0-003 and 1.0-004 on Linux. Expectation against 1.0
+(mine, asked by Volker): 1.0-003 about −3 (−10 … +5), 1.0-004 about +30 (+20 … +40). Reference available in the old
+tournament: Qapla HCE 1.0-time (singe-core-05.qtour, 1000 games per opponent); tmp/long-tc/tour-check.py compares the
+new games opponent by opponent with it. If a version plays clearly worse - at least 20 Elo below its expectation and
+the upper end of its ± below the expectation - I start the analysis on my own: check the composition (diffs, values,
+binaries), measure the single contributions on the Studio at tournament depth (once SPRT 138 is over, the Linux
+tournament keeps running), and leave Volker a full analysis with a proposal for the morning.
