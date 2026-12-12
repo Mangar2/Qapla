@@ -854,7 +854,7 @@ size, before run D (trainer with fixed zero points) is built; D then has to win 
 games; bounds changed in it and on the command line. Model switched from normalized to logistic so that 30/40 are
 the Elo Volker reasoned in (60 % ≈ +70). Resumed with the 506 games: LLR 2.75 at once.
 
-## 2026-12-12 ~12:00 – 0.5.0-136 (HCE tuner run D) against 134 as a bugfix SPRT on the M4 (Volker)
+## 2026-12-12 ~08:40 – 0.5.0-136 (HCE tuner run D) against 134 as a bugfix SPRT on the M4 (Volker)
 
 Run D: train.py with one reference entry of every table whose constant shift is undetermined pinned at its default
 (trainer commit c90b969), otherwise the command of run C; loss −25.2 % against the scaled defaults (C: −25.9 %). The
