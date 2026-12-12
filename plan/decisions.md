@@ -865,7 +865,7 @@ lauf-d from release0.5, tag 0.5.0-136, 586 literals. Parity identical on 41632 +
 only rejected if C reaches H1. Bounds −2/+3 (the standard ini, normalized), maxgames 50000, 19.5 s + 0.1 s and 8
 engines like SPRT 134, srand 113477.
 
-## 2026-12-12 ~09:25 – SPRT 136 stopped, 0.5.0-137 against 134 instead (Volker)
+## 2026-12-12 ~09:18 – SPRT 136 stopped, 0.5.0-137 against 134 instead (Volker)
 
 Run D had weakened the endgame penalties of bishops and rooks with 0..3 squares (bishop −72/−36/−17/−8 → −41/−15/−6/2,
 rook → −52/−15/−12/−3; queen and knight unchanged). Volker: restore them without an SPRT of their own - rare
