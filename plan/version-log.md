@@ -2965,6 +2965,15 @@ connected pawn entries smoothed by hand (Volker). 586 literals; parity identical
 - SPRT against 134 (136 as base, 134 as gauntlet challenger, bugfix rule), 19.5+0.1 on the M4, bounds −2/+3:
   **stopped** after 376 games, LLR −0.27 - replaced by 137 (Volker: restore the cramped endgame penalties first).
 
+## 0.5.0-137 — run D with the cramped endgame penalties restored
+
+Branch `lauf-d`, on 136: the endgame mobility values of bishops and rooks with 0..3 squares, which run D had weakened,
+restored to those of 052 without an SPRT of their own (Volker).
+- EPD wmtest depth 18: 111564863 (136: 110357002).
+- SPRT against 134 (137 as base, 134 as gauntlet challenger), 19.5+0.1 on the M4, 8 engines, bounds −2/+3,
+  maxgames 50000, opening seed 113478: **stopped undecided after 8159 games** (Volker 2026-12-12 ~22:55), LLR −0.58,
+  W 1926 D 4289 L 1945 (134's view). Volker: C and D are close enough that D can be used; it goes into 1.0-004.
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
