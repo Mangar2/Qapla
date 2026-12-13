@@ -2932,3 +2932,14 @@ evaluation engine.
 - 2026-12-09 (Volker: 1.0 had not played anywhere yet): both tags moved to the commits with the Chess960 fix ad756fd
   (clear() rebuilds the castling rights mask) and ProbCut commented out - 1.0 = 5dbd2df on release0.5, 1.0-time =
   7d298fc on time-stretch; standard chess unchanged (EPD 113104288). Linux binaries rebuilt from the moved tags.
+
+## 1.0-005 — value 0 only for the draw by rule (bug fix, stopped)
+
+On 1.0-004. Volker's rule: no evaluation is 0, 0 stands for the repetition draw only, and that draw does not belong
+into the TT. (a) `CorrectionHistory::correct` returns ±1 (side of the uncorrected eval) instead of 0. (b) A node whose
+result is 0 is neither stored in the TT nor teaches the correction history.
+- EPD wmtest depth 18: 130440297 → 135192533, different.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 51207, the unchanged 1.0-004 as challenger against the
+  fix (bug fix rule): **stopped undecided by Volker after 15335 games**, LLR +2.61, W 4190 D 7095 L 4047 for 1.0-004
+  (2026-12-13 13:29 – 17:05). Reason: two more false zeros found - insufficient material and stalemate score 0 - and
+  (b) treated them as draws by rule as well. Followed by 1.0-006.
