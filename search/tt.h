@@ -119,7 +119,8 @@ namespace QaplaSearch {
 
 			bool samePrimaryHash = primary.hasHash(hashKey);
 
-			if (primary.isNewBetterForPrimary(_ageIndicator, samePrimaryHash, computedDepth, move, isPV))
+			const bool isNewExact = positionValue > alpha && positionValue < beta;
+			if (primary.isNewBetterForPrimary(_ageIndicator, samePrimaryHash, computedDepth, move, isPV, isNewExact))
 			{
 				if (!samePrimaryHash && secondary.isNewBetterForSecondary(_ageIndicator, samePrimaryHash, computedDepth, move, isPV)) 
 				{
