@@ -993,3 +993,18 @@ Bug fix SPRT 138: H0 for the old rule after 8899 games - the fix stays, merged i
 1.0-003/004). The Studio is free; it stays reserved for the night watch analysis (Volker: use the Studio if the Linux
 tournament shows a clear problem). No other run there - nothing is open that a run could answer before the tournament
 results are in.
+
+## 2026-12-13 ~01:30 – Release 1.0 HCE test set on Windows, tournament with the PGO build (Volker)
+
+Volker: the HCE test set of the Linux tournament also on Windows, laid out like the release 2 set
+(C:\chess\release10\{engines,versions,tournaments}, book8ply.raw, tour.bat), and the same tournament there (20+0.1,
+Hash 32, gauntlet, games=100, rounds=10, repeat=2, book8ply random srand=815, no adjudication, 15 parallel) with only
+the strongest version, 1.0-004, as the PGO build that reports itself as "Qapla HCE 1.0" - the version to ship if all
+tests pass. Start once the GUI integration test of the parallel session is over.
+- Opponents: Windows binaries from the official GitHub releases of the same versions (Counter 3.8 = CounterGo
+  v1.38.0; x86-64-v3/AVX2 variants where there is a choice: Simbelmyne v3, Avalanche haswell, Nalwald modern,
+  Tcheran v3, Viridithas avx2, Minic skylake, Amoeba x64), Lynx/Carp/Vajolet2 from C:\chess\focus, Qapla 0.4.0 the
+  shipped Windows build (C:\chess\delivery). All answer uci with the expected name.
+- Qapla: make ReleasePGO on tag 1.0-004 in c:\development\qapla2 (QAPLA_RELEASE 1.0), id "Qapla HCE 1.0", EPD wmtest
+  depth 18 130440297 - identical to 1.0-004 on Linux. C:\chess\release10\versions\qapla-hce-1.0.exe.
+- tmp/release10-engines/wait-and-start.sh waits for three quiet checks 5 minutes apart, then starts tour.bat once.
