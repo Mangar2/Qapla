@@ -34,9 +34,11 @@
 #include "tt.h"
 #include "aspirationwindow.h"
 #include "isearch-totals.h"
+#include "search-state-recorder.h"
 
 #include <algorithm>
 #include <memory>
+#include <sstream>
 
 namespace QaplaSearch {
 
@@ -63,6 +65,45 @@ namespace QaplaSearch {
 		 */
 		void startNewGame() {
 			clearMemories();
+			_recorder.newGame();
+		}
+
+		/**
+		 * Settings of the search state recorder, see SearchStateRecorder
+		 */
+		void setStateDirectory(const std::string& directory) { _recorder.setDirectory(directory); }
+		void setStateRecordAll(bool recordAll) { _recorder.setRecordAll(recordAll); }
+
+		/**
+		 * Clears single memories, for the analysis of a loaded state: a comma separated list of
+		 * tt, butterfly, continuation, correction, pawn
+		 */
+		void clearStateParts(const std::string& parts) {
+			std::istringstream list(parts);
+			std::string part;
+			while (std::getline(list, part, ',')) {
+				if (part == "tt") _tt.clear();
+				else if (part == "butterfly") _butterflyBoard->clear();
+				else if (part == "continuation") _continuationHistory->clear();
+				else if (part == "correction") _correctionHistory->clear();
+				else if (part == "pawn") {
+					for (uint32_t index = 0; index < _threads.size(); index++) {
+						_threads[index].search.clearMemories();
+					}
+				}
+				else {
+					std::cout << "info string state unknown part " << part << std::endl;
+					continue;
+				}
+				std::cout << "info string state cleared " << part << std::endl;
+			}
+		}
+
+		/**
+		 * Replaces the memories by the state of a file written by the recorder
+		 */
+		bool loadState(const std::string& fileName) {
+			return _recorder.load(fileName, [this](QaplaBasics::ByteReader& reader) { return readState(reader); });
 		}
 
 		/**
@@ -147,19 +188,10 @@ namespace QaplaSearch {
 			MoveGenerator searchBoard = position;
 			if (_clockManager.isAnalyzeMode()) {
 				clearMemories();
-				/*
-				auto fen = position.getFen();
-				std::replace(fen.begin(), fen.end(), '/', '_');
-				_tt.read("tt_in_" + fen + ".bin");
-				*/
 			}
 			else {
+				_recorder.beforeSearch([this](QaplaBasics::ByteWriter& writer) { writeState(writer); });
 				_tt.newSearch();
-				/*
-				auto fen = position.getFen();
-				std::replace(fen.begin(), fen.end(), '/', '_');
-				_tt.write("tt_out_" + fen + ".bin");
-				*/
 			}
 			for (auto& window : _window) {
 				window.initSearch();
@@ -180,7 +212,6 @@ namespace QaplaSearch {
 
 			SearchStack& stack = _threads.master().stack;
 			
-			// tt.readFromFile("C:\\Programming\\chess\\Qapla\\Qapla\\tt.bin");
 			moveHistory.setDrawPositionsToHash(position, _tt);
 
 			// The extra searches start now and run until the master's search is done
@@ -193,6 +224,9 @@ namespace QaplaSearch {
 			for (ply_t curDepth = 0; curDepth < maxDepth; curDepth++) {
 				stack.clear();
 				searchOneIteration(searchBoard, stack, curDepth);
+				_recorder.iterationDone(curDepth, _search->getComputingInfo().getTotalNodes(),
+					_search->getComputingInfo().getPVMoveValueInCentiPawn(0),
+					_clockManager.computeTimeSpentInMilliseconds(), _clockManager.isSearchStopped());
 				_clockManager.setSearchResult(curDepth, _search->getComputingInfo().getPVMoveValueInCentiPawn(0));
 				if (!_clockManager.mayComputeNextDepth(curDepth)) {
 					break;
@@ -213,11 +247,9 @@ namespace QaplaSearch {
 					<< " nodes " << getTotalNodes() << std::endl;
 			}
 
-			// tt.writeToFile("tt.bin");
 			// Ensures that all draw positions are removed and not used after undo or new game
 			moveHistory.removeDrawPositionsFromHash(_tt);
-			//static int i = 0;
-			// tt.writeToFile("tt" + to_string(i) + ".bin"); i++;
+			_recorder.afterSearch(moveHistory.toUciPosition(), popCount(position.getAllPiecesBB()), uint32_t(_threadCount));
 			return _search->getComputingInfo();
 		}
 
@@ -281,6 +313,37 @@ namespace QaplaSearch {
 
 
 	private:
+
+		/**
+		 * Every memory the search carries from one move to the next - the ones clearMemories clears
+		 */
+		void writeState(QaplaBasics::ByteWriter& writer) {
+			_tt.writeState(writer);
+			writer.write(*_butterflyBoard);
+			_continuationHistory->writeState(writer);
+			writer.write(*_correctionHistory);
+			writer.write(uint32_t(_threads.size()));
+			for (uint32_t index = 0; index < _threads.size(); index++) {
+				_threads[index].search.writeState(writer);
+			}
+		}
+
+		/**
+		 * @returns false, if the state was written by an engine with other tables or threads
+		 */
+		bool readState(QaplaBasics::ByteReader& reader) {
+			_tt.readState(reader);
+			reader.read(*_butterflyBoard);
+			_continuationHistory->readState(reader);
+			reader.read(*_correctionHistory);
+			uint32_t threads = 0;
+			reader.read(threads);
+			if (threads != _threads.size()) return false;
+			for (uint32_t index = 0; index < _threads.size(); index++) {
+				_threads[index].search.readState(reader);
+			}
+			return reader.ok();
+		}
 
 		/**
 		 * Creates the threads the option asks for. Helper threads are started once and kept;
@@ -400,6 +463,7 @@ namespace QaplaSearch {
 		ISendSearchInfo* _sendSearchInfo = nullptr;
 		bool _verbose = true;
 		array<AspirationWindow, MAX_PV> _window;
+		SearchStateRecorder _recorder;
 	};
 
 }

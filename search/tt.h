@@ -30,6 +30,7 @@
 #include <type_traits>
 #include <cassert>
 #include "ttentry.h"
+#include "../basics/byte-buffer.h"
 // #include "FileClass.h"
 
 using namespace std;
@@ -262,47 +263,29 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Writes the current transposition table to the provided file.
-		 * @param filename Name of the file to write the transposition table to.
+		 * Appends the whole table - size, age indicator, entry count and every entry - to writer,
+		 * see SearchStateRecorder
 		 */
-		bool write(const std::string& filename) const {
-			std::ofstream ofs(filename, std::ios::binary);
-			if (!ofs) {
-				return false;
-			}
-
-			int64_t size = static_cast<int64_t>(_tt.size());
-			ofs.write(reinterpret_cast<const char*>(&size), sizeof(size));
-			ofs.write(reinterpret_cast<const char*>(&_ageIndicator), sizeof(_ageIndicator));
-			ofs.write(reinterpret_cast<const char*>(&_numEntries), sizeof(_numEntries));
-
-			if (!_tt.empty()) {
-				ofs.write(reinterpret_cast<const char*>(_tt.data()), sizeof(TTEntry) * _tt.size());
-			}
-			return true;
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			writer.write(uint64_t(_tt.size()));
+			writer.write(_ageIndicator);
+			writer.write(_numEntries);
+			writer.write(_tt.data(), sizeof(TTEntry) * _tt.size());
 		}
 
 		/**
- 		 * Reads a transposition table from the provided file.
-		 * @param filename Name of the file to read the transposition table from.
+		 * Replaces the table by one written by writeState, resizing it to the size written
+		 * @returns false, if the block ends early
 		 */
-		bool read(const std::string& filename) {
-			std::ifstream ifs(filename, std::ios::binary);
-			if (!ifs) {
-				return false;
+		bool readState(QaplaBasics::ByteReader& reader) {
+			uint64_t size = 0;
+			if (!reader.read(size)) return false;
+			if (size != _tt.size()) {
+				_tt = std::vector<TTEntry>(size);
 			}
-
-			int64_t size = 0;
-			ifs.read(reinterpret_cast<char*>(&size), sizeof(size));
-			ifs.read(reinterpret_cast<char*>(&_ageIndicator), sizeof(_ageIndicator));
-			ifs.read(reinterpret_cast<char*>(&_numEntries), sizeof(_numEntries));
-
-			_tt.resize(size);
-
-			if (!_tt.empty()) {
-				ifs.read(reinterpret_cast<char*>(_tt.data()), sizeof(TTEntry) * _tt.size());
-			}
-			return true;
+			reader.read(_ageIndicator);
+			reader.read(_numEntries);
+			return reader.read(_tt.data(), sizeof(TTEntry) * _tt.size());
 		}
 
 		static const uint32_t INVALID_INDEX = UINT32_MAX;

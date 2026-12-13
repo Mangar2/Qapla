@@ -101,7 +101,11 @@ namespace QaplaSearch {
 				UciOption::spin("MultiPV", 1, 1, 40),
 				UciOption::spin("Threads", 1, 1, 64),
 				UciOption::spin("SplitThreads", 8, 1, 64),
-				UciOption::check("UCI_Chess960", false)
+				UciOption::check("UCI_Chess960", false),
+				UciOption::string("SearchStateDirectory"),
+				UciOption::check("SearchStateRecordAll", false),
+				UciOption::string("SearchStateLoad"),
+				UciOption::string("SearchStateClear")
 			};
 		}
 
@@ -124,6 +128,26 @@ namespace QaplaSearch {
 
 			if (name == "SplitThreads") {
 				iterativeDeepening.setSplitThreads(std::clamp(uciValueToInt(value, 8), 1, 64));
+				return true;
+			}
+
+			if (name == "SearchStateDirectory") {
+				iterativeDeepening.setStateDirectory(value);
+				return true;
+			}
+
+			if (name == "SearchStateRecordAll") {
+				iterativeDeepening.setStateRecordAll(uciValueToBool(value));
+				return true;
+			}
+
+			if (name == "SearchStateClear") {
+				iterativeDeepening.clearStateParts(value);
+				return true;
+			}
+
+			if (name == "SearchStateLoad") {
+				iterativeDeepening.loadState(value);
 				return true;
 			}
 

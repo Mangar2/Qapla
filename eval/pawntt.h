@@ -26,6 +26,7 @@
 #include <iterator>
 #include "../basics/hashconstants.h"
 #include "../basics/evalvalue.h"
+#include "../basics/byte-buffer.h"
 
 using namespace std;
 using namespace QaplaBasics;
@@ -142,6 +143,27 @@ namespace ChessEval {
 				newEntryAmount = 16;
 			}
 			return newEntryAmount;
+		}
+
+		/**
+		 * Appends the whole table to writer, see QaplaSearch::SearchStateRecorder
+		 */
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			writer.write(uint64_t(_tt.size()));
+			writer.write(_tt.data(), sizeof(PawnTTEntry) * _tt.size());
+		}
+
+		/**
+		 * Replaces the table by one written by writeState, resizing it to the size written
+		 * @returns false, if the block ends early
+		 */
+		bool readState(QaplaBasics::ByteReader& reader) {
+			uint64_t size = 0;
+			if (!reader.read(size)) return false;
+			if (size != _tt.size()) {
+				setCapacity(size);
+			}
+			return reader.read(_tt.data(), sizeof(PawnTTEntry) * _tt.size());
 		}
 
 		static const uint32_t INVALID_INDEX = UINT32_MAX;
