@@ -120,7 +120,7 @@ namespace QaplaSearch {
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 565, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 614, 0, 1000>(), WEIGHT_DIVISOR));
-			// 0 is reserved for the draw by repetition, an evaluation is never 0: keep the side of the uncorrected value
+			// A 0 comes only from the draws by rule, an evaluation is never 0: keep the side of the uncorrected value (see DRAW_VALUE)
 			if (corrected == 0) return eval < 0 ? -1 : 1;
 			return corrected;
 		}

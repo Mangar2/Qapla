@@ -361,8 +361,8 @@ namespace QaplaSearch {
 			// bestMove = move;
 			if (!isPVNode) {
 				const auto cutoffValue = entry.getTTCutoffValue(alpha, beta, depth, ply);
-				// We ignore ttValue of 0 indicating repetetive draw
-				if (cutoffValue != NO_VALUE && cutoffValue != 0) {
+				// A stored 0 is a searched draw by rule below this position and cuts off like any value (see DRAW_VALUE)
+				if (cutoffValue != NO_VALUE) {
 					bestValue = cutoffValue;
 					return true;
 				}
