@@ -2955,3 +2955,14 @@ a value 0 like the search node of 1.0-005; debug asserts `!= 0` in `Eval::eval` 
   the repetition or the fifty move rule itself must store nothing, and it never did (it returns in
   `nonSearchingCutoff`). A node above that finds the draw has a searched result 0; since 1.0-005 such nodes stored no
   entry at all, best move included. Followed by 1.0-007.
+
+## 1.0-007 — a searched 0 is stored and cuts off, only the draw by rule position itself stores nothing (bug fix, kept)
+
+On 1.0-006, replaces its store skips (Volker): the position where the repetition or the fifty move rule happens gets
+its 0 in `nonSearchingCutoff` and stores nothing, as before; a node above that finds the draw has a searched result 0,
+stores it like any value and the TT cutoff uses it (the exception for 0 in `probeTT` is gone); the correction history
+learns from it again. Kept from 005/006: the corrected eval is never 0, stalemate and insufficient material score
+`DRAW_VALUE`, assert in `Eval::eval`. Net change against 1.0-004: exactly these false zeros plus the cutoff on 0.
+- EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
+  **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
