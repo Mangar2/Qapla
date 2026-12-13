@@ -1008,3 +1008,5 @@ tests pass. Start once the GUI integration test of the parallel session is over.
 - Qapla: make ReleasePGO on tag 1.0-004 in c:\development\qapla2 (QAPLA_RELEASE 1.0), id "Qapla HCE 1.0", EPD wmtest
   depth 18 130440297 - identical to 1.0-004 on Linux. C:\chess\release10\versions\qapla-hce-1.0.exe.
 - tmp/release10-engines/wait-and-start.sh waits for three quiet checks 5 minutes apart, then starts tour.bat once.
+- 01:57: tournament started by hand - the waiting script compared the Windows answer with its trailing carriage
+  return and never counted a quiet check; Windows had been quiet since 01:42. Running: 15 games in parallel, 20.0+0.10.
