@@ -841,3 +841,14 @@ tested at tournament depth, which was skipped. The only other candidate for the 
 only as PV plus the replacement rule), waits for Volker's OK on its constants. Decision: SPRT 1.0-004 (challenger)
 against 1.0-007 at the M4 tournament depth 19.5+0.1, 8 engines, srand 62287, maxgames 50000. Stopped at once when
 Volker releases the TT draft.
+
+## 2026-12-13 22:00 – SPRT 1.0-008 (TT draft) on the Studio at the depth of the Linux 5 min + 1 s tournament
+
+Volker: the TT draft as an ordinary SPRT challenger, not as a bug fix, on the Studio with times matching the Linux
+5 min + 1 s tournament. 1.0-008 = 1.0-007 + first root move only as pv at every depth + same position replacement
+(exact over non exact, else depth + 2 for pv entries, slack 2). EPD 133394104 → 138479314, different.
+Time: 340 s per side on Linux x 0.675 (Studio 12 engines against Linux 15, CLAUDE.md table) = 229.5 s
+= 202.3 + 40 x 0.68. Hash 32 MB as in the Linux tournament, 12 games in parallel, srand 90431.
+Bounds 0/+10 instead of the ini's -2/+3: at ~0.026 games/s the narrow bounds need days; the question is whether this
+removes a large part of the long time weakness, which is a large effect. The M4 keeps its 1.0-007 depth SPRT, the
+TT draft no longer needs it.
