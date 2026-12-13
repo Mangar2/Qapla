@@ -2943,3 +2943,15 @@ result is 0 is neither stored in the TT nor teaches the correction history.
   fix (bug fix rule): **stopped undecided by Volker after 15335 games**, LLR +2.61, W 4190 D 7095 L 4047 for 1.0-004
   (2026-12-13 13:29 – 17:05). Reason: two more false zeros found - insufficient material and stalemate score 0 - and
   (b) treated them as draws by rule as well. Followed by 1.0-006.
+
+## 1.0-006 — stalemate and insufficient material DRAW_VALUE, 0 never stored (bug fix, H0 for the fix)
+
+On 1.0-005. Stalemate and insufficient material score `DRAW_VALUE` instead of 0; the pv store and the root store skip
+a value 0 like the search node of 1.0-005; debug asserts `!= 0` in `Eval::eval` and `TT::setEntry`.
+- EPD wmtest depth 18: 135192533 → 135174129, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 73841, 1.0-004 as challenger against the fix:
+  **H1 accepted for 1.0-004 after 6763 games** (2026-12-13 17:29 – 19:04).
+- Cause found with Volker afterwards: the skips were a misreading of "0 does not enter the TT". Only the position of
+  the repetition or the fifty move rule itself must store nothing, and it never did (it returns in
+  `nonSearchingCutoff`). A node above that finds the draw has a searched result 0; since 1.0-005 such nodes stored no
+  entry at all, best move included. Followed by 1.0-007.
