@@ -1010,3 +1010,13 @@ tests pass. Start once the GUI integration test of the parallel session is over.
 - tmp/release10-engines/wait-and-start.sh waits for three quiet checks 5 minutes apart, then starts tour.bat once.
 - 01:57: tournament started by hand - the waiting script compared the Windows answer with its trailing carriage
   return and never counted a quiet check; Windows had been quiet since 01:42. Running: 15 games in parallel, 20.0+0.10.
+
+## 2026-12-13 ~05:00 – Studio: the 10+5 tournament continues with the PGO build instead of 1.0-time2 (Volker)
+
+PGO build of 1.0-004 for macOS: make ReleasePGO on tag 1.0-004 on the M4 (PROFDATA = xcrun llvm-profdata), id
+"Qapla HCE 1.0", EPD 130440297 (identical to 1.0-004), new-versions/Qapla-HCE-1.0-pgo-mac on the M4 and the Studio.
+The Studio 10+5 tournament (test/tour-10m+5s.qtour: Qapla HCE 1.0 and 1.0-time2 against Vajolet2, Carp, Viridithas)
+copied to test/tour-10m+5s-pgo.qtour without 1.0-time2 and its 72 rounds, with "Qapla HCE 1.0 PGO" added; the
+original file and a save of the GUI state (tour-10m+5s-gui-2026-12-13.qtour, both 733/720 games) are kept. Loaded
+and started in the Studio GUI (started with --remote-control), concurrency 12; the PGO build plays first until it
+has as many games as 1.0.
