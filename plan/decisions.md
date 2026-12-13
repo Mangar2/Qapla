@@ -832,3 +832,12 @@ that the 0 of a node can depend on a repetition above it in the path. Unknown: w
 the EPD success rate does not decide, an SPRT does. I asked Volker whether to keep the cutoff exception; no answer yet.
 Decision: test his order as given (1.0-007) instead of leaving the M4 idle - its result is needed whichever way he
 decides, and if he chooses the variant without the cutoff on 0 the run is stopped and that one started.
+
+## 2026-12-13 21:35 – M4 after the 1.0-007 SPRT: the same pair at tournament depth
+
+1.0-007 got H0 for 1.0-004 at 3.2+0.01 (8501 games) - the fix stays. Its change works through the TT (a searched 0
+is stored and cuts off), and what the TT holds depends on how deep the search goes; CLAUDE.md wants such changes
+tested at tournament depth, which was skipped. The only other candidate for the M4, the TT draft (first root move
+only as PV plus the replacement rule), waits for Volker's OK on its constants. Decision: SPRT 1.0-004 (challenger)
+against 1.0-007 at the M4 tournament depth 19.5+0.1, 8 engines, srand 62287, maxgames 50000. Stopped at once when
+Volker releases the TT draft.
