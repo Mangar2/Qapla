@@ -106,6 +106,8 @@ namespace QaplaSearch {
 			hash_t hashKey, bool isPV, int32_t computedDepth, ply_t ply, Move move,
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
 		{
+			// 0 is a draw by rule, which depends on the path and never enters the TT (see DRAW_VALUE)
+			assert(positionValue != 0);
 			uint32_t index = computeEntryIndex(hashKey);
 			TTEntry& primary = getEntry(index);
 			TTEntry& secondary = getEntry(index + 1);

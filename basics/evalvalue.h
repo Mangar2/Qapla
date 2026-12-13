@@ -41,7 +41,10 @@ namespace QaplaBasics {
 	const value_t NON_MATE_VALUE_LIMIT = MAX_VALUE - 5000;
 	const value_t WINNING_BONUS = 10000;
 
-	// the draw value is reseved and signales a forced draw (stalemate, repetition)
+	// Value 0 is reserved for the two draws by rule, the repetition and the fifty move rule: they depend on the path to
+	// the position, not on the position, so they never enter the TT. Every other value - an evaluation, a stalemate,
+	// insufficient material, a tablebase draw - is never 0 and uses DRAW_VALUE for a draw. Asserted in Eval::eval
+	// and TT::setEntry.
 	const value_t DRAW_VALUE = 1;
 
 	template <Piece COLOR> value_t whiteValue(value_t value) {

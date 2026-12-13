@@ -750,8 +750,10 @@ bool Search::nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, Sea
 	else if (TYPE != SearchRegion::PV && beta <= -MAX_VALUE + value_t(ply)) {
 		node.setCutoff(Cutoff::FASTER_MATE_FOUND, -MAX_VALUE + value_t(ply));
 	}
+	// Insufficient material is a draw of the position: DRAW_VALUE. The repetition and the fifty move rule are the
+	// only draws by rule and the only values 0 in the whole search (see DRAW_VALUE).
 	else if (position.drawDueToMissingMaterial()) {
-		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, 0);
+		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, DRAW_VALUE);
 	}
 	else if (stack.isDrawByRepetitionInSearchTree(position, ply)) {
 		node.setCutoff(Cutoff::DRAW_BY_REPETITION, 0);
@@ -868,8 +870,8 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		// The node owns the hash of its own position: it was stored on entry, and by the
 		// time the ply terminates every move tried below has been taken back.
 		assert(node.positionHash == position.computeBoardHash());
-		// A value of 0 is a draw by repetition somewhere below: it depends on the path to this node, not on the
-		// position, so it neither enters the TT nor teaches the correction history
+		// A value of 0 is a draw by rule somewhere below (repetition or fifty move rule): it depends on the path to
+		// this node, not on the position, so it neither enters the TT nor teaches the correction history
 		if (node.bestValue != 0) {
 			node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
 			updateCorrectionHistory(position, node, depth);
@@ -1255,7 +1257,8 @@ void Search::storePVToTT(MoveGenerator& position, SearchStack& stack, const Root
 	auto value = ply % 2 == 0 ? rootMove.getValue() : -rootMove.getValue();
 	auto depth = rootMove.getDepth() - ply;
 	auto hashKey = position.computeBoardHash();
-	node.setTTEntry(hashKey, true, depth, move, NO_VALUE, value, alpha, beta);
+	// A value 0 is a draw by rule on the pv, which never enters the TT (see DRAW_VALUE)
+	if (value != 0) node.setTTEntry(hashKey, true, depth, move, NO_VALUE, value, alpha, beta);
 	stack[ply + 1].doMove(position, move);
 	storePVToTT(position, stack, rootMove, ply + 1);
 	stack[ply + 1].undoMove(position);
@@ -1340,7 +1343,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 	// No move searched (all skipped, or an abort before the first result) leaves -MAX_VALUE: nothing to store
 	if (!_clockManager->isSearchStopped() && node.bestValue != -MAX_VALUE) {
 		assert(node.positionHash == position.computeBoardHash());
-		node.setTTEntry(node.positionHash, true);
+		// A value 0 is a draw by rule, which never enters the TT (see DRAW_VALUE)
+		if (node.bestValue != 0) node.setTTEntry(node.positionHash, true);
 		// No killer here: the root takes its moves from the root move list, its move provider
 		// never selects a move and would never read it.
 		// Known flaw, left as it is: for the same reason the tried moves of the root are empty,
