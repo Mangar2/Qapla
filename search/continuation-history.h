@@ -55,6 +55,9 @@ namespace QaplaSearch {
 			return _table[ownPreviousMove];
 		}
 
+		void writeState(QaplaBasics::ByteWriter& writer) const { _table.writeState(writer); }
+		bool readState(QaplaBasics::ByteReader& reader) { return _table.readState(reader); }
+
 	private:
 		MoveKeyedTable<QaplaBasics::Move> _table;
 	};
@@ -69,6 +72,19 @@ namespace QaplaSearch {
 		void clear() {
 			_followUpMove.clear();
 			_board.clear();
+		}
+
+		/**
+		 * Every table as raw bytes, see SearchStateRecorder
+		 */
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			_followUpMove.writeState(writer);
+			_board.writeState(writer);
+		}
+
+		bool readState(QaplaBasics::ByteReader& reader) {
+			_followUpMove.readState(reader);
+			return _board.readState(reader);
 		}
 
 		/**

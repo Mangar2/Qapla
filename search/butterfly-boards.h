@@ -28,6 +28,7 @@
 #include "search-config.h"
 #include "tunable.h"
 #include "../basics/move.h"
+#include "../basics/byte-buffer.h"
 
 #include <iomanip>
 
@@ -53,6 +54,19 @@ namespace QaplaSearch {
 		const T& operator[](QaplaBasics::Move move) const { return _table[index(move)]; }
 
 		void fill(const T& value) { _table.fill(value); }
+
+		/**
+		 * The entries as raw bytes, see SearchStateRecorder. T only needs a plain layout: Move has
+		 * its own copy constructor and is thus not trivially copyable, but it is a single integer.
+		 */
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			static_assert(std::is_standard_layout_v<T>);
+			writer.write(_table.data(), sizeof(_table));
+		}
+
+		bool readState(QaplaBasics::ByteReader& reader) {
+			return reader.read(_table.data(), sizeof(_table));
+		}
 
 		/**
 		 * @returns true, if the move can key the table. An empty move (root, start of the search)
@@ -219,6 +233,16 @@ namespace QaplaSearch {
 		 */
 		bool isDummy(const ContinuationHistoryRow* row) const {
 			return row == &_dummy;
+		}
+
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			_rows.writeState(writer);
+			writer.write(_dummy);
+		}
+
+		bool readState(QaplaBasics::ByteReader& reader) {
+			_rows.readState(reader);
+			return reader.read(_dummy);
 		}
 
 	private:

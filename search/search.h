@@ -66,6 +66,17 @@ namespace QaplaSearch {
 		}
 
 		/**
+		 * The memories this search owns, see clearMemories and SearchStateRecorder
+		 */
+		void writeState(QaplaBasics::ByteWriter& writer) const {
+			_pawnTT.writeState(writer);
+		}
+
+		bool readState(QaplaBasics::ByteReader& reader) {
+			return _pawnTT.readState(reader);
+		}
+
+		/**
 		 * Hands the master search the history tables of the engine, see IterativeDeepening. There is
 		 * exactly one butterfly board, one continuation history and one correction history for all
 		 * searches and threads.

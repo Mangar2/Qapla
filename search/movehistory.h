@@ -159,6 +159,21 @@ namespace QaplaSearch {
 			cout << endl;
 		}
 
+		/**
+		 * The game as the argument of a UCI position command: the start position as fen and every
+		 * move played since
+		 */
+		std::string toUciPosition() const {
+			std::string result = "fen " + startPosition.getFen(0);
+			if (!_history.empty()) {
+				result += " moves";
+				for (auto move : _history) {
+					result += " " + move.getLAN();
+				}
+			}
+			return result;
+		}
+
 		int getHalfMoveCount() const {
 			return _history.size();
 		}
