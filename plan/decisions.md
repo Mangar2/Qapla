@@ -822,3 +822,13 @@ qcg tournament on Linux gracefully; qet starts once its last games are over (scr
 settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, 5 min + 1.1 s, 32 MB
 hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
 with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
+
+## 2026-12-13 19:30 – SPRT 1.0-007 on the M4 started while the variant question is open
+
+The SPRT of 1.0-006 ended at 19:04 (H1 for 1.0-004), the M4 was idle. Volker's order of ~18:45 is: store a searched
+0 normally, let the TT cutoff react to it, store nothing only at the position of the draw by rule itself. Known: the
+EPD success rate falls 42 % → 34 % with the cutoff on 0 (129411784 nodes without, 133394104 with); my explanation is
+that the 0 of a node can depend on a repetition above it in the path. Unknown: whether that costs strength in games -
+the EPD success rate does not decide, an SPRT does. I asked Volker whether to keep the cutoff exception; no answer yet.
+Decision: test his order as given (1.0-007) instead of leaving the M4 idle - its result is needed whichever way he
+decides, and if he chooses the variant without the cutoff on 0 the run is stopped and that one started.
