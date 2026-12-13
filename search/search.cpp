@@ -868,8 +868,12 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		// The node owns the hash of its own position: it was stored on entry, and by the
 		// time the ply terminates every move tried below has been taken back.
 		assert(node.positionHash == position.computeBoardHash());
-		node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
-		updateCorrectionHistory(position, node, depth);
+		// A value of 0 is a draw by repetition somewhere below: it depends on the path to this node, not on the
+		// position, so it neither enters the TT nor teaches the correction history
+		if (node.bestValue != 0) {
+			node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
+			updateCorrectionHistory(position, node, depth);
+		}
 		if (!node.bestMove.isEmpty()) {
 			node.killerMove.setKiller(node.bestMove);
 			// The best move of a node in check is an evasion: it says little about the quiet moves of the
