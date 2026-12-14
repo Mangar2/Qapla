@@ -32,6 +32,7 @@
 #include "pv.h"
 #include "moveprovider.h"
 #include "tt.h"
+#include "search-diag.h"
 #include "butterfly-boards.h"
 #include "search-config.h"
 #include "tunable.h"
@@ -702,6 +703,8 @@ namespace QaplaSearch {
 		value_t beta;
 		value_t betaAtPlyStart;
 		value_t bestValue;
+		// Diagnostic, see Origin: where bestValue was made
+		Origin bestOrigin = Origin::NONE;
 		value_t currentValue;
 		value_t adjustedEval;
 		value_t eval;

@@ -99,6 +99,7 @@ void Search::computeMoves(MoveGenerator& position, SearchNode& node) {
 	node.moveProvider.computeMoves(position);
 	node.selectStage = node.pvMove.isEmpty() && node.ttMove.isEmpty() ? MoveType::WEIGHT_CAPTURES : MoveType::PV;
 	node.bestValue = node.moveProvider.checkForGameEnd(position, node.ply);
+	node.bestOrigin = Origin::NO_MOVES;
 }
 
 Move Search::selectNextMove(MoveGenerator& position, const SearchStack& stack, SearchNode& node) {
@@ -792,7 +793,16 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 
 	// 1. Detect direct cutoffs without requiring search or eval
 	// This includes checking the hash and setting the hash information like ttMove
-	if (nonSearchingCutoff<TYPE>(position, stack, node, alpha, beta, depth, ply)) return node.bestValue;
+	if (nonSearchingCutoff<TYPE>(position, stack, node, alpha, beta, depth, ply)) {
+		switch (node.cutoff) {
+		case Cutoff::FASTER_MATE_FOUND: lastOrigin = Origin::MATE; break;
+		case Cutoff::NOT_ENOUGH_MATERIAL: lastOrigin = Origin::DRAW; break;
+		case Cutoff::DRAW_BY_REPETITION: case Cutoff::DRAW_BY_50_MOVES_RULE: lastOrigin = Origin::DRAW_RULE; break;
+		case Cutoff::MAX_SEARCH_DEPTH: lastOrigin = Origin::EVAL; break;
+		default: lastOrigin = Origin::ABORT; break;
+		}
+		return node.bestValue;
+	}
 	SearchNode& parentNode = stack[ply - 1];
 
 	// 2. Quiescense search
@@ -816,6 +826,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// The required hash signature is set in nonSearchingCutoff
 	if (node.probeTT(TYPE == SearchRegion::PV, alpha, beta, depth, ply)) {
 		node.setCutoff(Cutoff::HASH);
+		lastOrigin = Origin::TT;
 		return node.bestValue;
 	}
 	WhatIf::whatIf.moveSelected(position, _computingInfo, stack, node.previousMove, depth, ply);
@@ -837,6 +848,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// Must be before setFromParentNode, as that resets the cutoff
 	if (node.cutoff == Cutoff::MULTI_CUT) {
 		WhatIf::whatIf.cutoff(position, _computingInfo, stack, ply, node.cutoff);
+		lastOrigin = Origin::MULTI_CUT;
 		return node.bestValue;
 	}
 
@@ -849,6 +861,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// Additionally set eval. This is done as late as possible, as it is very time consuming. Some cutoff checks needs eval.
 	if (checkEvalReleatedCutoffsAndSetEval<TYPE>(position, stack, node, depth, ply)) {
 		WhatIf::whatIf.cutoff(position, _computingInfo, stack, ply, node.cutoff);
+		lastOrigin = node.cutoff == Cutoff::REVERSE_FUTILITY ? Origin::RFP : Origin::NULL_MOVE;
 		return node.bestValue;
 	}
 
@@ -859,6 +872,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// eval the value builds on has just been set.
 	if (hasTablebaseCutoff(position, node, depth, ply)) {
 		WhatIf::whatIf.cutoff(position, _computingInfo, stack, ply, node.cutoff);
+		lastOrigin = Origin::TABLEBASE;
 		return node.bestValue;
 	}
 
@@ -903,6 +917,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		collectThreadTotals();
 		_computingInfo.printSearchInfo(_clockManager->isTimeToSendNextInfo());
 	}
+	lastOrigin = node.bestOrigin;
 	return node.bestValue;
 }
 
@@ -1055,6 +1070,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 				SplitLock<SPLIT> lock(splitNode.splitMutex);
 				if (result > splitNode.bestValue) {
 					splitNode.bestValue = result;
+					splitNode.bestOrigin = lastOrigin;
 				}
 				curMove.setEmpty();
 				continue;
@@ -1086,6 +1102,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
 			[[maybe_unused]] const value_t diagNw = result;
+			[[maybe_unused]] const Origin diagNwOrigin = lastOrigin;
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH,
 					!isDirectPVWindowSearch);
@@ -1096,7 +1113,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
 					if (adjustedDepth >= 4) {
 						_computingInfo._diag.printResearch(ply, adjustedDepth, diagNw, result, node.alpha, node.beta,
-							diagStart);
+							diagStart, diagNwOrigin, lastOrigin);
 					}
 				}
 			}
@@ -1117,6 +1134,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		}
 		{
 			SplitLock<SPLIT> lock(splitNode.splitMutex);
+			if (result > splitNode.bestValue) splitNode.bestOrigin = lastOrigin;
 			splitNode.setSearchResult(result, childNode, curMove);
 		}
 
@@ -1359,6 +1377,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			stack[1].doMove(position, curMove);
 			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
 			[[maybe_unused]] const value_t diagNw = result;
+			[[maybe_unused]] const Origin diagNwOrigin = lastOrigin;
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
@@ -1366,7 +1385,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			if constexpr (SearchConfig::SEARCH_DIAG) {
 				if (!_clockManager->isSearchStopped()) {
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
-					_computingInfo._diag.printResearch(0, depth, diagNw, result, node.alpha, node.beta, diagStart);
+					_computingInfo._diag.printResearch(0, depth, diagNw, result, node.alpha, node.beta, diagStart,
+						diagNwOrigin, lastOrigin);
 				}
 			}
 			stack[1].undoMove(position);

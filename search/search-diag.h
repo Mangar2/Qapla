@@ -22,6 +22,20 @@
 
 namespace QaplaSearch {
 
+	/**
+	 * Where a search value was made: the leaf whose value travelled up unchanged (fail soft) to the node that
+	 * returns it. Every return of negaMax and of the quiescence sets lastOrigin, a move loop keeps the origin of its
+	 * best value. Diagnostic only, it never changes the search.
+	 */
+	enum class Origin : uint8_t {
+		NONE, EVAL, MATE, DRAW_RULE, DRAW, TABLEBASE, TT, RFP, NULL_MOVE, MULTI_CUT, ABORT, NO_MOVES,
+		QS_STANDPAT, QS_FUTILITY, QS_TT, QS_MATE, COUNT
+	};
+	static constexpr std::array<std::string_view, size_t(Origin::COUNT)> ORIGIN_NAMES = {
+		"none", "eval", "mate", "drawRule", "draw", "tablebase", "tt", "rfp", "nullMove", "multiCut", "abort",
+		"noMoves", "qsStandPat", "qsFutility", "qsTT", "qsMate" };
+	inline thread_local Origin lastOrigin = Origin::NONE;
+
 	struct SearchDiag {
 		enum Kind : uint32_t {
 			LMR,           // reduced null window search of a late move
@@ -69,10 +83,12 @@ namespace QaplaSearch {
 		 * the window, and the nodes of the re-search; "outer" when no other PV re-search encloses it
 		 */
 		void printResearch(int32_t ply, int32_t depth, int32_t nullWindowValue, int32_t pvValue, int32_t alpha,
-			int32_t beta, uint64_t start) const {
+			int32_t beta, uint64_t start, Origin nwOrigin, Origin pvOrigin) const {
 			std::cout << "info string research ply " << ply << " depth " << depth << " nw " << nullWindowValue
 				<< " pv " << pvValue << " alpha " << alpha << " beta " << beta << " nodes " << totalNodes - start
-				<< (active[PV_RESEARCH] == 0 ? " outer" : "") << std::endl;
+				<< (active[PV_RESEARCH] == 0 ? " outer" : "")
+				<< " nwOrigin " << ORIGIN_NAMES[size_t(nwOrigin)] << " pvOrigin " << ORIGIN_NAMES[size_t(pvOrigin)]
+				<< std::endl;
 		}
 
 		void node(bool quiescence) {
