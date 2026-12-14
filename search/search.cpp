@@ -1296,10 +1296,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		_computingInfo.setCurrentMove(triedMoves, curMove);
 
 		stack[1].doMove(position, curMove);
-		// Only the first move gets a pv window, at every depth. With pv windows for all moves at depth 1 every root
-		// move was a pv node there: no tt cutoff in it, and its depth 0 result replaced the deep entries of the
-		// root moves left by the previous search.
-		auto pvSearch = triedMoves <= skipMoves;
+		auto pvSearch = depth <= 1 || triedMoves <= skipMoves;
 		result = pvSearch ?
 			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1):
 			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1);

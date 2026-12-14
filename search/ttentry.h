@@ -228,19 +228,17 @@ namespace QaplaSearch {
 		 * checks if the new entry is more valuable to store than the current entry
 		 * Tested, but not good: overwrite less, if no hash move is provided
 		 */
-		bool isNewBetterForPrimary(int32_t ageIndicator, bool sameHash, ply_t computedDepth, Move move, bool isNewPV,
-			bool isNewExact) const {
-			// A new result of the same position replaces the stored one unless it is clearly shallower. Without
-			// this, any shallower search of the position - a null window search whose window the stored bound
-			// does not answer, for example - threw away a far deeper result.
-			if (sameHash) {
-				// An exact value says more than a bound of any depth
-				if (isNewExact && !isExact()) return true;
-				return computedDepth + isNewPV * PV_ENTRY_DEPTH_BONUS + SAME_POSITION_DEPTH_SLACK
-					>= getComputedDepth() + isPV() * PV_ENTRY_DEPTH_BONUS;
-			}
+		bool isNewBetterForPrimary(int32_t ageIndicator, bool sameHash, ply_t computedDepth, Move move, bool isNewPV) const {
 			// We always store entries calculated by pv nodes
-			if (isNewPV) return true;
+			if (isNewPV) {
+				if (!isExact()) return true;
+				if (!sameHash) return true;
+				if (computedDepth >= getComputedDepth()) return true;
+				// Try to not replace a pv entry for a position if it is computed shallower
+				return false;
+			} 			
+			// A new search for the same position will always overwrite the old search result
+			if (sameHash) return true;
 			// We never overwrite pv entries without fail high/fail low with a new non-pv entry
 			if (isExact()) return false;
 			// Former search entries are always overwritten
@@ -341,11 +339,6 @@ namespace QaplaSearch {
 
 	public:
 		static constexpr uint16_t MAX_DEPTH = 0x01FF;
-		// A pv node searches its subtree with much less reduction than a non pv node of the same nominal depth,
-		// so its entry counts deeper than its depth when two results of the same position are weighed
-		static constexpr ply_t PV_ENTRY_DEPTH_BONUS = 2;
-		// How much shallower a new result of the same position may be and still replace the stored one
-		static constexpr ply_t SAME_POSITION_DEPTH_SLACK = 2;
 
 	private:
 		static constexpr uint16_t DEPTH_SHIFT = 0U;
