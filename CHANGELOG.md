@@ -1,196 +1,168 @@
-# Qapla Change log
+# Qapla Change Log
+
 Qapla chess engine
 
-## 0.3.0 2025-05-06
+## [Unreleased]
 
-- Playing strength: + 100 ELO to 0.2.57 (about 2850 - 2900 ELO on CCRL)
-- Github repository renamed to "Qapla"
-- Features
-    - UCI supports node count on "go" command. It will be "nearly" reached, not exactly. It is additional to other limits so you might limit depth, time and nodes.
-	- UCI now supports searchmoves to search only a given set of moves
-	- Trial feature:
-		- Support of Qapla Bitbases (trial version). Should you use it? No!! But you may, if you want. It is tested for 5 picees but 6 pieces should work too. It has two design flaws that needs to be changed: Only WD instead of WDL (Win Draw Loss). So you need as example KRPKR and KRKRP bitbase to find out, if side to move is winning, play draw or loose. Additionally 50 moves draw is currently ignored.
-	- Developer feature:
-		- Support of Qapla Bitbases (trial version). Should you use it? No!! But you may, if you want. It is tested for 5 picees but 6 pieces should work too. It has two design flaws that needs to be changed: Only WD instead of WDL (Win Draw Loss). So you need as example KRPKR and KRKRP bitbase to find out, if side to move is winning, play draw or loose. Additionally 50 moves draw is currently ignored.- Some statistic features I use to improve the engine (you will see lots of code for it, but it is just for me :-). 
-		- Ability to generate games in a dense file format for future NNUE training. 
-		- Ability to evaluate fen positions from a file - I use this to check, if a new build did not change the behaviour of the engine.
-		- Ability to run statistics agains itself to optimize eval parameters
-- Fixes
-	- Memory usage now really shrinks after setting smaller tt size
-	- Fixed that last move in pv was sometimes not a legal move due to uninitialized variable
-	- Fixed that fail low situation now always leads to longer time usage
-	- Pawn hash and transposition tables are now only cleared on new game
-	- Code improvements - many warnings fixed, many to go
-- Eval
-	- Many changes in eval weights
-	- Added term for pinned pieces
-	- Added term for overloaded attacks
-	- Added differentiation of pawn evaluation in mid- adn endgame
-	- Added term to attract King to pawns in endgame
-	- Added few more endgame evaluations
-	- Added linked bitbase for KPK
-	- Added eval reduction to handle 50 move rule after 20 "silent" halfmoves
-- Search
-	- Added 50 move rule cutoff 
-	- Changed foreward futility pruning return value to be more near to current eval
-- Outlook
-    - Working on playing strength with "classic" (< 2010) features until gaining Spike 1.4 strength
-	- Then adding new search ideas from the past 15 years (like move continuation history) that are not in spike
-	- Then generating test games and implement NNUE
+Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 
-## 0.2.57 2025-02-09
+- **Playing strength:** _filled in from the SPRT against 0.4.0 once it has ended._
 
-- Playing strength: About 2700 ELO
-- Eval
-	- Minor changes in eval, mostly rooks and queen on #7 rank
-- Search 
-	- Exclude moves in search
-	- Exact node count
-	- Implemented late move reduction
-	- Implemented kind of butterfly history boards (but with piece/target square instead of source/target square)
-	- Singular extension
-	- IID
-	- Verify on Null moves
-	- More consistend aspiration window
-	- Better primary variant line due to always extend the last ply on PV node search, if a transposition table entry is found
-	- Refactoring many code lines left due to the first non-recursive approach
-	- Bug fixing- Implemented late move reduction
-	- Implemented kind of butterfly history boards (but with piece/target square instead of source/target square)
-	- Singular extension + check extension
-	- IID
-	- Verify on Null moves
-	- More consistend aspiration window
-	- Better primary variant line due to always extend the last ply on PV node search, if a transposition table entry is found
-	- Refactoring many code lines left due to the first non-recursive approach
-- UCI
-	- MultiPV
-	- Pondering bug fixed
-- XBoard
-	- Simple pondering for XBoard (using tt to remember pondering result)
-- Other 
-	- Thread caching for computation thread (no longer creating a new thread whenever a new move is played)
-	- Nore consistently preventing loss on time for very short time controls
-- Supported OS
-	- Windows version MSVC
-	- Linux version (clang++ compiled) availabe. The linux version is about 10% faster than the windows version
+### Features
 
-## 0.1.1 2021-02-27
+- **Engine name "Qapla HCE".** The engine reports itself as `Qapla HCE 1.0`, to keep it apart from
+  the coming neural network version.
+- **Parallel search.** `Threads` (1-64) sets the number of search threads. They share the
+  transposition table, the history tables and the correction history; `SplitThreads` (default 8)
+  limits how many of them work together on one search, further threads run additional searches
+  that share the transposition table only.
+- **Nalimov tablebases.** `NalimovPath` points to the `.emd` files (3 to 6 pieces), `NalimovCache`
+  sets the cache in MB. The access code is an own clean-room implementation.
+- **Chess960.** `UCI_Chess960`, with X-FEN and Shredder-FEN castling rights.
 
-- Playing strength: about 2400 ELO (no significant improve compared to 0.0.52)
-- Implemented a compiler option to support older hardware (without pop-count)
-- UCI
-	- Implementing pondering
-	- Implemented "Lower bound"/"Upper bound" information to info strings
-- Search
-	- Improved time management (use more time on drop/fail low situation)
-	- Implemented a pawn hash (no speed improvement measured, still kept it for later use with more pawn eval terms)
+### Search
 
-## 0.0.52 2021-02-18
+- **Correction history.** The static evaluation is corrected by what earlier searches found for the
+  same pawn structure, the same material and the same previous move.
+- **History tables reworked.** Bonus with gravity, a malus for every quiet move tried before the
+  best one, no halving between searches, a continuation history over two plies and a follow-up
+  move after the first killer; the best move of a node in check no longer enters the tables.
+- **Late move reductions reworked.** The base reduction comes from two monotone curves over move
+  number and depth, with own divisors for PV, former PV, cut and all nodes and a history term;
+  losing captures are reduced by one ply.
+- **SEE pruning.** Losing captures, quiet moves and non-capturing checks whose exchange value lies
+  below a depth dependent margin are pruned.
+- **Null move reworked.** The reduction grows with depth and with the evaluation margin, the null
+  move is tried only when the evaluation reaches beta minus a depth dependent margin, and the
+  verification search works as intended.
+- **Internal iterative reduction in cut and all nodes**, cut and all nodes now typed correctly.
+- **Quiescence search.** The static exchange evaluation stops early when the opponent cannot
+  recapture.
+- **Reverse futility pruning** with re-tuned margins and depth limit.
+- **Draw values.** A draw found by the search cuts off from the transposition table like any other
+  value.
 
-- Playing strenght: about 2400 ELO
-- Bypassed Spike 0.8 playing strength
-- Bugfixing
-	- Fixed bugs where the transition table kept draw values for replaying moves from earlier games or after undo moves
-	- Bugfix in uci: BINC (increase for black) is no longer ignored
-	- Bugfix Crash, if search depths > 128 plys
-- Search
-	- Using hash entries even in PV, if the value > winning bonus. This fixed problems with finding mates
-	- Adding root moves with a stable bubblesort moving all historic PV moves to the front. Prepared for multi-pv search and for excluded moves, still this is not yet implemented.
-	- Rearranged some code parts. 	
-- Eval
-	- Added some drawish endgame evaluation terms like KRBKR + 5 ELO (maybe)
-	- Every term will have separate values for mid- and endgame. Added a class to handle this.
-	- Added rook evaluation terms: trapped rook, rook on open and half open file: + 10 ELO
-	- Changed pawn value to less especially in midgame: + 10 ELO
-	- Added rook evaluation term for protecting passed pawns from behind + 15 ELO 
-	- Added bonus for double bishop on different colors, changed mobility values for bishops with low mobility
-	- Added evaluation terms for knights like outpost
-	- Added bitbases - but yet only activated for KPK
-	- Added dedicated evaluation for KPsK
-	- Added threat count evaluation (hanging pieces, pieces attacked by pawns) + 10 ELO
-	- Added piece square tables + 30 ELO
-	- Added futility pruning (conservative) + 25 ELO
+### Evaluation
 
-## 0.0.14 2021-01-23
+- **All evaluation weights re-tuned** with an own tuner on games of the engine.
+- **Material imbalance** with a table of its own for the middlegame and for the endgame.
+- **Endgame mobility.** Bishops, rooks and queens with only 0 to 3 squares to go are penalised more
+  in the endgame.
+- **Drawish endgames.** More material patterns are capped at a draw value.
 
-- Playing strength: about 2250 ELO
-	- Improved parameters for King security (+10 elo)
-	- Improved parameters for passed pawns  (+30 elo) ; Identified new parameters for passed pawns by playing very fast games (5s + 0.1ms)
+### Fixes
 
-## 0.0.12 2021-01-21
+- **Node count and tablebase hits** are reported as the sum over all threads.
+- **Chess960 castling rights** are rebuilt on every new position.
+- **Move generation** produces bishop moves before rook moves, so the cheaper attacker comes first.
 
-- UCI
-	- Now sending thinking updates every second
-- Playing strength unchanged: 2200 ELO
-- King security more balanced
-- Refactoring ...
+## [0.4.0] - 2026-08-28
 
-## 0.0.6 2021-01-18
+- **Playing strength:** a good 100 Elo stronger than 0.3.2.
+- **Syzygy tablebases.** `SyzygyPath` points to the `.rtbw`/`.rtbz` files, `SyzygyProbeDepth` and
+  `SyzygyProbeLimit` set from which depth and up to how many pieces the search probes. At the root
+  the DTZ tables pick the move; a mate the search has found is kept.
+- **macOS on Apple Silicon** is a supported platform; all binaries are profile guided (PGO) builds.
+- **Own bitbases no longer loaded from files.** `qaplaBitbasePath` is gone; only the KPK bitbase
+  linked into the binary is used. Bitbase generation (`bitgenerate`) now stores win/draw/loss.
+- **Time management rewritten.** The normal time per move is a saturating share of the remaining
+  time, the maximum time ramps smoothly, and the engine no longer drops to a few milliseconds per
+  move close to its time reserve.
+- **Move ordering.** Quiet moves are sorted by their history value again, including those with a
+  negative history.
+- **Late move reductions** re-tuned, with own reductions for PV nodes and less reduction for passed
+  pawn pushes.
+- **Internal iterative reduction** replaces the internal iterative deepening, in PV and cut nodes.
+- **Singular extension** reworked for PV nodes.
+- **Quiescence search** prunes captures by their exchange value.
+- **Futility margins** and the king attack weights re-tuned; the king attack counts the attacker's
+  queen.
+- **Evaluation.** Pawn shield active and tuned, opposite coloured bishops scaled towards a draw, all
+  piece, pawn, material and imbalance values re-tuned.
+- **Fixes.** Transposition table aging, en passant field in FEN, `quit` as the first command.
 
-- Playing strengh: 2200 Elo 
-- Eval
-	- Added King security. Counts non defended attacks / double attacks around the king (3x4 fields, two to the north). +65 Elo
-	- Added an "Endgame" factor - reducing the king attack value based on the amount of pieces on the field
+## [0.3.2] - 2025-05-07
 
-## 0.0.5 2021-01-17
+- **UCI fixes for the bitbase path.** `setoption` with an empty value no longer swallows the next
+  command, paths may contain spaces, and loading bitbases reports what was loaded. Play is
+  unchanged.
 
-- Playing strenght: 2100 Elo
-- UCI support added (not feature complete, but working)
-- Refactoring of several code parts
-- Eval
-	- 2 percent slower, due to export of calculation of attack bitboards from mobility code (currently unused)
-	- Counting attacked opponent pieces not protected by pawns as mobility field in eval-mobility. + 20 Elo
-- Winboard
-	- Perft and divide are now doing the right things
-- Perft/Devide
-	- Now respects the cores N information of winboard and uses up to 32 parallel threads to calculate perft. Note: the chess engine itself does not yet support multi threading
-- Clock
-	- Reduce calculating time to 50%, if clock is below 10 seconds
+## [0.3.0] - 2025-05-06
 
-## 0.0.3 2021-01-12
+- **Playing strength:** estimated at 2850-2900 CCRL Elo, about 100 Elo above 0.2.57.
+- **GitHub repository** renamed to "Qapla".
+- **UCI.** `go nodes` (reached approximately, combinable with the other limits) and `searchmoves`.
+- **Qapla bitbases** (trial). Win/draw only, the fifty move rule is ignored.
+- **Evaluation.** Pinned pieces, overloaded attacks, separate pawn evaluation for middlegame and
+  endgame, king attracted to pawns in the endgame, more endgame patterns, KPK bitbase linked into
+  the binary, evaluation damped after 20 halfmoves without capture or pawn move.
+- **Search.** Fifty move rule cutoff; forward futility returns a value closer to the evaluation.
+- **Fixes.** Memory is released when the hash shrinks, no illegal last move in the PV, a fail low
+  always gets more time, pawn hash and transposition table cleared only on a new game.
+- **Developer features.** Training data generation, evaluation of FEN files, parameter statistics.
 
-- Playing strenght: 2000 Elo
-- Implemented Nullmove, R=3 (2 near tree-leaf), not in endgame withouth range pieces, not going directly to quiescence search. (+ 70-80 ELO)
-- Winboard
-	- Pong now sends a pong number too
-	- setboard/new now works in analyze mode
-- Arena
-	- Move format now fits for arena
-- Bugfixes
-	- Positions already visited in the game are now rated (near) draw in the search
-	- Hanging fixed when calling new or setboard in analyze mode
+## [0.2.57] - 2025-02-09
 
-## 0.0.2 2021-01-10
+- **Playing strength:** estimated at about 2700 Elo.
+- **Search.** Late move reductions, history tables (piece/target square), singular and check
+  extension, internal iterative deepening, null move verification, aspiration windows, excluded
+  moves, exact node count.
+- **Evaluation.** Rooks and queen on the 7th rank.
+- **UCI.** MultiPV; pondering fixed. **XBoard.** Simple pondering through the transposition table.
+- **Other.** The search thread is reused between moves; fewer losses on time at very short time
+  controls; a Linux build (clang++), about 10 % faster than the Windows build.
 
-- Winboard: 
-	- Added "remove" command
-- Bugfixes:
-	- transposition table (TT) usage fixed, we have more hits now. ( + 5 ELO)
-	- Nps value corrected (slightly)
-	- Setboard with illegal fen no longer leads to a crash
-- Refactoring
+## [0.1.1] - 2021-02-27
 
-## 0.0.1 2021-01-09
+- **Playing strength:** estimated at about 2400 Elo, no significant change to 0.0.52.
+- **Build for older CPUs** without popcount.
+- **UCI.** Pondering; lower bound and upper bound in the info lines.
+- **Search.** More time after a fail low; pawn hash.
 
-Initial version. 
+## [0.0.52] - 2021-02-18
 
-- Playing strength: about 1900 ELO (tested in a single 30s+1s blitz tournament against other weak rated engines) 
-- Interfaces: Winboard
-- Eval terms: Pawns (double, isolated, passed, connected-passed) and piece mobility 
-- Endgame eval termns: KQKR, KQPsKRPs (King & Queen with pawns version King & Rook with pawns), KPsKPs, KBNK, KBBK, KBsPsK, KNPsK and a large range of piece combination where the engine will try for chace the opponent king to a border, a corner or a corner with a dedicated color. 
-- Search terms: Alpha-Beta, Move ordering (PV, SEE, Killer, Capture, Re-Capture), Transposition Table, Quiescense with a simple foreward pruning, Chess evades for one ply in Quiescense.
+- **Playing strength:** estimated at about 2400 Elo, above Spike 0.8.
+- **Evaluation.** Separate middlegame and endgame values for every term, trapped rook, rook on open
+  and half open files, rook behind passed pawns, bishop pair, knight outposts, threats, piece
+  square tables, drawish endgames like KRBKR, KPsK, KPK bitbase.
+- **Search.** Hash entries used in the PV for mate values, root moves ordered by earlier PVs,
+  conservative futility pruning.
+- **Fixes.** Draw values from earlier games kept in the transposition table, black increment
+  ignored in UCI, crash above 128 plies.
 
-This is a complete list, thus it does not have for example: Nullmove, Late-move-reduction or any term to look at King security.
+## [0.0.14] - 2021-01-23
 
-### Tournament result, 100 games per Engine 
+- **Evaluation.** King safety and passed pawn parameters re-tuned.
 
-Set of 50 start positions (Noomen.pgn, Ply 10, 20 sec.+1), 
-results: (6% means Qapla 0.0.1 got 6% of the points)
+## [0.0.12] - 2021-01-21
 
-- Aristarch 6%
-- Embracer1.12 78%
-- Matheus2.3 38%
-- Janwillem1.13 49%
-- Qabla 018 34% (Same engine before refactoring)
-- Nejmet 3.07 11%
+- **UCI.** Thinking updates every second. **Evaluation.** King safety balanced.
 
+## [0.0.6] - 2021-01-18
+
+- **King safety.** Undefended and double attacks around the king, reduced with less material.
+
+## [0.0.5] - 2021-01-17
+
+- **UCI** support (not yet feature complete).
+- **Evaluation.** Attacked opponent pieces not protected by pawns count as mobility.
+- **Perft and divide** correct, with up to 32 threads (`cores N`).
+- **Clock.** Half the time per move below 10 seconds left.
+
+## [0.0.3] - 2021-01-12
+
+- **Null move** with R = 3 (2 near the leaves), not in endgames without sliding pieces.
+- **Winboard.** `pong` with number, `setboard`/`new` in analyze mode; move format for Arena.
+- **Fixes.** Positions already played in the game score as (near) draw; no hang on `new` or
+  `setboard` in analyze mode.
+
+## [0.0.2] - 2021-01-10
+
+- **Winboard.** `remove` command.
+- **Fixes.** More transposition table hits, nps corrected, no crash on an illegal FEN.
+
+## [0.0.1] - 2021-01-09
+
+- **Initial version.** Winboard; alpha-beta with transposition table, move ordering (PV, SEE,
+  killer, captures, recaptures) and quiescence search; pawn structure and mobility; endgame
+  knowledge for KQKR, KQPsKRPs, KPsKPs, KBNK, KBBK, KBsPsK, KNPsK and mating patterns.
