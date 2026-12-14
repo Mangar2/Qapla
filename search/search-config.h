@@ -107,6 +107,12 @@ namespace QaplaSearch {
 		// Set to true to make the singular extension parameters settable by UCI, see tunable.h
 		static constexpr bool optimizeSE = false;
 
+		// Diagnostic, never on in a playing build: prints "info string pvchange" whenever a move
+		// other than the first one raises alpha in a PV node - the best move of that PV node
+		// changes and a new subtree becomes the PV. Gives ply, remaining depth, the move number,
+		// both moves and the node counter before and after searching the new move.
+		static constexpr bool PV_CHANGE_DIAG = false;
+
 		// Multi cut, computed within the singular extension search, see se(). Switched off
 		// together with the non pv singular extension, it lives inside that search
 		static const bool DO_MULTI_CUT = false;
