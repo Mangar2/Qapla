@@ -2966,3 +2966,14 @@ learns from it again. Kept from 005/006: the corrected eval is never 0, stalemat
 - EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
 - SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
   **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
+
+## 1.0-008 — root: only the first move gets a pv window at every depth; same-position replacement rule (stopped)
+
+On 1.0-007. At every root depth only the first root move is searched with a pv window (before: all root moves at
+depth <= 1). A new result for the same position replaces the stored one when it is exact and the old one is not, or
+when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; otherwise it is discarded.
+- EPD wmtest depth 18: 133394104 → 138479314, different.
+- SPRT on the Studio at 202.3+0.68 (Linux 5 min + 1 s), 12 engines, Hash 32, bounds 0/+10, srand 90431, against
+  1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
+  (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
+  position is searched twice) does not address the question; the long time control analysis restarts.
