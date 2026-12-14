@@ -131,14 +131,17 @@ value_t Quiescence::search(bool isPvNode,
 {
 	// Unclear, we need MAX_SEARCH_DEPTH in normal depth to reduce stack size, but maybe not in quiescence search.
 	if (ply >= SearchConfig::MAX_SEARCH_DEPTH) {
+		lastOrigin = position.isInCheck() ? Origin::DRAW : Origin::EVAL;
 		return position.isInCheck() ? DRAW_VALUE : Eval::eval(position, _pawnTT, ply);
 	}
 	// Tested 0.5.0-004, removing the two checks: SPRT h0 = -2, h1 = 3, H0 accepted.
 	// Cut, if distance to mate is too high to reach the search window
 	if (alpha >= MAX_VALUE - ply) {
+		lastOrigin = Origin::MATE;
 		return MAX_VALUE - ply;
 	}	
 	if (beta <= -MAX_VALUE + ply) {
+		lastOrigin = Origin::MATE;
 		return -MAX_VALUE + ply;
 	}
 	// Test Stockfish NNUE evaluation
@@ -156,6 +159,7 @@ value_t Quiescence::search(bool isPvNode,
 	// Tested 0.5.0-007, guarding this and the cutoff in SearchNode::probeTT with
 	// abs(value) < MIN_MATE_VALUE: SPRT h0 = -6, h1 = -1, H0 accepted.
 	if (ttValue != NO_VALUE) {
+		lastOrigin = Origin::QS_TT;
 		return ttValue;
 	}
 
@@ -165,6 +169,7 @@ value_t Quiescence::search(bool isPvNode,
 		// Stand pat is not an option in check. The minimal value is both the start value and the
 		// mate value the node returns when the evade list stays empty.
 		auto bestValue = -MAX_VALUE + ply;
+		Origin bestOrigin = Origin::QS_MATE;
 
 		// Good captures by weight first, then every other evade in generation order. The tt
 		// move is not tried first - it never was: the old staged selection started behind the
@@ -198,12 +203,14 @@ value_t Quiescence::search(bool isPvNode,
 
 			if (valueOfNextPlySearch > bestValue) {
 				bestValue = valueOfNextPlySearch;
+				bestOrigin = lastOrigin;
 				if (bestValue >= beta) {
 					break;
 				}
 				alpha = std::max(alpha, bestValue);
 			}
 		}
+		lastOrigin = bestOrigin;
 		WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, bestValue, ply);
 		return bestValue;
 	}
@@ -217,6 +224,7 @@ value_t Quiescence::search(bool isPvNode,
 	// 3. Beta cut-off: If the stand-pat value is already above beta, we can return it immediately.
 	if (standPatValue >= beta) {
 		WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, standPatValue, ply);
+		lastOrigin = Origin::QS_STANDPAT;
 		return standPatValue;
 	}
 
@@ -224,6 +232,8 @@ value_t Quiescence::search(bool isPvNode,
 	// SPRT h0 = -2, h1 = 3, H0 accepted.
 
 	// Eval::assertSymetry(position, standPatValue);
+
+	Origin bestOrigin = Origin::QS_STANDPAT;
 
 	// 4. Correct alpha to be at least stand-pat value.
 	alpha = std::max(alpha, standPatValue);
@@ -265,6 +275,7 @@ value_t Quiescence::search(bool isPvNode,
 			const value_t threshold = alpha - safeValue;
 			auto futilityValue = safeValue + _see.valueOfMoveSideToMoveViewNearThreshold(position, move, threshold);
 			if (futilityValue < alpha) {
+				if (futilityValue > bestValue) bestOrigin = Origin::QS_FUTILITY;
 				bestValue = std::max(futilityValue, bestValue);
 				continue;
 			}
@@ -288,6 +299,7 @@ value_t Quiescence::search(bool isPvNode,
 		// 10. Use the search - value to update the search window, including beta-cutoff.
 		if (valueOfNextPlySearch > bestValue) {
 			bestValue = valueOfNextPlySearch;
+			bestOrigin = lastOrigin;
 			if (bestValue >= beta) {
 				break;
 			}
@@ -295,6 +307,7 @@ value_t Quiescence::search(bool isPvNode,
 		}
 	}
 
+	lastOrigin = bestOrigin;
 	WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, standPatValue, ply);
 	return bestValue;
 }
