@@ -896,7 +896,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
 		if constexpr (SearchConfig::SEARCH_DIAG) {
 			_computingInfo._diag.treeOutcome(uint32_t(node.getNodeType()), node.bestValue >= node.beta,
-				node.movesTried == 1);
+				node.movesTried == 1, depth);
 		}
 		// The node owns the hash of its own position: it was stored on entry, and by the
 		// time the ply terminates every move tried below has been taken back.
