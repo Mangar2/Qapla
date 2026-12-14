@@ -116,6 +116,8 @@ namespace QaplaSearch {
 		// Diagnostic, never on in a playing build: counts per iteration where the nodes come from,
 		// see search-diag.h, and prints "info string searchdiag" after every iteration.
 		static constexpr bool SEARCH_DIAG = false;
+		// With SEARCH_DIAG: one "info string research" line per PV re-search; off for game logs, which get too large
+		static constexpr bool SEARCH_DIAG_RESEARCH_LINES = true;
 		// Experiment: a later move in a PV node gets its full window search only when its null window
 		// search beats alpha by more than this, 0 = always
 		static constexpr value_t PV_RESEARCH_MARGIN = 0;

@@ -56,6 +56,8 @@ namespace QaplaSearch {
 		std::array<uint64_t, COUNT> starts{};
 		uint64_t qsNodes = 0;
 		uint64_t totalNodes = 0;
+		// Nodes of the PV search outside the quiescence: the denominator of the re-search rates
+		uint64_t pvNodes = 0;
 		// PV re-searches by outcome: confirmed = the value stays above alpha, the move becomes the
 		// new best one; refuted = the full window search ends at or below alpha after all. Nodes of
 		// the outermost re-searches only, starts of all.
@@ -91,9 +93,10 @@ namespace QaplaSearch {
 				<< std::endl;
 		}
 
-		void node(bool quiescence) {
+		void node(bool quiescence, bool pv = false) {
 			totalNodes++;
 			if (quiescence) qsNodes++;
+			if (pv) pvNodes++;
 			for (uint32_t kind = 0; kind < COUNT; ++kind) {
 				if (active[kind] > 0) nodes[kind]++;
 			}
@@ -106,7 +109,7 @@ namespace QaplaSearch {
 				std::cout << " " << NAMES[kind] << " " << nodes[kind] << "/" << starts[kind];
 			}
 			std::cout << " pvConfirmed " << pvConfirmedNodes << "/" << pvConfirmedStarts
-				<< " pvRefuted " << pvRefutedNodes << "/" << pvRefutedStarts;
+				<< " pvRefuted " << pvRefutedNodes << "/" << pvRefutedStarts << " pvNodes " << pvNodes;
 			std::cout << std::endl;
 		}
 	};
