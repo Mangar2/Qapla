@@ -2,8 +2,11 @@
 
 Qapla chess engine
 
-The current version is **Qapla HCE 1.0**. HCE stands for hand crafted evaluation: the evaluation is
-written and tuned by hand, not learned by a neural network.
+The current version is **Qapla HCE 1.0**.
+
+Why 1.0: with the parallel search and, next to Syzygy, the Nalimov tablebases, Qapla is now a
+complete chess engine. Why HCE: it stands for hand crafted evaluation and shows at a glance that
+this version contains no NNUE network (yet).
 
 ## What is a chess engine?
 
@@ -205,7 +208,25 @@ Every change that is meant to make the engine stronger is decided by an SPRT in 
 games with qapla-engine-tester. Parameters are tuned with CLOP and then confirmed by an SPRT. Changes
 that must not change the play are checked by an identical node count on a fixed set of positions.
 Release candidates also play tournaments against other engines of similar strength, at short and at
-long time controls.
+long time controls. The engines Qapla HCE 1.0 was tested against:
+
+- Amoeba 3.4
+- Avalanche 1.3.0
+- Carp 2.0.0
+- Counter 3.8
+- Drofa 3.1.0
+- Lynx 1.7.0
+- Marvin 5.0.0
+- Minic 2.46
+- Nalwald 17.1
+- Princhess 0.17.0
+- Simbelmyne 1.9.0
+- Tcheran 7.0
+- Vajolet2 2.8
+- Viridithas 5.1.0
+- Willow 3.0
+
+A big thank you to their authors for making them freely available.
 
 ## Version numbering
 
