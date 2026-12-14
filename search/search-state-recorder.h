@@ -60,6 +60,10 @@ namespace QaplaSearch {
 		using WriteState = std::function<void(QaplaBasics::ByteWriter&)>;
 		using ReadState = std::function<bool(QaplaBasics::ByteReader&)>;
 
+		// Diagnostic: prints every iteration even without a directory, to measure node growth in games without
+		// writing state files (off by default)
+		static constexpr bool PRINT_ITERATIONS = false;
+
 		SearchStateRecorder() {
 			std::random_device device;
 			_sessionId = std::to_string(device() % 1000000);
@@ -102,7 +106,7 @@ namespace QaplaSearch {
 		void iterationDone(ply_t iteration, uint64_t nodes, value_t value, int64_t milliseconds, bool stopped) {
 			_current.iterations.push_back(Iteration{ .iteration = iteration, .nodes = nodes, .value = value,
 				.milliseconds = milliseconds, .stopped = stopped });
-			if (isActive() || _loaded) {
+			if (isActive() || _loaded || PRINT_ITERATIONS) {
 				std::cout << "info string state iteration " << iteration << " nodes " << nodes
 					<< " value " << value << " time " << milliseconds << (stopped ? " stopped" : "") << std::endl;
 			}
