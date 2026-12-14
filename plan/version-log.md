@@ -2966,6 +2966,9 @@ learns from it again. Kept from 005/006: the corrected eval is never 0, stalemat
 - EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
 - SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
   **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
+- SPRT on the M4 at tournament depth 19.5+0.1, 8 engines, bounds −2/+3, srand 62287, 1.0-004 as challenger against
+  the fix: **H0 accepted for 1.0-004 after 13048 games**, LLR −2.96, W 3000 D 6925 L 3123 for 1.0-004
+  (2026-12-13 21:30 – 2026-12-14 19:05). The fix stays.
 
 ## 1.0-008 — root: only the first move gets a pv window at every depth; same-position replacement rule (stopped)
 
