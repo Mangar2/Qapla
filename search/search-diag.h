@@ -1,0 +1,109 @@
+/**
+ * @license
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * @author Volker Böhm
+ * @copyright Copyright (c) 2026 Volker Böhm
+ * @Overview
+ * Diagnostic, see SearchConfig::SEARCH_DIAG: where the nodes of a search come from. Every kind of
+ * search below counts how often it is started and how many nodes lie inside it - a node inside two
+ * kinds counts for both. Quiescence nodes are counted on their own.
+ */
+
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <string_view>
+
+namespace QaplaSearch {
+
+	struct SearchDiag {
+		enum Kind : uint32_t {
+			LMR,           // reduced null window search of a late move
+			LMR_RESEARCH,  // full depth null window search after the reduced one reached alpha
+			PV_RESEARCH,   // full window search of a move whose null window search reached alpha
+			ASPIRATION,    // every root pass of an iteration after its first one
+			NULL_MOVE,     // null move search
+			VERIFY,        // verification search of a null move cutoff
+			SE,            // singular extension search
+			EXTENDED,      // search of a move with a singular extension
+			COUNT
+		};
+		static constexpr std::array<std::string_view, COUNT> NAMES = {
+			"lmr", "lmrResearch", "pvResearch", "aspiration", "nullMove", "verify", "se", "extended" };
+
+		std::array<uint32_t, COUNT> active{};
+		std::array<uint64_t, COUNT> nodes{};
+		std::array<uint64_t, COUNT> starts{};
+		uint64_t qsNodes = 0;
+		uint64_t totalNodes = 0;
+		// PV re-searches by outcome: confirmed = the value stays above alpha, the move becomes the
+		// new best one; refuted = the full window search ends at or below alpha after all. Nodes of
+		// the outermost re-searches only, starts of all.
+		uint64_t pvConfirmedStarts = 0, pvRefutedStarts = 0, pvConfirmedNodes = 0, pvRefutedNodes = 0;
+
+		/**
+		 * Called around a PV re-search: returns the node counter at its start
+		 */
+		uint64_t pvResearchStart() const { return totalNodes; }
+		void pvResearchDone(uint64_t start, bool confirmed) {
+			const bool outermost = active[PV_RESEARCH] == 0;
+			if (confirmed) {
+				pvConfirmedStarts++;
+				if (outermost) pvConfirmedNodes += totalNodes - start;
+			} else {
+				pvRefutedStarts++;
+				if (outermost) pvRefutedNodes += totalNodes - start;
+			}
+		}
+
+		void clear() { *this = SearchDiag{}; }
+
+		void node(bool quiescence) {
+			totalNodes++;
+			if (quiescence) qsNodes++;
+			for (uint32_t kind = 0; kind < COUNT; ++kind) {
+				if (active[kind] > 0) nodes[kind]++;
+			}
+		}
+
+		void print(uint32_t iteration, uint64_t totalNodes) const {
+			std::cout << "info string searchdiag iteration " << iteration << " total " << totalNodes
+				<< " qs " << qsNodes;
+			for (uint32_t kind = 0; kind < COUNT; ++kind) {
+				std::cout << " " << NAMES[kind] << " " << nodes[kind] << "/" << starts[kind];
+			}
+			std::cout << " pvConfirmed " << pvConfirmedNodes << "/" << pvConfirmedStarts
+				<< " pvRefuted " << pvRefutedNodes << "/" << pvRefutedStarts;
+			std::cout << std::endl;
+		}
+	};
+
+	/**
+	 * Marks a search of one kind for as long as it lives
+	 */
+	template<bool ON>
+	class SearchDiagScope {
+	public:
+		SearchDiagScope(SearchDiag& diag, SearchDiag::Kind kind, bool condition = true)
+			: _diag(diag), _kind(kind), _on(ON && condition) {
+			if (_on) {
+				_diag.active[_kind]++;
+				_diag.starts[_kind]++;
+			}
+		}
+		~SearchDiagScope() {
+			if (_on) _diag.active[_kind]--;
+		}
+	private:
+		SearchDiag& _diag;
+		SearchDiag::Kind _kind;
+		bool _on;
+	};
+
+}

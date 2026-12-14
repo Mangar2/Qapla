@@ -224,6 +224,9 @@ namespace QaplaSearch {
 			for (ply_t curDepth = 0; curDepth < maxDepth; curDepth++) {
 				stack.clear();
 				searchOneIteration(searchBoard, stack, curDepth);
+				if constexpr (SearchConfig::SEARCH_DIAG) {
+					_search->diag().print(curDepth, _search->getComputingInfo().getTotalNodes());
+				}
 				_recorder.iterationDone(curDepth, _search->getComputingInfo().getTotalNodes(),
 					_search->getComputingInfo().getPVMoveValueInCentiPawn(0),
 					_clockManager.computeTimeSpentInMilliseconds(), _clockManager.isSearchStopped());
@@ -415,12 +418,17 @@ namespace QaplaSearch {
 				_window[i].newDepth(searchDepth);
 			}
 			uint32_t numberOfPVSearchedMoves = 0;
+			[[maybe_unused]] uint32_t rootPasses = 0;
 			//uint32_t iterations = 0;
 			do {
 				const auto alphaRed = std::max(0, int32_t(multiPV) - int32_t(numberOfPVSearchedMoves) - 1) * 5;
 				stack.initSearchAtRoot(position, _window[numberOfPVSearchedMoves].getAlpha() - alphaRed, _window[numberOfPVSearchedMoves].getBeta(), searchDepth, _search->getPawnTT());
 				_clockManager.setCalculationDepth(searchDepth);
-				_search->negaMaxRoot(position, stack, multiPV - 1, _clockManager);
+				{
+					SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_search->diag(), SearchDiag::ASPIRATION,
+						rootPasses++ > 0);
+					_search->negaMaxRoot(position, stack, multiPV - 1, _clockManager);
+				}
 				const auto& computingInfo = _search->getComputingInfo();
 				numberOfPVSearchedMoves = computingInfo.countPVSearchedMovesInWindow(searchDepth);
 				const auto multiPVPos = std::min(numberOfPVSearchedMoves, multiPV - 1);

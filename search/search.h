@@ -210,6 +210,13 @@ namespace QaplaSearch {
 		 * Nodes this thread searched so far. Read by the master for the info lines, so it may
 		 * lag behind.
 		 */
+		/**
+		 * Diagnostic, see SearchConfig::SEARCH_DIAG
+		 */
+		SearchDiag& diag() {
+			return _computingInfo._diag;
+		}
+
 		uint64_t getNodesSearched() const {
 			return _computingInfo._nodesSearched;
 		}

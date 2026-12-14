@@ -384,8 +384,11 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 	childNode.doMove(position, Move::NULL_MOVE);
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
-	node.bestValue = -searchChild<SearchRegion::INNER>(
-		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1);
+	{
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::NULL_MOVE);
+		node.bestValue = -searchChild<SearchRegion::INNER>(
+			position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1);
+	}
 
 	WhatIf::whatIf.moveSearched(position, _computingInfo, stack, Move::NULL_MOVE, depth - R - 1, ply, node.bestValue, "null");
 	childNode.undoMove(position);
@@ -396,6 +399,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		position.computeAttackMasksForBothColors();
 		// The verification searches this node again and overwrites its state, see VerificationSnapshot
 		const auto snapshot = node.saveBeforeVerification();
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::VERIFY);
 		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
 		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
@@ -690,6 +694,7 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 		: tunable<SearchConfig::optimizeSE, "seNonPvMarginConst", 0, -100, 300>()
 			+ tunable<SearchConfig::optimizeSE, "seNonPvMarginFactor", 4, 0, 100>() * depth);
 	_computingInfo._nodesSearched++;
+	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false);
 
 	// Cutoffs checks all kind of cutoffs including futility, nullmove, bitbase and others 
 	if (checkEvalReleatedCutoffsAndSetEval<SearchRegion::NEAR_LEAF>(position, stack, node, seDepth, ply)) return 0;
@@ -704,6 +709,7 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 		if (curMove == ttMove) continue;
 
 		childNode.doMove(position, curMove);
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::SE);
 		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1);
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, seDepth - 1, ply, result, "SE");
@@ -804,6 +810,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	}
 	*/
 	_computingInfo._nodesSearched++;
+	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false);
 
 	// 3. Probe the hash table. This will set the hash information to the node.
 	// The required hash signature is set in nonSearchingCutoff
@@ -991,6 +998,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveExtension = curMove == node.getTTMove() ? seExtension : 0;
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> extendedScope(_computingInfo._diag, SearchDiag::EXTENDED, moveDepth > depth);
 
 		// Late move reduction from the second move on, futility and move count pruning from the fourth
 		const bool doLmr = node.movesTried > 1 && !node.isCheckMove(position, curMove);
@@ -1030,8 +1038,11 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
-			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
+			{
+				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR);
+				result = -searchChild<TYPE>(
+					position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
+			}
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
@@ -1058,6 +1069,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// We do not return fail high from a null window search in PV node
 		bool isDirectPVWindowSearch = TYPE == SearchRegion::PV && (node.movesTried == 1 || depth <= 1);
 		if (!isDirectPVWindowSearch) {
+			SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR_RESEARCH, lmr > 0);
 			result = -searchChild<TYPE>(
 				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
@@ -1069,7 +1081,17 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if (!isDirectPVWindowSearch) {
 				position.computeAttackMasksForBothColors();
 			}
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
+			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
+			{
+				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH,
+					!isDirectPVWindowSearch);
+				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
+			}
+			if constexpr (SearchConfig::SEARCH_DIAG) {
+				if (!isDirectPVWindowSearch && !isSearchStopped()) {
+					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
+				}
+			}
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, adjustedDepth - 1, ply, result, "PV");
 		}
 
@@ -1327,7 +1349,16 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			pvSearch = true;
 			node.setPVWindow();
 			stack[1].doMove(position, curMove);
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
+			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
+			{
+				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH);
+				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
+			}
+			if constexpr (SearchConfig::SEARCH_DIAG) {
+				if (!_clockManager->isSearchStopped()) {
+					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
+				}
+			}
 			stack[1].undoMove(position);
 		}
 
