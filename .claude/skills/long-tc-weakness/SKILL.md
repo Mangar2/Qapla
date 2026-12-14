@@ -397,3 +397,14 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
   in ply 0-3 15 % (HCE 30 %, Stockfish 8 %), node share in new subtrees 10 % (21 % / 2 %); plain UCI pv, depths
   12-26: differs within ply 0-3 13 % (HCE 25 %, Stockfish 13 %), within ply 0-7 26 % (49 % / 28 %). The better eval
   makes the pv at the end of an iteration as stable as Stockfish's, but the explosions stay almost as frequent.
+- Node sources (diagnostic `SEARCH_DIAG`, branch `diag/state-recorder-007`, replay of the 382 recorded HCE searches,
+  `sdiag.py`, `research-margins.py`): in exploding iterations without root fail high/low the node share inside pv
+  re-searches (later move in a pv node, null window above alpha, searched again with the full window) doubles,
+  35 % → 71 % (normal iterations 39 % → 36 %); confirmed 6 % → 30 %, refuted 13 % → 35 %. LMR re-searches 17 → 24 %,
+  null move, qsearch, se unchanged. Stockfish (same games setup, `sf-research-patch.py`): pv re-searches take 3 % of
+  the nodes of normal iterations (Qapla 22 %).
+- 51 % of all pv re-search nodes: null window exactly alpha+1, full window exactly alpha - near ties within 1 cp,
+  58 % of them at ply ≤ 2, alpha mostly far from 0 (no draw effect).
+- Tried on the recorded states (explosion rate in the last two depths, original 15.3 %): check extension nowhere
+  12.4 %, everywhere 17.4 % (nodes ×2.4); re-search only when the null window beats alpha by more than 2 cp: 16.0 %,
+  by more than 5 cp: 13.6 %. Neither removes the explosions: the near-tie moves are expensive in either window.
