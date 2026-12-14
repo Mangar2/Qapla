@@ -391,3 +391,9 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
   best move 6 % / 2 %. Stockfish does not hide the changes; its pv is really more stable.
 - So Stockfish has the explosions less because its pv changes less, not because it catches up faster after a change.
   Open: why Qapla's pv changes so much more often.
+- Qapla 1.0-007 with Stockfish's eval (branch `diag/sf-eval-pvdiag`, ~350 k nodes/s) against Viridithas 12.0.0
+  (built from tag v12.0.0 with net signalis-qa255), same conditions, 6 games (`tmp/analysis/qsfv/` on the Studio):
+  exploding iterations 12 % (154 of 1237; HCE 15 %, Stockfish 4 %); normal iterations without fail high/low: change
+  in ply 0-3 15 % (HCE 30 %, Stockfish 8 %), node share in new subtrees 10 % (21 % / 2 %); plain UCI pv, depths
+  12-26: differs within ply 0-3 13 % (HCE 25 %, Stockfish 13 %), within ply 0-7 26 % (49 % / 28 %). The better eval
+  makes the pv at the end of an iteration as stable as Stockfish's, but the explosions stay almost as frequent.
