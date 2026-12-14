@@ -820,7 +820,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	}
 	*/
 	_computingInfo._nodesSearched++;
-	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false);
+	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false, TYPE == SearchRegion::PV);
 
 	// 3. Probe the hash table. This will set the hash information to the node.
 	// The required hash signature is set in nonSearchingCutoff
@@ -1111,7 +1111,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if constexpr (SearchConfig::SEARCH_DIAG) {
 				if (!isDirectPVWindowSearch && !isSearchStopped()) {
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
-					if (adjustedDepth >= 4) {
+					if (SearchConfig::SEARCH_DIAG_RESEARCH_LINES && adjustedDepth >= 4) {
 						_computingInfo._diag.printResearch(ply, adjustedDepth, diagNw, result, node.alpha, node.beta,
 							diagStart, diagNwOrigin, lastOrigin);
 					}
@@ -1385,8 +1385,10 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			if constexpr (SearchConfig::SEARCH_DIAG) {
 				if (!_clockManager->isSearchStopped()) {
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
-					_computingInfo._diag.printResearch(0, depth, diagNw, result, node.alpha, node.beta, diagStart,
-						diagNwOrigin, lastOrigin);
+					if (SearchConfig::SEARCH_DIAG_RESEARCH_LINES) {
+						_computingInfo._diag.printResearch(0, depth, diagNw, result, node.alpha, node.beta, diagStart,
+							diagNwOrigin, lastOrigin);
+					}
 				}
 			}
 			stack[1].undoMove(position);
