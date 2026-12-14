@@ -408,3 +408,25 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
 - Tried on the recorded states (explosion rate in the last two depths, original 15.3 %): check extension nowhere
   12.4 %, everywhere 17.4 % (nodes ×2.4); re-search only when the null window beats alpha by more than 2 cp: 16.0 %,
   by more than 5 cp: 13.6 %. Neither removes the explosions: the near-tie moves are expensive in either window.
+
+## Test bench and tree shape of explosions, Qapla against Stockfish (2026-12-14 evening)
+
+- Bench (Volker): games on the Studio against Viridithas 5.1.0 at tc6 = 6.7+0.03, 6 in parallel, book8ply random,
+  Hash 32 (`tmp/long-tc/estat/run-estat.sh`, `estat.py`). Metric: share of iteration steps N(d)/N(d-1) ≥ 2.0 with
+  N(d-1) ≥ 100000, by game phase; middlegame 13.75 ±0.34 % at 600 games, 400 games give ±0.42 per run.
+- Correction to the section above: "pv re-searches take 3 % of Stockfish's nodes against Qapla's 22 %" was a median
+  per iteration. Summed over the nodes it is 37 % (Stockfish) against 41 % (Qapla); Stockfish confirms more
+  re-searches (114 against 37 per 1000 pv nodes) and refutes fewer (32 % against 47 %). Pv re-searches are not what
+  sets Qapla apart.
+- Tree counters (nodes per ply and per remaining depth, move loop outcomes by node type and remaining depth;
+  Qapla `SearchDiag` on `diag/state-recorder-007` a9739ef, Stockfish `tmp/long-tc/state/sf-tree*-patch.py`,
+  evaluation `tmp/long-tc/estat/tree.py`), 100 games each, same openings. Steps ≥ 2.0: Qapla 9.5 %, Stockfish 3.5-4 %.
+- In both engines an explosion looks the same: the pv fails high more often (Qapla 45 → 58 %, Stockfish 27 → 41 %)
+  and the node type predictions at large remaining depth break (structural types, Qapla's rule for both: all below
+  cut, cut otherwise). Remaining depth 13+, all nodes failing high: Qapla 5 → 29 %, Stockfish 34 → 44 %; cut nodes
+  cutting: Qapla 99 → 94 %, Stockfish 83 → 67 %.
+- Stockfish's normal tree has far more broken predictions than Qapla's at every large remaining depth and still
+  explodes less than half as often. The number of broken predictions is not the cause; open is what a broken one
+  costs in each engine.
+- Stockfish's extra nodes spread over all remaining depths and reach ply 20-60; Qapla's sit at ply 8-15 and
+  remaining depth 1-5 (Qapla is shallower at the same time control).
