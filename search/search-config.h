@@ -113,6 +113,10 @@ namespace QaplaSearch {
 		// both moves and the node counter before and after searching the new move.
 		static constexpr bool PV_CHANGE_DIAG = false;
 
+		// Diagnostic, never on in a playing build: counts per iteration where the nodes come from,
+		// see search-diag.h, and prints "info string searchdiag" after every iteration.
+		static constexpr bool SEARCH_DIAG = false;
+
 		// Multi cut, computed within the singular extension search, see se(). Switched off
 		// together with the non pv singular extension, it lives inside that search
 		static const bool DO_MULTI_CUT = false;

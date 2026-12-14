@@ -30,6 +30,7 @@
 
 
 #include "pv.h"
+#include "search-diag.h"
 #include "rootmoves.h"
 
 #include "../basics/move.h"
@@ -92,6 +93,7 @@ namespace QaplaSearch {
 		void clear() {
 			_searchDepth = 0;
 			_nodesSearched = 0;
+			_diag.clear();
 			_helperNodes = 0;
 			_extraNodes = 0;
 			_tbHits = 0;
@@ -113,6 +115,7 @@ namespace QaplaSearch {
 			_castleRookStartSquare = { position.getQueenRookStartSquare<WHITE>(), position.getKingRookStartSquare<WHITE>(),
 				position.getQueenRookStartSquare<BLACK>(), position.getKingRookStartSquare<BLACK>() };
 			_nodesSearched = 0;
+			_diag.clear();
 			_helperNodes = 0;
 			_extraNodes = 0;
 			_tbHits = 0;
@@ -306,6 +309,8 @@ namespace QaplaSearch {
 		// setHelperTbHits, the extra searches' by setExtraTotals. Only the sums are reported,
 		// and only they are the figure the node limit is measured against.
 		uint64_t _nodesSearched;
+		// Diagnostic, see SearchConfig::SEARCH_DIAG
+		SearchDiag _diag;
 		uint64_t _helperNodes = 0;
 		uint64_t _extraNodes = 0;
 		uint64_t _tbHits;

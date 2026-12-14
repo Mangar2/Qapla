@@ -149,6 +149,7 @@ value_t Quiescence::search(bool isPvNode,
 	// 1. Access the tt and return the ttValue, if available
 	// Note: the ttValue is ensured to be valide, Exact/Lower/Upper bound is handled already.
 	computingInfo._nodesSearched++;
+	if constexpr (SearchConfig::SEARCH_DIAG) computingInfo._diag.node(true);
 	WhatIf::whatIf.moveSelected(position, computingInfo, lastMove, ply, true);
 	auto [ttEval, ttValue, ttPrecision, ttMove] = probeTT(position, alpha, beta, ply);
 	
