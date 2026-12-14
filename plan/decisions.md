@@ -872,3 +872,5 @@ session qapla-86 (idle since 19:27, asked by message). Unknown: whether Volker a
 as a second build place (CLAUDE.md: one working copy, one build directory) or wants the branch switched. No other run
 answers the open question: more Stockfish games would not change the comparison, Qapla runs without the counters
 repeat earlier bench runs. Waiting costs about 12 engine hours per hour on the Studio and 8 on the M4.
+21:55: qapla-86 released the working copy. Counters built on the diag branch (05fd500), the working copy is back on
+release1.0-d; the Qapla run (100 games, same seed as the Stockfish run) started on the Studio at 21:58.
