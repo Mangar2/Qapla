@@ -64,6 +64,17 @@ namespace QaplaSearch {
 
 		void clear() { *this = SearchDiag{}; }
 
+		/**
+		 * One PV re-search: the null window value that reached alpha, the full window value after it,
+		 * the window, and the nodes of the re-search; "outer" when no other PV re-search encloses it
+		 */
+		void printResearch(int32_t ply, int32_t depth, int32_t nullWindowValue, int32_t pvValue, int32_t alpha,
+			int32_t beta, uint64_t start) const {
+			std::cout << "info string research ply " << ply << " depth " << depth << " nw " << nullWindowValue
+				<< " pv " << pvValue << " alpha " << alpha << " beta " << beta << " nodes " << totalNodes - start
+				<< (active[PV_RESEARCH] == 0 ? " outer" : "") << std::endl;
+		}
+
 		void node(bool quiescence) {
 			totalNodes++;
 			if (quiescence) qsNodes++;

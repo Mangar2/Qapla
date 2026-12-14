@@ -1070,10 +1070,13 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		bool isDirectPVWindowSearch = TYPE == SearchRegion::PV && (node.movesTried == 1 || depth <= 1);
 		if (!isDirectPVWindowSearch) {
 			SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR_RESEARCH, lmr > 0);
+			constexpr value_t margin = TYPE == SearchRegion::PV ? SearchConfig::PV_RESEARCH_MARGIN : 0;
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1);
+				position, stack, -node.alpha - margin - 1, -node.alpha - margin, moveDepth - 1, ply + 1);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
 			if constexpr (SPLIT) node.alpha = splitNode.alpha;
+			// Experiment: a move not better than alpha by more than the margin is not searched again
+			if (margin > 0 && result > node.alpha && result <= node.alpha + margin) result = node.alpha;
 		}
 		// 5. Full window PV search or research the move with full window, if result is better than alpha
 		if (TYPE == SearchRegion::PV && (isDirectPVWindowSearch || result > node.alpha)) {
@@ -1082,6 +1085,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 				position.computeAttackMasksForBothColors();
 			}
 			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
+			[[maybe_unused]] const value_t diagNw = result;
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH,
 					!isDirectPVWindowSearch);
@@ -1090,6 +1094,10 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if constexpr (SearchConfig::SEARCH_DIAG) {
 				if (!isDirectPVWindowSearch && !isSearchStopped()) {
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
+					if (adjustedDepth >= 4) {
+						_computingInfo._diag.printResearch(ply, adjustedDepth, diagNw, result, node.alpha, node.beta,
+							diagStart);
+					}
 				}
 			}
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, adjustedDepth - 1, ply, result, "PV");
@@ -1350,6 +1358,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			node.setPVWindow();
 			stack[1].doMove(position, curMove);
 			[[maybe_unused]] const uint64_t diagStart = _computingInfo._diag.pvResearchStart();
+			[[maybe_unused]] const value_t diagNw = result;
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
@@ -1357,6 +1366,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			if constexpr (SearchConfig::SEARCH_DIAG) {
 				if (!_clockManager->isSearchStopped()) {
 					_computingInfo._diag.pvResearchDone(diagStart, result > node.alpha);
+					_computingInfo._diag.printResearch(0, depth, diagNw, result, node.alpha, node.beta, diagStart);
 				}
 			}
 			stack[1].undoMove(position);

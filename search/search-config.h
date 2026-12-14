@@ -116,6 +116,9 @@ namespace QaplaSearch {
 		// Diagnostic, never on in a playing build: counts per iteration where the nodes come from,
 		// see search-diag.h, and prints "info string searchdiag" after every iteration.
 		static constexpr bool SEARCH_DIAG = false;
+		// Experiment: a later move in a PV node gets its full window search only when its null window
+		// search beats alpha by more than this, 0 = always
+		static constexpr value_t PV_RESEARCH_MARGIN = 0;
 
 		// Multi cut, computed within the singular extension search, see se(). Switched off
 		// together with the non pv singular extension, it lives inside that search
