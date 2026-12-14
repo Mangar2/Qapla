@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -62,6 +63,21 @@ namespace QaplaSearch {
 		// new best one; refuted = the full window search ends at or below alpha after all. Nodes of
 		// the outermost re-searches only, starts of all.
 		uint64_t pvConfirmedStarts = 0, pvRefutedStarts = 0, pvConfirmedNodes = 0, pvRefutedNodes = 0;
+		// Shape of the tree: search nodes outside the quiescence by distance from the root and by remaining
+		// depth + 1 (so that a node whose children are quiescence nodes has 1, as in the comparison engine),
+		// and move loop outcomes by node type (PV, cut, all) times (fail high on the first move, fail high on
+		// a later move, no fail high)
+		std::array<uint64_t, 64> treePly{};
+		std::array<uint64_t, 32> treeDepth{};
+		std::array<uint64_t, 9> treeOut{};
+
+		void treeNode(int32_t ply, int32_t depth) {
+			treePly[std::min(ply, 63)]++;
+			treeDepth[std::clamp(depth + 1, 0, 31)]++;
+		}
+		void treeOutcome(uint32_t nodeType, bool failHigh, bool firstMove) {
+			treeOut[nodeType * 3 + (failHigh ? (firstMove ? 0 : 1) : 2)]++;
+		}
 
 		/**
 		 * Called around a PV re-search: returns the node counter at its start
@@ -110,6 +126,13 @@ namespace QaplaSearch {
 			}
 			std::cout << " pvConfirmed " << pvConfirmedNodes << "/" << pvConfirmedStarts
 				<< " pvRefuted " << pvRefutedNodes << "/" << pvRefutedStarts << " pvNodes " << pvNodes;
+			std::cout << std::endl;
+			std::cout << "info string tree depth " << iteration << " ply ";
+			for (size_t i = 0; i < treePly.size(); ++i) std::cout << (i ? "," : "") << treePly[i];
+			std::cout << " rdepth ";
+			for (size_t i = 0; i < treeDepth.size(); ++i) std::cout << (i ? "," : "") << treeDepth[i];
+			std::cout << " qs " << qsNodes << " out ";
+			for (size_t i = 0; i < treeOut.size(); ++i) std::cout << (i ? "," : "") << treeOut[i];
 			std::cout << std::endl;
 		}
 	};
