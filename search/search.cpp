@@ -695,7 +695,10 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 		: tunable<SearchConfig::optimizeSE, "seNonPvMarginConst", 0, -100, 300>()
 			+ tunable<SearchConfig::optimizeSE, "seNonPvMarginFactor", 4, 0, 100>() * depth);
 	_computingInfo._nodesSearched++;
-	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false);
+	if constexpr (SearchConfig::SEARCH_DIAG) {
+		_computingInfo._diag.node(false);
+		_computingInfo._diag.treeNode(ply, seDepth);
+	}
 
 	// Cutoffs checks all kind of cutoffs including futility, nullmove, bitbase and others 
 	if (checkEvalReleatedCutoffsAndSetEval<SearchRegion::NEAR_LEAF>(position, stack, node, seDepth, ply)) return 0;
@@ -820,7 +823,10 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	}
 	*/
 	_computingInfo._nodesSearched++;
-	if constexpr (SearchConfig::SEARCH_DIAG) _computingInfo._diag.node(false, TYPE == SearchRegion::PV);
+	if constexpr (SearchConfig::SEARCH_DIAG) {
+		_computingInfo._diag.node(false, TYPE == SearchRegion::PV);
+		_computingInfo._diag.treeNode(ply, depth);
+	}
 
 	// 3. Probe the hash table. This will set the hash information to the node.
 	// The required hash signature is set in nonSearchingCutoff
@@ -888,6 +894,10 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// bestValue), so the move loop leaves a real value. bestMove stays empty on a fail low.
 	if (!isSearchStopped()) {
 		assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
+		if constexpr (SearchConfig::SEARCH_DIAG) {
+			_computingInfo._diag.treeOutcome(uint32_t(node.getNodeType()), node.bestValue >= node.beta,
+				node.movesTried == 1);
+		}
 		// The node owns the hash of its own position: it was stored on entry, and by the
 		// time the ply terminates every move tried below has been taken back.
 		assert(node.positionHash == position.computeBoardHash());
