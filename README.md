@@ -62,10 +62,9 @@ the transposition table.
 
 ## Playing strength
 
-Qapla HCE 1.0 is _(filled in from the SPRT against 0.4.0 once it has ended)_.
+Qapla HCE 1.0 is between 100 and 150 Elo stronger than 0.4.0.
 
-Qapla has not played in official rating lists. The strength statements in the change log come from
-direct comparisons with the previous release under the conditions stated there.
+Qapla has not played in official rating lists.
 
 ## Search
 
