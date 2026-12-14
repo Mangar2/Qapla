@@ -362,3 +362,13 @@ alone makes its repeated search cheap. Stockfish, which never cuts in PV nodes, 
 Qapla reuses its tt after the expected reply at least as well as Stockfish. Points A-D and 1.0-008 addressed a
 difference to Viridithas, not a weakness; Volker's observation of 2026-12-11 ("Stockfish back at its old depth with
 hardly any nodes") is not reproduced by this measurement.
+- Stockfish self-play on the Studio (6 games, 202.3+0.68 = Linux 5 min + 1 s, 1 thread, 32 MB, engine logs in
+  `tmp/analysis/sfself/` there): nodes until the previous depth D−2 is completed, as share of the whole search: after
+  the expected reply median 64 % (504 searches), after an unexpected one 60 % (149). Stockfish does not reuse the
+  previous search in games either. Volker 2026-12-14: Qapla is no worse here than Stockfish, topic closed.
+- Node accounting of Qapla's repeated search (diag branch `diag/tt-accounting`, 8 positions, 32 MB, as share of the
+  first search): position not in the tt 19.5 %, entry too shallow 13.7 %, lower bound below beta 13.7 %, overwritten
+  by the same position in this search 8.4 %, displaced by other positions 0 %, pv path 2.2 %.
+- Stockfish deliberately treats entries of a former search as replaceable (any write overwrites them, `relative_age`
+  in `TTWriter::write`; `penalize` when a deep bound points the wrong way). Without the age rule its repeated search
+  costs 80 % / 112 % (32 MB / 1 GB) instead of 114 % / 99 %.
