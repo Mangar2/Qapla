@@ -852,3 +852,13 @@ Time: 340 s per side on Linux x 0.675 (Studio 12 engines against Linux 15, CLAUD
 Bounds 0/+10 instead of the ini's -2/+3: at ~0.026 games/s the narrow bounds need days; the question is whether this
 removes a large part of the long time weakness, which is a large effect. The M4 keeps its 1.0-007 depth SPRT, the
 TT draft no longer needs it.
+
+## 2026-12-14 ~09:30 – Studio idle after the repeated tt analysis
+
+Volker stopped SPRT 1.0-008 and asked for the analysis behind A-D to be repeated from scratch. Repeated on the Studio
+with Stockfish as an additional reference: Qapla's tt reuse after the expected reply is at least as good as
+Stockfish's (48 positions, 32 MB: warm/cold 66 % at D−2, 89 % at D, against 85 % / 93 %); the gap to Viridithas comes
+from its cutoffs in PV nodes (skill long-tc-weakness, correction 2026-12-14). Known: the premise of A-D is gone.
+Unknown: which direction Volker wants next - the move-error analysis with Stockfish was called the wrong thing, and
+any other run on the Studio would be my choice of a new question. Waiting costs about 12 engine hours per hour;
+the Studio waits for his answer.
