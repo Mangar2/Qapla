@@ -862,3 +862,13 @@ from its cutoffs in PV nodes (skill long-tc-weakness, correction 2026-12-14). Kn
 Unknown: which direction Volker wants next - the move-error analysis with Stockfish was called the wrong thing, and
 any other run on the Studio would be my choice of a new question. Waiting costs about 12 engine hours per hour;
 the Studio waits for his answer.
+
+## 2026-12-14 ~21:30 – M4 and Studio idle until the Qapla tree counters can be built
+
+Volker approved tree counters (nodes per ply and remaining depth, node type outcomes, first move cutoffs) in Qapla and
+Stockfish, measured on the Studio bench. Stockfish is done (100 games, evaluated with tmp/long-tc/estat/tree.py).
+Known: the Qapla counters belong on diag/state-recorder-007; the only working copy is clean on release1.0-d, held by
+session qapla-86 (idle since 19:27, asked by message). Unknown: whether Volker accepts a git archive export into tmp/
+as a second build place (CLAUDE.md: one working copy, one build directory) or wants the branch switched. No other run
+answers the open question: more Stockfish games would not change the comparison, Qapla runs without the counters
+repeat earlier bench runs. Waiting costs about 12 engine hours per hour on the Studio and 8 on the M4.
