@@ -403,6 +403,12 @@ namespace QaplaSearch {
 		bool isSearchStopped() const;
 
 		/**
+		 * Diagnostic, see SearchConfig::PV_CHANGE_DIAG: a move other than the first one raised alpha in a PV node
+		 */
+		void printPVChange(ply_t ply, ply_t depth, uint32_t moveNo, Move oldBest, Move newBest, bool failHigh,
+			uint64_t startNodes) const;
+
+		/**
 		 * The move loop of negaMax. SPLIT: the node is a split point, splitNode is the node of
 		 * the thread that owns it - its move list, window and best value are shared between
 		 * the threads and touched under its lock only. Without SPLIT, splitNode is the node

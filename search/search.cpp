@@ -1024,6 +1024,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 		}
 
+		[[maybe_unused]] const uint64_t pvChangeStart = _computingInfo._nodesSearched;
 		childNode.doMove(position, curMove);
 
 		// 3. Late move reduction search
@@ -1078,6 +1079,12 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 				break;
 			}
 		}
+		if constexpr (SearchConfig::PV_CHANGE_DIAG && TYPE == SearchRegion::PV && !SPLIT) {
+			if (node.movesTried > 1 && result > node.alpha && !isSearchStopped()) {
+				printPVChange(ply, depth, node.movesTried, node.bestMove, curMove, result >= node.beta,
+					pvChangeStart);
+			}
+		}
 		{
 			SplitLock<SPLIT> lock(splitNode.splitMutex);
 			splitNode.setSearchResult(result, childNode, curMove);
@@ -1114,6 +1121,15 @@ void Search::collectThreadTotals() {
 		_computingInfo.setExtraTotals(_extraSearchTotals->getTotalNodes(),
 			_extraSearchTotals->getTotalTbHits());
 	}
+}
+
+void Search::printPVChange(ply_t ply, ply_t depth, uint32_t moveNo, Move oldBest, Move newBest, bool failHigh,
+	uint64_t startNodes) const
+{
+	std::cout << "info string pvchange ply " << int32_t(ply) << " depth " << int32_t(depth) << " moveno " << moveNo
+		<< " old " << oldBest.getLAN() << " new " << newBest.getLAN()
+		<< (failHigh ? " failhigh" : "") << " start " << startNodes << " end " << _computingInfo._nodesSearched
+		<< std::endl;
 }
 
 bool Search::isSearchStopped() const {
@@ -1295,6 +1311,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		const Move curMove = rootMove.getMove();
 		_computingInfo.setCurrentMove(triedMoves, curMove);
 
+		[[maybe_unused]] const uint64_t pvChangeStart = _computingInfo._nodesSearched;
 		stack[1].doMove(position, curMove);
 		auto pvSearch = depth <= 1 || triedMoves <= skipMoves;
 		result = pvSearch ?
@@ -1317,6 +1334,11 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		// AbortSearch must be checked first. If it is true, we do not have a valid search result
 		if (_clockManager->isSearchStopped()) break;
 			
+		if constexpr (SearchConfig::PV_CHANGE_DIAG) {
+			if (triedMoves > 0 && result > node.alpha) {
+				printPVChange(0, depth, triedMoves + 1, node.bestMove, curMove, result >= node.beta, pvChangeStart);
+			}
+		}
 		// We need to set the result to the root move before we update the node variables. 
 		// The root move will check for a fail low and thus needs the alpha value not updated
 		rootMove.set(result, stack, pvSearch);
