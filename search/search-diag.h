@@ -70,13 +70,20 @@ namespace QaplaSearch {
 		std::array<uint64_t, 64> treePly{};
 		std::array<uint64_t, 32> treeDepth{};
 		std::array<uint64_t, 9> treeOut{};
+		// The same outcomes split by remaining depth + 1 into the bands 1, 2, 3, 4-5, 6-8, 9-12, 13+
+		std::array<uint64_t, 7 * 9> treeOutByDepth{};
+		static constexpr uint32_t depthBand(int32_t depth) {
+			return depth <= 3 ? uint32_t(std::max(depth, 1) - 1) : depth <= 5 ? 3 : depth <= 8 ? 4 : depth <= 12 ? 5 : 6;
+		}
 
 		void treeNode(int32_t ply, int32_t depth) {
 			treePly[std::min(ply, 63)]++;
 			treeDepth[std::clamp(depth + 1, 0, 31)]++;
 		}
-		void treeOutcome(uint32_t nodeType, bool failHigh, bool firstMove) {
-			treeOut[nodeType * 3 + (failHigh ? (firstMove ? 0 : 1) : 2)]++;
+		void treeOutcome(uint32_t nodeType, bool failHigh, bool firstMove, int32_t depth) {
+			const uint32_t index = nodeType * 3 + (failHigh ? (firstMove ? 0 : 1) : 2);
+			treeOut[index]++;
+			treeOutByDepth[depthBand(depth + 1) * 9 + index]++;
 		}
 
 		/**
@@ -133,6 +140,8 @@ namespace QaplaSearch {
 			for (size_t i = 0; i < treeDepth.size(); ++i) std::cout << (i ? "," : "") << treeDepth[i];
 			std::cout << " qs " << qsNodes << " out ";
 			for (size_t i = 0; i < treeOut.size(); ++i) std::cout << (i ? "," : "") << treeOut[i];
+			std::cout << " outd ";
+			for (size_t i = 0; i < treeOutByDepth.size(); ++i) std::cout << (i ? "," : "") << treeOutByDepth[i];
 			std::cout << std::endl;
 		}
 	};
