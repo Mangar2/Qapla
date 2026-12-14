@@ -71,7 +71,10 @@ namespace ChessEval {
 			// labelled with it got values four times too sharp. to_cp is Stockfish's own conversion,
 			// UCIEngine::to_cp - cp = 100 * v / a, a from its win rate model for the material on the board
 			// - so the search and everything after it sees centipawns, as with every other evaluation.
-			return Stockfish::Engine::to_cp(Stockfish::Engine::evaluate());
+			// An evaluation is never 0, a 0 comes only from the draws by rule (see DRAW_VALUE) - the same
+			// rule as the HCE value in Eval::lazyEval
+			const value_t sfValue = Stockfish::Engine::to_cp(Stockfish::Engine::evaluate());
+			return sfValue == 0 ? 1 : sfValue;
 #else
 			value_t positionValue = lazyEval<false>(position, ply, pawnttPtr);
 			// An evaluation is never 0, a 0 comes only from the draws by rule (see DRAW_VALUE)
