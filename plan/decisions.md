@@ -874,3 +874,12 @@ answers the open question: more Stockfish games would not change the comparison,
 repeat earlier bench runs. Waiting costs about 12 engine hours per hour on the Studio and 8 on the M4.
 21:55: qapla-86 released the working copy. Counters built on the diag branch (05fd500), the working copy is back on
 release1.0-d; the Qapla run (100 games, same seed as the Stockfish run) started on the Studio at 21:58.
+
+## 2026-12-14 ~22:45 – Studio and M4 idle after the tree comparison
+
+The tree counters are measured in both engines (skill long-tc-weakness, 2026-12-14 evening). The result reversed the
+first reading: with the same node type rule Stockfish has more broken predictions and still explodes less often.
+The next measurement (nodes a cut node spends after a failed first move) depends on that result, so it waits for
+Volker (no chain behind a measurement). No other run is useful without his direction: more bench games with the
+same counters would only narrow figures that are already far apart. Cost: about 12 engine hours per hour on the
+Studio, 8 on the M4; the next run takes 10 minutes once he answers.
