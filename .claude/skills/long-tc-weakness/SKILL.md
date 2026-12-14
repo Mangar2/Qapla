@@ -372,3 +372,22 @@ hardly any nodes") is not reproduced by this measurement.
 - Stockfish deliberately treats entries of a former search as replaceable (any write overwrites them, `relative_age`
   in `TTWriter::write`; `penalize` when a deep bound points the wrong way). Without the age rule its repeated search
   costs 80 % / 112 % (32 MB / 1 GB) instead of 114 % / 99 %.
+
+## Node explosions come with pv changes; Qapla's pv changes far more often than Stockfish's (2026-12-14)
+
+Explosion: depth n needs more than twice the cumulative nodes of n−1. 6 games each against Viridithas 5.1.0 on the
+Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts in `tmp/long-tc/state/`:
+`explosions.py`, `failhl.py`, `pvchange.py`, `sfpvchange.py`, `pvprefix.py`, `replay-log.py`).
+- Share of exploding iterations (last two finished, n−1 at least 100 000 nodes): Qapla 1.0-007 15 % (107 of 701),
+  Stockfish 4 % (36 of 914). In 68 of 362 Qapla searches the clock stopped an iteration that had already doubled.
+- Qapla's explosions: fail high/low at the root in about half (fail low three times as often as fail high), the other
+  half has none.
+- Diagnostic `PV_CHANGE_DIAG` (branch `diag/state-recorder-007`, b4bef6e; the same print patched into a Stockfish copy,
+  `sf-pvdiag-patch.py`): a move other than the first raising alpha in a pv node, remaining depth ≥ 4. Iterations
+  without fail high/low at the root, node share inside the subtrees of such new best moves: Qapla 21 % normal / 60 %
+  exploding, Stockfish 2 % / 48 %. A change in ply 0-3: Qapla 30 % / 73 %, Stockfish 8 % / 27 %.
+- Independent of the diagnostic, from the plain UCI pv at the end of each finished iteration against the one before,
+  depths 12-26, no fail high/low: pv differs within ply 0-3 Qapla 25 %, Stockfish 13 %; within ply 0-7 49 % / 28 %;
+  best move 6 % / 2 %. Stockfish does not hide the changes; its pv is really more stable.
+- So Stockfish has the explosions less because its pv changes less, not because it catches up faster after a change.
+  Open: why Qapla's pv changes so much more often.
