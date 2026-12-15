@@ -5,7 +5,8 @@ its result is written down; the next step starts from that result, not from a pl
 
 ## 1. Decide what exactly
 
-Written to `plan/decisions.md` (explicit-decision skill) before any code:
+Written to `plan/release-1.1-decisions.md` (explicit-decision skill) before any code - a file of its own, so that
+bug fixes merged forward from release1.0 never collide with it:
 - which moves or nodes the topic touches, with the code location of today's behaviour;
 - how a change there could lower the node factor, in one sentence;
 - whether the code depends on the search depth, directly or indirectly (CLAUDE.md) - this fixes the time control of
