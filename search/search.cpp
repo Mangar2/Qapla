@@ -1002,6 +1002,9 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 	Move curMove = firstMove;
 	bool curLosingCapture = firstLosingCapture;
 	value_t curLosingCaptureValue = firstLosingCaptureValue;
+	[[maybe_unused]] const int32_t diagType = node.isPVNode() ? 0 : node.isCutNode() ? 1 : 2;
+	[[maybe_unused]] bool diagMcp = false;
+	if constexpr (SearchConfig::SEARCH_DIAG && !SPLIT) SearchEdges::loopNode(diagType, depth);
 
 	// Loop through all moves
 	while (true) {
@@ -1076,6 +1079,10 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 
 			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
 			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
+				if constexpr (SearchConfig::SEARCH_DIAG) {
+					if (!diagMcp) SearchEdges::mcpStart(diagType, depth, node.movesTried);
+					diagMcp = true;
+				}
 				curMove.setEmpty();
 				continue;
 			}

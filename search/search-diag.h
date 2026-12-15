@@ -66,6 +66,18 @@ namespace QaplaSearch {
 			return no <= 5 ? no - 2 : no <= 8 ? 4 : no <= 15 ? 5 : 6;
 		}
 
+		// Move count pruning: nodes entering the move loop by type and level, and the move number band of the first
+		// move skipped by move count pruning in such a node
+		inline static thread_local std::array<uint64_t, NODE_TYPES * DEPTHS> loopNodes{};
+		inline static thread_local std::array<uint64_t, NODE_TYPES * MOVE_BANDS * DEPTHS> mcpStarts{};
+		static void loopNode(int32_t type, int32_t depth) {
+			loopNodes[size_t(type) * DEPTHS + size_t(std::clamp(depth + 1, 0, DEPTHS - 1))]++;
+		}
+		static void mcpStart(int32_t type, int32_t depth, int32_t moveNumber) {
+			mcpStarts[(size_t(type) * MOVE_BANDS + size_t(moveBand(std::max(moveNumber, 2)))) * DEPTHS
+				+ size_t(std::clamp(depth + 1, 0, DEPTHS - 1))]++;
+		}
+
 		static void set(Kind edgeKind, int32_t parentDepth, int32_t moveNumber = 0, int32_t parentType = 0) {
 			kind = edgeKind; from = parentDepth; moveNo = moveNumber; nodeType = parentType;
 		}
@@ -93,6 +105,15 @@ namespace QaplaSearch {
 				std::cout << " m" << i / (DEPTHS * DROPS) % MOVE_BANDS << "t" << i / (MOVE_BANDS * DEPTHS * DROPS) << ","
 					<< (i / DROPS) % DEPTHS << "," << i % DROPS
 					<< "=" << moveCounts[i];
+			}
+			std::cout << std::endl;
+			std::cout << "info string mcp";
+			for (size_t i = 0; i < loopNodes.size(); ++i) {
+				if (loopNodes[i]) std::cout << " n" << i / DEPTHS << "," << i % DEPTHS << "=" << loopNodes[i];
+			}
+			for (size_t i = 0; i < mcpStarts.size(); ++i) {
+				if (mcpStarts[i]) std::cout << " c" << i / DEPTHS % MOVE_BANDS << "t" << i / (MOVE_BANDS * DEPTHS) << ","
+					<< i % DEPTHS << "=" << mcpStarts[i];
 			}
 			std::cout << std::endl;
 		}
