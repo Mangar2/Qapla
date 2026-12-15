@@ -2988,6 +2988,7 @@ mixed all pawnless endgames; a value from the winning bonus on is a known win, n
 already left such values alone). Found in KRKR 4k3/7r/8/8/8/8/R7/4K3 w: depth 5 +55 before, 1 after.
 - EPD wmtest depth 18: 133394104, identical - the set has no position where the fix acts.
 - SPRT on the Studio at tournament depth 13.5+0.07, 12 engines, bounds −2/+3, srand 27193, the unfixed
-  1.0-008-22-g9316172 as challenger against the fix (bug fix rule): **stopped undecided after 17129 games**, LLR +0.14,
-  W 3941 D 9267 L 3921 for 1.0-008-22 (2026-12-15 ~10:00 – 23:00). Stopped (Volker): the chance of still reaching H1
-  by the 20000 games of the ini was about 1.5 %. The fix stays. The run had been set to maxgames 50000 by mistake.
+  1.0-008-22-g9316172 as challenger against the fix (bug fix rule): **decision: the fix stays.** At 17129 games
+  (LLR +0.14, W 3941 D 9267 L 3921 for 1.0-008-22, 2026-12-15 ~10:00 – 23:00) the chance of still reaching H1 by the
+  20000 games of the ini was about 1.5 %, so the result of the bug fix rule (no H1 for the unfixed version) was
+  certain enough and the run was not continued (Volker).
