@@ -2980,3 +2980,14 @@ when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; ot
   1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
   (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
   position is searched twice) does not address the question; the long time control analysis restarts.
+
+## 1.0-009 — correction history: no pawn correction without pawns, no learning at the winning bonus (bug fix, kept)
+
+On release1.0 (1.0-008 reverted). Without pawns the pawn hash is the same for every position, so its correction entry
+mixed all pawnless endgames; a value from the winning bonus on is a known win, not an evaluation error (`correct()`
+already left such values alone). Found in KRKR 4k3/7r/8/8/8/8/R7/4K3 w: depth 5 +55 before, 1 after.
+- EPD wmtest depth 18: 133394104, identical - the set has no position where the fix acts.
+- SPRT on the Studio at tournament depth 13.5+0.07, 12 engines, bounds −2/+3, srand 27193, the unfixed
+  1.0-008-22-g9316172 as challenger against the fix (bug fix rule): **stopped undecided after 17129 games**, LLR +0.14,
+  W 3941 D 9267 L 3921 for 1.0-008-22 (2026-12-15 ~10:00 – 23:00). Stopped (Volker): the chance of still reaching H1
+  by the 20000 games of the ini was about 1.5 %. The fix stays. The run had been set to maxgames 50000 by mistake.
