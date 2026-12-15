@@ -822,3 +822,72 @@ qcg tournament on Linux gracefully; qet starts once its last games are over (scr
 settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, 5 min + 1.1 s, 32 MB
 hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
 with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
+
+## 2026-12-13 19:30 – SPRT 1.0-007 on the M4 started while the variant question is open
+
+The SPRT of 1.0-006 ended at 19:04 (H1 for 1.0-004), the M4 was idle. Volker's order of ~18:45 is: store a searched
+0 normally, let the TT cutoff react to it, store nothing only at the position of the draw by rule itself. Known: the
+EPD success rate falls 42 % → 34 % with the cutoff on 0 (129411784 nodes without, 133394104 with); my explanation is
+that the 0 of a node can depend on a repetition above it in the path. Unknown: whether that costs strength in games -
+the EPD success rate does not decide, an SPRT does. I asked Volker whether to keep the cutoff exception; no answer yet.
+Decision: test his order as given (1.0-007) instead of leaving the M4 idle - its result is needed whichever way he
+decides, and if he chooses the variant without the cutoff on 0 the run is stopped and that one started.
+
+## 2026-12-13 21:35 – M4 after the 1.0-007 SPRT: the same pair at tournament depth
+
+1.0-007 got H0 for 1.0-004 at 3.2+0.01 (8501 games) - the fix stays. Its change works through the TT (a searched 0
+is stored and cuts off), and what the TT holds depends on how deep the search goes; CLAUDE.md wants such changes
+tested at tournament depth, which was skipped. The only other candidate for the M4, the TT draft (first root move
+only as PV plus the replacement rule), waits for Volker's OK on its constants. Decision: SPRT 1.0-004 (challenger)
+against 1.0-007 at the M4 tournament depth 19.5+0.1, 8 engines, srand 62287, maxgames 50000. Stopped at once when
+Volker releases the TT draft.
+
+## 2026-12-13 22:00 – SPRT 1.0-008 (TT draft) on the Studio at the depth of the Linux 5 min + 1 s tournament
+
+Volker: the TT draft as an ordinary SPRT challenger, not as a bug fix, on the Studio with times matching the Linux
+5 min + 1 s tournament. 1.0-008 = 1.0-007 + first root move only as pv at every depth + same position replacement
+(exact over non exact, else depth + 2 for pv entries, slack 2). EPD 133394104 → 138479314, different.
+Time: 340 s per side on Linux x 0.675 (Studio 12 engines against Linux 15, CLAUDE.md table) = 229.5 s
+= 202.3 + 40 x 0.68. Hash 32 MB as in the Linux tournament, 12 games in parallel, srand 90431.
+Bounds 0/+10 instead of the ini's -2/+3: at ~0.026 games/s the narrow bounds need days; the question is whether this
+removes a large part of the long time weakness, which is a large effect. The M4 keeps its 1.0-007 depth SPRT, the
+TT draft no longer needs it.
+
+## 2026-12-14 ~09:30 – Studio idle after the repeated tt analysis
+
+Volker stopped SPRT 1.0-008 and asked for the analysis behind A-D to be repeated from scratch. Repeated on the Studio
+with Stockfish as an additional reference: Qapla's tt reuse after the expected reply is at least as good as
+Stockfish's (48 positions, 32 MB: warm/cold 66 % at D−2, 89 % at D, against 85 % / 93 %); the gap to Viridithas comes
+from its cutoffs in PV nodes (skill long-tc-weakness, correction 2026-12-14). Known: the premise of A-D is gone.
+Unknown: which direction Volker wants next - the move-error analysis with Stockfish was called the wrong thing, and
+any other run on the Studio would be my choice of a new question. Waiting costs about 12 engine hours per hour;
+the Studio waits for his answer.
+
+## 2026-12-14 ~21:30 – M4 and Studio idle until the Qapla tree counters can be built
+
+Volker approved tree counters (nodes per ply and remaining depth, node type outcomes, first move cutoffs) in Qapla and
+Stockfish, measured on the Studio bench. Stockfish is done (100 games, evaluated with tmp/long-tc/estat/tree.py).
+Known: the Qapla counters belong on diag/state-recorder-007; the only working copy is clean on release1.0-d, held by
+session qapla-86 (idle since 19:27, asked by message). Unknown: whether Volker accepts a git archive export into tmp/
+as a second build place (CLAUDE.md: one working copy, one build directory) or wants the branch switched. No other run
+answers the open question: more Stockfish games would not change the comparison, Qapla runs without the counters
+repeat earlier bench runs. Waiting costs about 12 engine hours per hour on the Studio and 8 on the M4.
+21:55: qapla-86 released the working copy. Counters built on the diag branch (05fd500), the working copy is back on
+release1.0-d; the Qapla run (100 games, same seed as the Stockfish run) started on the Studio at 21:58.
+
+## 2026-12-14 ~22:45 – Studio and M4 idle after the tree comparison
+
+The tree counters are measured in both engines (skill long-tc-weakness, 2026-12-14 evening). The result reversed the
+first reading: with the same node type rule Stockfish has more broken predictions and still explodes less often.
+The next measurement (nodes a cut node spends after a failed first move) depends on that result, so it waits for
+Volker (no chain behind a measurement). No other run is useful without his direction: more bench games with the
+same counters would only narrow figures that are already far apart. Cost: about 12 engine hours per hour on the
+Studio, 8 on the M4; the next run takes 10 minutes once he answers.
+
+## 2026-12-15 ~03:00 – Studio and M4 stay idle: the explosion question is answered, the next direction is Volker's
+
+Volker asked whether the explosion rate was measured absolutely or relatively. Against each engine's own median
+growth per iteration, Qapla and Stockfish explode equally often (skill long-tc-weakness, correction 2026-12-15);
+Qapla's ordinary step is larger (median 1.45 against 1.18). The withdrawn cost measurement built on the opposite.
+Unknown: which question follows - every run now would be my choice of a new direction for the long time control
+work. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.

@@ -65,6 +65,8 @@ namespace ChessEval {
 			return Stockfish::Engine::evaluate();
 #else
 			value_t positionValue = lazyEval<false>(position, ply, pawnttPtr);
+			// An evaluation is never 0, a 0 comes only from the draws by rule (see DRAW_VALUE)
+			assert(positionValue != 0);
 			return position.isWhiteToMove() ? positionValue : -positionValue;
 #endif
 		}
@@ -180,7 +182,7 @@ namespace ChessEval {
 			}();
 
 
-		static const value_t tempo = 8;
+		static const value_t tempo = 16;
 
 	};
 }

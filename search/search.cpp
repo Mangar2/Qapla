@@ -750,8 +750,10 @@ bool Search::nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, Sea
 	else if (TYPE != SearchRegion::PV && beta <= -MAX_VALUE + value_t(ply)) {
 		node.setCutoff(Cutoff::FASTER_MATE_FOUND, -MAX_VALUE + value_t(ply));
 	}
+	// Insufficient material is a draw of the position: DRAW_VALUE. The repetition and the fifty move rule are the
+	// only draws by rule and the only sources of a 0 in the whole search; their 0 is never stored (see DRAW_VALUE).
 	else if (position.drawDueToMissingMaterial()) {
-		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, 0);
+		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, DRAW_VALUE);
 	}
 	else if (stack.isDrawByRepetitionInSearchTree(position, ply)) {
 		node.setCutoff(Cutoff::DRAW_BY_REPETITION, 0);

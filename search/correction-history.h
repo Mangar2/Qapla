@@ -113,13 +113,16 @@ namespace QaplaSearch {
 		value_t correct(value_t eval, const QaplaBasics::Board& position, QaplaBasics::Move previousMove) const {
 			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
 			const bool whiteToMove = position.isWhiteToMove();
-			return eval + value_t(
+			const value_t corrected = eval + value_t(
 				_pawn.correction(whiteToMove, position.getPawnHash(),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 654, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _material.correction(whiteToMove, materialKey(position),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 565, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 614, 0, 1000>(), WEIGHT_DIVISOR));
+			// A 0 comes only from the draws by rule, an evaluation is never 0: keep the side of the uncorrected value (see DRAW_VALUE)
+			if (corrected == 0) return eval < 0 ? -1 : 1;
+			return corrected;
 		}
 
 		/**

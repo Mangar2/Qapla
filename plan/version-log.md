@@ -2932,3 +2932,51 @@ evaluation engine.
 - 2026-12-09 (Volker: 1.0 had not played anywhere yet): both tags moved to the commits with the Chess960 fix ad756fd
   (clear() rebuilds the castling rights mask) and ProbCut commented out - 1.0 = 5dbd2df on release0.5, 1.0-time =
   7d298fc on time-stretch; standard chess unchanged (EPD 113104288). Linux binaries rebuilt from the moved tags.
+
+## 1.0-005 — value 0 only for the draw by rule (bug fix, stopped)
+
+On 1.0-004. Volker's rule: no evaluation is 0, 0 stands for the repetition draw only, and that draw does not belong
+into the TT. (a) `CorrectionHistory::correct` returns ±1 (side of the uncorrected eval) instead of 0. (b) A node whose
+result is 0 is neither stored in the TT nor teaches the correction history.
+- EPD wmtest depth 18: 130440297 → 135192533, different.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 51207, the unchanged 1.0-004 as challenger against the
+  fix (bug fix rule): **stopped undecided by Volker after 15335 games**, LLR +2.61, W 4190 D 7095 L 4047 for 1.0-004
+  (2026-12-13 13:29 – 17:05). Reason: two more false zeros found - insufficient material and stalemate score 0 - and
+  (b) treated them as draws by rule as well. Followed by 1.0-006.
+
+## 1.0-006 — stalemate and insufficient material DRAW_VALUE, 0 never stored (bug fix, H0 for the fix)
+
+On 1.0-005. Stalemate and insufficient material score `DRAW_VALUE` instead of 0; the pv store and the root store skip
+a value 0 like the search node of 1.0-005; debug asserts `!= 0` in `Eval::eval` and `TT::setEntry`.
+- EPD wmtest depth 18: 135192533 → 135174129, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 73841, 1.0-004 as challenger against the fix:
+  **H1 accepted for 1.0-004 after 6763 games** (2026-12-13 17:29 – 19:04).
+- Cause found with Volker afterwards: the skips were a misreading of "0 does not enter the TT". Only the position of
+  the repetition or the fifty move rule itself must store nothing, and it never did (it returns in
+  `nonSearchingCutoff`). A node above that finds the draw has a searched result 0; since 1.0-005 such nodes stored no
+  entry at all, best move included. Followed by 1.0-007.
+
+## 1.0-007 — a searched 0 is stored and cuts off, only the draw by rule position itself stores nothing (bug fix, kept)
+
+On 1.0-006, replaces its store skips (Volker): the position where the repetition or the fifty move rule happens gets
+its 0 in `nonSearchingCutoff` and stores nothing, as before; a node above that finds the draw has a searched result 0,
+stores it like any value and the TT cutoff uses it (the exception for 0 in `probeTT` is gone); the correction history
+learns from it again. Kept from 005/006: the corrected eval is never 0, stalemate and insufficient material score
+`DRAW_VALUE`, assert in `Eval::eval`. Net change against 1.0-004: exactly these false zeros plus the cutoff on 0.
+- EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
+  **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
+- SPRT on the M4 at tournament depth 19.5+0.1, 8 engines, bounds −2/+3, srand 62287, 1.0-004 as challenger against
+  the fix: **H0 accepted for 1.0-004 after 13048 games**, LLR −2.96, W 3000 D 6925 L 3123 for 1.0-004
+  (2026-12-13 21:30 – 2026-12-14 19:05). The fix stays.
+
+## 1.0-008 — root: only the first move gets a pv window at every depth; same-position replacement rule (stopped)
+
+On 1.0-007. At every root depth only the first root move is searched with a pv window (before: all root moves at
+depth <= 1). A new result for the same position replaces the stored one when it is exact and the old one is not, or
+when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; otherwise it is discarded.
+- EPD wmtest depth 18: 133394104 → 138479314, different.
+- SPRT on the Studio at 202.3+0.68 (Linux 5 min + 1 s), 12 engines, Hash 32, bounds 0/+10, srand 90431, against
+  1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
+  (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
+  position is searched twice) does not address the question; the long time control analysis restarts.
