@@ -513,3 +513,23 @@ below 1 = searched deeper), parent levels 8-11 (12-16 alike):
 Stockfish's reduction depends strongly on the node type: in cut nodes even move 2 loses about 3.5 plies; in PV nodes
 later moves are searched about one ply deeper than normal and hardly reduced. Qapla reduces moves 2 to 5 practically
 not at all in any node type and reduces late PV moves more than Stockfish.
+
+## Move count pruning by node type (2026-12-15)
+
+Qapla diag 934854b, Stockfish `sf-mcp-patch.py`, `movetypes.py` (dirs `treeq-edges5`, `treesf-edges4`). Share of all
+move loop nodes (cut nodes that fail high early included) in which move count pruning has started by move 4-5 / by
+6-8 / by 16+:
+
+| level | type | Qapla | Stockfish |
+|---|---|---|---|
+| 2-4 | PV | 0 / 0 / 9 % | 14 / 39 / 59 % |
+| 2-4 | cut | 0 / 5 / 13 % | 8 / 15 / 24 % |
+| 2-4 | all | 0 / 2 / 24 % | 18 / 41 / 65 % |
+| 5-7 | PV | 0 / 0 / 0 % | 0 / 0 / 27 % |
+| 5-7 | cut | 0 / 0 / 8 % | 0 / 0 / 10 % |
+| 5-7 | all | 0 / 0 / 25 % | 0 / 0 / 45 % |
+| 8-11 | all | 0 / 0 / 9 % | 0 / 0 / 10 % |
+
+Stockfish's move count pruning depends on move count and depth only, starts from move 4 at levels 2-4 and in PV nodes
+too, and fades out above level 8. Qapla's is coupled to the reduction (lmr > depth), so it never starts before move
+9 at any level, never in PV nodes above level 4, and reaches about the same share as Stockfish only at levels 8-11.
