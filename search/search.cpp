@@ -25,6 +25,7 @@
 #include "tunable.h"
 #include "passedpawn.h"
 #include "lmr-base-table.h"
+#include "../basics/monotone-spline.h"
 #include "../basics/materialbalance.h"
 #include "../movegenerator/movegenerator.h"
 #include "../basics/tablebase-value.h"
@@ -519,22 +520,74 @@ namespace {
 	}
 
 	/**
-	 * Move count pruning: a quiet move is skipped once the number of moves tried in the node reaches a threshold that
-	 * grows with the square of the remaining depth, with own coefficients for an improving and a not improving node.
-	 * It reads neither the late move reduction nor the node type. Coefficients in 1/1024 moves.
+	 * Threshold of the move count pruning over the remaining depth, in 1/16 moves: a monotone spline through five
+	 * points (MCP_DEPTH_POINTS), constant before the first and after the last one.
+	 */
+	constexpr int32_t MCP_TABLE_SIZE = 64;
+	constexpr std::array<int32_t, 5> MCP_DEPTH_POINTS = { 1, 3, 6, 10, 16 };
+	using McpTable = std::array<int32_t, MCP_TABLE_SIZE>;
+
+	// Values of the threshold at MCP_DEPTH_POINTS, in 1/16 moves. Fitted to where the move count pruning started when
+	// it was coupled to the reduction (lmr > depth), all nodes, not improving, no history: first pruned move 11 / 12 / 13 /
+	// 15 at depth 1 / 2 / 3 / 4 (here 11 / 12 / 13 / 15). From depth 5 on the coupled rule pruned in all nodes only by a
+	// bad history; 20 / 30 / 45 moves at depth 6 / 10 / 16 are a guess for that range.
+	template <bool OPT>
+	std::array<int32_t, 5> mcpDepthValues() {
+		return { tunable<OPT, "mcpDepth1", 176, 32, 384>(), tunable<OPT, "mcpDepth3", 208, 32, 448>(),
+			tunable<OPT, "mcpDepth6", 320, 64, 640>(), tunable<OPT, "mcpDepth10", 480, 96, 960>(),
+			tunable<OPT, "mcpDepth16", 720, 160, 1024>() };
+	}
+
+	McpTable buildMcpTable(const std::array<int32_t, 5>& values) {
+		std::vector<std::pair<int, double>> points;
+		for (size_t i = 0; i < values.size(); ++i) {
+			points.push_back({ MCP_DEPTH_POINTS[i], static_cast<double>(values[i]) });
+		}
+		std::array<double, MCP_TABLE_SIZE> curve{};
+		QaplaBasics::fillArrayMonotoneSpline(curve.data(), MCP_TABLE_SIZE, points);
+		McpTable table{};
+		for (int32_t depth = 0; depth < MCP_TABLE_SIZE; ++depth) {
+			table[depth] = static_cast<int32_t>(curve[depth] + 0.5);
+		}
+		return table;
+	}
+
+	const McpTable MCP_TABLE = buildMcpTable(mcpDepthValues<false>());
+
+	template <bool OPT>
+	const McpTable& mcpTable() {
+		if constexpr (!OPT) {
+			return MCP_TABLE;
+		}
+		else {
+			// The values can be changed by UCI between searches. Every thread keeps its own table and rebuilds it when
+			// they changed.
+			thread_local McpTable table{};
+			thread_local std::array<int32_t, 5> builtValues{};
+			thread_local bool built = false;
+			const auto values = mcpDepthValues<true>();
+			if (!built || values != builtValues) {
+				table = buildMcpTable(values);
+				builtValues = values;
+				built = true;
+			}
+			return table;
+		}
+	}
+
+	/**
+	 * Move count pruning: a quiet move is skipped once the number of moves tried in the node reaches a threshold over
+	 * the remaining depth (mcpTable), raised by an own amount in an improving node. It reads neither the late move
+	 * reduction nor the node type.
 	 * Release 1.1: separated from the reduction, which pruned a move only once its reduction exceeded the remaining
-	 * depth - that never started before move 9 and never in PV nodes above remaining depth 3. The defaults are fitted to
-	 * where that rule started in all nodes without history (first pruned move at depth 1 / 2 / 3 / 4: not improving
-	 * 11 / 12 / 13 / 15, improving 13 / 14 / 15 / 17 against 13 / 14 / 14 / never before).
+	 * depth - that never started before move 9 and never in PV nodes above remaining depth 3.
 	 */
 	bool isMoveCountPruned(int32_t movesTried, ply_t depth, bool isImproving) {
 		constexpr bool OPT = SearchConfig::optimizeMoveCountPruning;
-		const int32_t depth2 = static_cast<int32_t>(depth) * depth;
-		const int32_t threshold = isImproving
-			? tunable<OPT, "mcpImprovingBase", 12800, 2048, 18432>()
-				+ tunable<OPT, "mcpImprovingDepth2", 266, 0, 1024>() * depth2
-			: tunable<OPT, "mcpBase", 10854, 2048, 18432>() + tunable<OPT, "mcpDepth2", 266, 0, 1024>() * depth2;
-		return movesTried * 1024 >= threshold;
+		// Improving: first pruned move 13 / 14 / 14 at depth 1 / 2 / 3 under the coupled rule, two moves later
+		const int32_t improvingAdd = isImproving ? tunable<OPT, "mcpImprovingAdd", 32, 0, 128>() : 0;
+		const int32_t threshold = mcpTable<OPT>()[std::clamp<int32_t>(depth, 0, MCP_TABLE_SIZE - 1)] + improvingAdd;
+		return movesTried * 16 >= threshold;
 	}
 }
 
