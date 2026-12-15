@@ -28,3 +28,12 @@
 
   Normal steps (growth < 1.75) 23.4 %, explosions (>= 2.0) 21.0 %. Large enough, and growing with the depth - the
   direction of the long time control weakness. Topic stays open, next step 3.
+- **Step 3:** 63d4c9b. `computeLMR` gives a check the base value less `lmrCheckOffset` (default 2048, above the
+  largest base value 1820), divided by `lmrCheckDivisor` (400); group `optimizeLmrCheck`. EPD wmtest depth 18:
+  133394104 nodes with the flag off and on, identical to the base; offset 0 changes the count, the code is reached.
+- **Step 4, extreme first:** offset 0, divisor 133 (the strongest reduction), diag/release1.1 91b3f9f, same bench and
+  srand as step 2 (`run-lmrcheck.sh`, `growth.py`). Median growth per iteration band, base / extreme:
+  10-12 1.499 / 1.480, 13-15 1.486 / 1.482, 16-18 1.436 / 1.441, 19-22 1.328 / 1.371, 23-50 1.202 / 1.237.
+  Share below unreduced checks 22.6 % -> 13.2 %. Score against Viridithas 50/100 -> 39/100.
+  The node factor does not move even at the extreme: reducing checks takes nodes away at every depth alike, it does
+  not change how fast the tree grows from one iteration to the next.
