@@ -883,3 +883,11 @@ The next measurement (nodes a cut node spends after a failed first move) depends
 Volker (no chain behind a measurement). No other run is useful without his direction: more bench games with the
 same counters would only narrow figures that are already far apart. Cost: about 12 engine hours per hour on the
 Studio, 8 on the M4; the next run takes 10 minutes once he answers.
+
+## 2026-12-15 ~03:00 – Studio and M4 stay idle: the explosion question is answered, the next direction is Volker's
+
+Volker asked whether the explosion rate was measured absolutely or relatively. Against each engine's own median
+growth per iteration, Qapla and Stockfish explode equally often (skill long-tc-weakness, correction 2026-12-15);
+Qapla's ordinary step is larger (median 1.45 against 1.18). The withdrawn cost measurement built on the opposite.
+Unknown: which question follows - every run now would be my choice of a new direction for the long time control
+work. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
