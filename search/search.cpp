@@ -590,7 +590,9 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
 	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
-	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
+	// Experiment (diag only): a least reduction for every later quiet move, 0 = unchanged
+	const ply_t minQuiet = tunable<SearchConfig::SEARCH_DIAG, "lmrMinQuiet", 0, 0, 4>();
+	return std::max(static_cast<ply_t>(std::max(numerator, 0) / divisor), minQuiet);
 }
 
 value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
