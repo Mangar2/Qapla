@@ -48,7 +48,8 @@ Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 - **Material imbalance** with a table of its own for the middlegame and for the endgame.
 - **Endgame mobility.** Bishops, rooks and queens with only 0 to 3 squares to go are penalised more
   in the endgame.
-- **Drawish endgames.** More material patterns are capped at a draw value.
+- **Drawish endgames.** More material patterns are capped at a draw value; rook against rook
+  and queen against queen without other material now evaluate as a draw.
 
 ### Fixes
 
