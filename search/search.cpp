@@ -1099,7 +1099,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if (lmr > 0) {
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR);
-				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::LMR, depth);
+				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::LMR, depth, node.movesTried);
 				result = -searchChild<TYPE>(
 					position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
 			}
@@ -1134,7 +1134,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			constexpr value_t margin = TYPE == SearchRegion::PV ? SearchConfig::PV_RESEARCH_MARGIN : 0;
 			if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(node.movesTried == 1 ? SearchEdges::FIRST
 				: lmr > 0 ? SearchEdges::LMR_RESEARCH : isCheck ? SearchEdges::LATER_CHECK
-				: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth);
+				: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth, node.movesTried);
 			result = -searchChild<TYPE>(
 				position, stack, -node.alpha - margin - 1, -node.alpha - margin, moveDepth - 1, ply + 1);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
@@ -1156,7 +1156,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 					!isDirectPVWindowSearch);
 				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(!isDirectPVWindowSearch ? SearchEdges::PV_RESEARCH
 					: node.movesTried == 1 ? SearchEdges::FIRST : isCheck ? SearchEdges::LATER_CHECK
-					: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth);
+					: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth, node.movesTried);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
 			}
 			if constexpr (SearchConfig::SEARCH_DIAG) {

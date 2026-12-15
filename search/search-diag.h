@@ -54,14 +54,26 @@ namespace QaplaSearch {
 		inline static thread_local std::array<uint64_t, COUNT * DEPTHS * DROPS> counts{};
 		inline static thread_local uint32_t kind = UNKNOWN;
 		inline static thread_local int32_t from = 0;
+		// Later moves (move number >= 2, every kind but first, root, null move, verify, se) by move number band
+		// 2, 3, 4, 5, 6-8, 9-15, 16+
+		static constexpr int32_t MOVE_BANDS = 7;
+		inline static thread_local std::array<uint64_t, MOVE_BANDS * DEPTHS * DROPS> moveCounts{};
+		inline static thread_local int32_t moveNo = 0;
+		static int32_t moveBand(int32_t no) {
+			return no <= 5 ? no - 2 : no <= 8 ? 4 : no <= 15 ? 5 : 6;
+		}
 
-		static void set(Kind edgeKind, int32_t parentDepth) { kind = edgeKind; from = parentDepth; }
+		static void set(Kind edgeKind, int32_t parentDepth, int32_t moveNumber = 0) {
+			kind = edgeKind; from = parentDepth; moveNo = moveNumber;
+		}
 		// Called at the entry of every main search node with depth >= 0
 		static void count(int32_t depth) {
 			const int32_t parent = std::clamp(from + 1, 0, DEPTHS - 1);
 			const int32_t drop = std::clamp(from - depth, 0, DROPS - 1);
 			counts[(size_t(kind) * DEPTHS + size_t(parent)) * DROPS + size_t(drop)]++;
+			if (moveNo >= 2) moveCounts[(size_t(moveBand(moveNo)) * DEPTHS + size_t(parent)) * DROPS + size_t(drop)]++;
 			kind = UNKNOWN;
+			moveNo = 0;
 		}
 		static void print() {
 			std::cout << "info string edge";
@@ -69,6 +81,11 @@ namespace QaplaSearch {
 				if (counts[i] == 0) continue;
 				std::cout << " " << NAMES[i / (DEPTHS * DROPS)] << "," << (i / DROPS) % DEPTHS << "," << i % DROPS
 					<< "=" << counts[i];
+			}
+			for (size_t i = 0; i < moveCounts.size(); ++i) {
+				if (moveCounts[i] == 0) continue;
+				std::cout << " m" << i / (DEPTHS * DROPS) << "," << (i / DROPS) % DEPTHS << "," << i % DROPS
+					<< "=" << moveCounts[i];
 			}
 			std::cout << std::endl;
 		}
