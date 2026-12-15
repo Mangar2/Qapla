@@ -531,9 +531,9 @@ namespace {
 		constexpr bool OPT = SearchConfig::optimizeMoveCountPruning;
 		const int32_t depth2 = static_cast<int32_t>(depth) * depth;
 		const int32_t threshold = isImproving
-			? tunable<OPT, "mcpImprovingBase", 12800, 4096, 20480>()
+			? tunable<OPT, "mcpImprovingBase", 12800, 2048, 18432>()
 				+ tunable<OPT, "mcpImprovingDepth2", 266, 0, 1024>() * depth2
-			: tunable<OPT, "mcpBase", 10854, 4096, 20480>() + tunable<OPT, "mcpDepth2", 266, 0, 1024>() * depth2;
+			: tunable<OPT, "mcpBase", 10854, 2048, 18432>() + tunable<OPT, "mcpDepth2", 266, 0, 1024>() * depth2;
 		return movesTried * 1024 >= threshold;
 	}
 }
