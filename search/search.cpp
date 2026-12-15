@@ -519,7 +519,8 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
+	bool isCheck)
 {
 
 	// Ability to disable history for a ply
@@ -531,6 +532,17 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	const int32_t moveNo = static_cast<int32_t>(node.movesTried);
 
 	if (ply <= MIN_PLY) return 0;
+
+	// A checking move - a checking capture included - has a reduction of its own: the base value less an offset,
+	// divided by a divisor of its own. Release 1.1 topic 1: later checks are searched at full depth today and carry a
+	// large share of the tree at high depth. At the default offset (above the largest base value) the reduction is 0,
+	// as it was before the formula existed.
+	if (isCheck) {
+		constexpr bool OPT_CHECK = SearchConfig::optimizeLmrCheck;
+		const int32_t checkNumerator = lmrBaseTable<OPT>().get(depth, moveNo)
+			- tunable<OPT_CHECK, "lmrCheckOffset", 2048, 0, 2048>();
+		return static_cast<ply_t>(std::max(checkNumerator, 0) / tunable<OPT_CHECK, "lmrCheckDivisor", 400, 133, 1024>());
+	}
 
 	// Captures that SEE does not rate as loosing are never reduced. A loosing capture is reduced by 1 ply, whatever it
 	// takes. Tested 0.5.0-050 against 0.5.0-038: at 2+0.004 undecided after 20000 games, at tournament depth
@@ -992,11 +1004,13 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, futility and move count pruning from the fourth
-		const bool doLmr = node.movesTried > 1 && !node.isCheckMove(position, curMove);
-		const bool doMovePrunings = doLmr && node.movesTried > 3;
+		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
+		// never for a check
+		const bool isLaterMove = node.movesTried > 1;
+		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
+		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// lmr is needed for move count pruning and late move reduction search
-		const auto lmr = doLmr ? computeLMR(node, position, depth, ply, curMove, curLosingCapture) : 0;
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
@@ -1013,12 +1027,11 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 		}
 
-		// 3. SEE pruning, from the second move on and for checks as well. Within the second move
-		// on, doLmr is false exactly for a check.
+		// 3. SEE pruning, from the second move on and for checks as well
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
-			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
-				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
+			if (isLaterMove && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
+				&& seePrune(position, curMove, isCheck, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}

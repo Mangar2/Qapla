@@ -347,7 +347,8 @@ namespace QaplaSearch {
 		/**
 	 	 * @brief   
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture);
+		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
+			bool isCheck);
 
 		/**
 		 * Check, if it is reasonable to do a nullmove search
