@@ -387,6 +387,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
 	{
 		SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::NULL_MOVE);
+		if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::NULL_MOVE, depth);
 		node.bestValue = -searchChild<SearchRegion::INNER>(
 			position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1);
 	}
@@ -606,6 +607,7 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	while (!(curMove = selectNextMove(position, stack, node)).isEmpty()) {
 
 		childNode.doMove(position, curMove);
+		if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::VERIFY, depth);
 		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, ply + 1);
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, depth - 1, ply, result, "PRE");
@@ -726,6 +728,7 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 
 		childNode.doMove(position, curMove);
 		SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::SE);
+		if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::SE, seDepth);
 		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1);
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, seDepth - 1, ply, result, "SE");
@@ -807,7 +810,11 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	node.pv.setEmpty(ply);
 	// Diagnostic: counted before any cutoff (tt, draw, mate distance), where Stockfish counts its search() nodes
 	if constexpr (SearchConfig::SEARCH_DIAG) {
-		if (depth >= 0) _computingInfo._diag.treeNode(ply, depth);
+		if (depth >= 0) {
+			_computingInfo._diag.treeNode(ply, depth);
+			SearchEdges::count(depth);
+		}
+		else SearchEdges::kind = SearchEdges::UNKNOWN;
 	}
 
 	// 1. Detect direct cutoffs without requiring search or eval
@@ -1090,6 +1097,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if (lmr > 0) {
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR);
+				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::LMR, depth);
 				result = -searchChild<TYPE>(
 					position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
 			}
@@ -1122,6 +1130,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if (!isDirectPVWindowSearch) {
 			SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR_RESEARCH, lmr > 0);
 			constexpr value_t margin = TYPE == SearchRegion::PV ? SearchConfig::PV_RESEARCH_MARGIN : 0;
+			if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(node.movesTried == 1 ? SearchEdges::FIRST
+				: lmr > 0 ? SearchEdges::LMR_RESEARCH : SearchEdges::LATER_FULL, depth);
 			result = -searchChild<TYPE>(
 				position, stack, -node.alpha - margin - 1, -node.alpha - margin, moveDepth - 1, ply + 1);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
@@ -1141,6 +1151,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH,
 					!isDirectPVWindowSearch);
+				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(!isDirectPVWindowSearch ? SearchEdges::PV_RESEARCH
+					: node.movesTried == 1 ? SearchEdges::FIRST : SearchEdges::LATER_FULL, depth);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
 			}
 			if constexpr (SearchConfig::SEARCH_DIAG) {
@@ -1397,6 +1409,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		[[maybe_unused]] const uint64_t pvChangeStart = _computingInfo._nodesSearched;
 		stack[1].doMove(position, curMove);
 		auto pvSearch = depth <= 1 || triedMoves <= skipMoves;
+		if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::ROOT, depth);
 		result = pvSearch ?
 			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1):
 			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1);
@@ -1415,6 +1428,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			[[maybe_unused]] const Origin diagNwOrigin = lastOrigin;
 			{
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH);
+				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(SearchEdges::ROOT, depth);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
 			}
 			if constexpr (SearchConfig::SEARCH_DIAG) {

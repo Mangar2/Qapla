@@ -37,6 +37,41 @@ namespace QaplaSearch {
 		"noMoves", "qsStandPat", "qsFutility", "qsTT", "qsMate" };
 	inline thread_local Origin lastOrigin = Origin::NONE;
 
+	/**
+	 * Edges of the tree: every call of the main search counted by the kind of search that made it, the remaining
+	 * depth + 1 of the node that made it and the drop in depth (parent depth - child depth, 0 = extended, 1 = full
+	 * depth, more = reduced; capped at 7). Cumulative per thread over the whole process, never cleared.
+	 * Diagnostic only, it never changes the search.
+	 */
+	struct SearchEdges {
+		enum Kind : uint32_t { FIRST, LMR, LMR_RESEARCH, LATER_FULL, PV_RESEARCH, NULL_MOVE, VERIFY, SE, ROOT, UNKNOWN,
+			COUNT };
+		static constexpr std::array<std::string_view, COUNT> NAMES = {
+			"first", "lmr", "lmrResearch", "laterFull", "pvResearch", "nullMove", "verify", "se", "root", "unknown" };
+		static constexpr int32_t DEPTHS = 32, DROPS = 8;
+		inline static thread_local std::array<uint64_t, COUNT * DEPTHS * DROPS> counts{};
+		inline static thread_local uint32_t kind = UNKNOWN;
+		inline static thread_local int32_t from = 0;
+
+		static void set(Kind edgeKind, int32_t parentDepth) { kind = edgeKind; from = parentDepth; }
+		// Called at the entry of every main search node with depth >= 0
+		static void count(int32_t depth) {
+			const int32_t parent = std::clamp(from + 1, 0, DEPTHS - 1);
+			const int32_t drop = std::clamp(from - depth, 0, DROPS - 1);
+			counts[(size_t(kind) * DEPTHS + size_t(parent)) * DROPS + size_t(drop)]++;
+			kind = UNKNOWN;
+		}
+		static void print() {
+			std::cout << "info string edge";
+			for (size_t i = 0; i < counts.size(); ++i) {
+				if (counts[i] == 0) continue;
+				std::cout << " " << NAMES[i / (DEPTHS * DROPS)] << "," << (i / DROPS) % DEPTHS << "," << i % DROPS
+					<< "=" << counts[i];
+			}
+			std::cout << std::endl;
+		}
+	};
+
 	struct SearchDiag {
 		enum Kind : uint32_t {
 			LMR,           // reduced null window search of a late move
@@ -148,6 +183,7 @@ namespace QaplaSearch {
 			std::cout << " outd ";
 			for (size_t i = 0; i < treeOutByDepth.size(); ++i) std::cout << (i ? "," : "") << treeOutByDepth[i];
 			std::cout << std::endl;
+			if (iteration % 4 == 0) SearchEdges::print();
 		}
 	};
 
