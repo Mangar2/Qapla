@@ -480,4 +480,4 @@ Qapla 0.42 / 0.14. Re-searches after a reduced search are rare in both (Qapla 0.
 
 Experiment lmrMinQuiet = 1 (every later quiet move reduced by at least one ply, diag 6e9a9c0; fixed wmtest positions):
 nodes x0.84 at depth 8-10, x0.78 at 13-15, x0.72-0.75 at 17-19 - the saving grows with depth, the growth per
-iteration falls by about 1.5 % per ply; far from closing the gap alone.
+iteration falls by about 1.5 % per ply. lmrMinQuiet = 2: x0.67 at depth 8, x0.64 at 10-12, x0.57-0.59 at 14-16, x0.51 at 18-19 (about 2.5 % less growth per ply). Neither closes the gap alone.
