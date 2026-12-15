@@ -481,3 +481,17 @@ Qapla 0.42 / 0.14. Re-searches after a reduced search are rare in both (Qapla 0.
 Experiment lmrMinQuiet = 1 (every later quiet move reduced by at least one ply, diag 6e9a9c0; fixed wmtest positions):
 nodes x0.84 at depth 8-10, x0.78 at 13-15, x0.72-0.75 at 17-19 - the saving grows with depth, the growth per
 iteration falls by about 1.5 % per ply. lmrMinQuiet = 2: x0.67 at depth 8, x0.64 at 10-12, x0.57-0.59 at 14-16, x0.51 at 18-19 (about 2.5 % less growth per ply). Neither closes the gap alone.
+
+## Later moves by move number, Qapla against Stockfish (2026-12-15)
+
+Same bench, Qapla diag caf8d8e, Stockfish `sf-edges2-patch.py`, `tmp/long-tc/estat/movebands.py`. Mean depth drop of
+later moves (1 = full depth, so reduction = drop - 1), parent levels 8-11 / 12-16:
+
+| move | 2 | 3 | 4 | 5 | 6-8 | 9-15 | 16+ |
+|---|---|---|---|---|---|---|---|
+| Qapla | 1.0 / 1.0 | 1.0 / 1.0 | 1.2 / 1.1 | 1.2 / 1.2 | 2.5 / 2.3 | 4.8 / 4.6 | 5.7 / 5.4 |
+| Stockfish | 2.9 / 2.6 | 3.9 / 3.6 | 4.5 / 4.3 | 4.9 / 4.7 | 5.3 / 5.1 | 5.7 / 5.6 | 5.8 / 5.8 |
+
+Searches per node per band are about the same in both engines. Qapla searches moves 2 and 3 always at full depth
+(99-100 %), 4 and 5 at 77-86 %; Stockfish searches move 2 at full depth in 33-41 %, moves 3-5 in 11-25 %. The node
+factor gap is the reduction of moves 2 to 8, not the number of moves searched and not the late moves.
