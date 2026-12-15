@@ -457,3 +457,27 @@ exactly on remaining depth 4.
 Topic 1 of the release 1.1 list (reducing checks) was ranked first by the share of nodes below unreduced checks. Its
 extreme value (offset 0, divisor 133) saved only 8 % of the nodes at depth 19 on the wmtest positions
 (`fixed-growth.py`). A share of nodes says nothing about the lever; rank topics by measured branching, not by shares.
+
+## Edges of the tree, Qapla against Stockfish (2026-12-15)
+
+Every main search call counted by kind, parent level p (Qapla depth + 1 = Stockfish depth) and depth drop (parent -
+child, capped 7): Qapla diag/release1.1 f78ebbd (`SearchEdges`), Stockfish `tmp/long-tc/state/sf-edges-patch.py` on
+sf-tree3; both 100 games against Viridithas on the M4 at 9.7+0.04 (`run-tree-bench.sh`, dirs `treeq-edges2`,
+`treesf-edges`), evaluated by `tmp/long-tc/estat/edges.py`.
+
+Children per node searched at full depth or extended (drop 0 + drop 1):
+
+| p | 8 | 10 | 12 | 14 | 16 |
+|---|---|---|---|---|---|
+| Qapla | 0.98 | 1.03 | 1.07 | 1.07 | 1.01 |
+| of it later quiet moves with reduction 0 | 0.40 | 0.41 | 0.45 | 0.46 | 0.46 |
+| Stockfish | 0.51 | 0.53 | 0.62 | 0.68 | 0.74 |
+
+Qapla's later checks (0.07-0.09 per node) and later non-losing captures (0.02-0.07) are small; the unreduced later
+quiet moves (moves 2 to about 5, where the base table gives a numerator below the divisor) are the bulk. Stockfish
+reduces nearly every later move, and the more the deeper: per node at drop >= 7, p 12 / 16: Stockfish 0.80 / 1.22,
+Qapla 0.42 / 0.14. Re-searches after a reduced search are rare in both (Qapla 0.006 per node).
+
+Experiment lmrMinQuiet = 1 (every later quiet move reduced by at least one ply, diag 6e9a9c0; fixed wmtest positions):
+nodes x0.84 at depth 8-10, x0.78 at 13-15, x0.72-0.75 at 17-19 - the saving grows with depth, the growth per
+iteration falls by about 1.5 % per ply; far from closing the gap alone.
