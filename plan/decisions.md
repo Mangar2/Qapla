@@ -891,3 +891,12 @@ growth per iteration, Qapla and Stockfish explode equally often (skill long-tc-w
 Qapla's ordinary step is larger (median 1.45 against 1.18). The withdrawn cost measurement built on the opposite.
 Unknown: which question follows - every run now would be my choice of a new direction for the long time control
 work. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-15 ~10:00 – SPRT 1.0-009 (correction history fix) on the Studio at tournament depth
+
+Volker: test the fix on the Studio. The correction history learns with a step that grows with the depth of the node
+(CorrectionTable::update), so the change depends on the search depth indirectly: tournament depth, Studio 13.5+0.07,
+12 games in parallel (CLAUDE.md table). Bug fix rule: the old version 1.0-008-22-g9316172 (release1.0 before the fix)
+is the challenger against the fix, bounds −2/+3, maxgames 50000, srand 27193 (new). EPD wmtest depth 18 identical
+(133394104 both), the set has no position where the fix acts; active in KRKR 4k3/7r/8/8/8/8/R7/4K3 w (depth 5: +55
+before, 1 after).
