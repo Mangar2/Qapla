@@ -436,3 +436,24 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
   ≥ 1.5 × median 7.8 % / 7.2 %, ≥ 2 × median 1.4 % / 1.4 %. Qapla does not explode more often than Stockfish; its
   ordinary step is larger. Stockfish's iteration depth is not Qapla's, so the medians compare growth per iteration,
   not strength per depth.
+
+## Branching per remaining depth: Stockfish rises with depth, Qapla does not (2026-12-15)
+
+Measured on the tree runs of 2026-12-14 (Studio, 100 games each against Viridithas at 6.7+0.03, `treeq2` and
+`treesf3`), `tmp/long-tc/estat/rdbranch.py`: every call of the main search (quiescence left out) counts in the class
+of its remaining depth at entry; per finished iteration the counts of the previous one are subtracted; summed over all
+steps with N(d-1) >= 100000, d <= 50. The figure is N(r)/N(r+1), a ratio of levels (a reduced child lands two or more
+levels lower), not children per node.
+
+| r | 2 | 3 | 4 | 5 | 6-8 | 9-12 | 13-16 | 17-19 |
+|---|---|---|---|---|---|---|---|---|
+| Qapla | 1.54 | 1.32 | **2.10** | 1.31 | 1.37-1.44 | 1.41-1.47 | 1.29-1.36 | 1.21-1.25 |
+| Stockfish | 1.10 | 1.18 | 1.26 | 1.27 | 1.21-1.23 | 1.23-1.28 | 1.30-1.37 | 1.34-1.37 |
+
+Volker: Stockfish does it right - the larger the remaining depth, the higher the branching. Qapla branches most at
+small and middle remaining depth, where most nodes are, and has a spike at r = 4: some mechanism puts many nodes
+exactly on remaining depth 4.
+
+Topic 1 of the release 1.1 list (reducing checks) was ranked first by the share of nodes below unreduced checks. Its
+extreme value (offset 0, divisor 133) saved only 8 % of the nodes at depth 19 on the wmtest positions
+(`fixed-growth.py`). A share of nodes says nothing about the lever; rank topics by measured branching, not by shares.
