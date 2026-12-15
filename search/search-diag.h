@@ -47,10 +47,15 @@ namespace QaplaSearch {
 			VERIFY,        // verification search of a null move cutoff
 			SE,            // singular extension search
 			EXTENDED,      // search of a move with a singular extension
+			FIRST_MOVE,    // first move of a node
+			CHECK_FULL,    // later move giving check: never reduced
+			CAPTURE_FULL,  // later capture, not a check, not reduced (not losing by SEE)
+			QUIET_FULL,    // later quiet move, not a check, with a reduction of 0
 			COUNT
 		};
 		static constexpr std::array<std::string_view, COUNT> NAMES = {
-			"lmr", "lmrResearch", "pvResearch", "aspiration", "nullMove", "verify", "se", "extended" };
+			"lmr", "lmrResearch", "pvResearch", "aspiration", "nullMove", "verify", "se", "extended",
+			"firstMove", "checkFull", "captureFull", "quietFull" };
 
 		std::array<uint32_t, COUNT> active{};
 		std::array<uint64_t, COUNT> nodes{};

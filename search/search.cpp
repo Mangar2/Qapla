@@ -1030,6 +1030,15 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool doMovePrunings = doLmr && node.movesTried > 3;
 		// lmr is needed for move count pruning and late move reduction search
 		const auto lmr = doLmr ? computeLMR(node, position, depth, ply, curMove, curLosingCapture) : 0;
+		// Diagnostic: the subtree of a move searched without reduction, by the reason it is not reduced
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> firstScope(_computingInfo._diag, SearchDiag::FIRST_MOVE,
+			node.movesTried == 1);
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> checkScope(_computingInfo._diag, SearchDiag::CHECK_FULL,
+			node.movesTried > 1 && !doLmr);
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> captureScope(_computingInfo._diag, SearchDiag::CAPTURE_FULL,
+			doLmr && lmr == 0 && curMove.isCapture());
+		SearchDiagScope<SearchConfig::SEARCH_DIAG> quietScope(_computingInfo._diag, SearchDiag::QUIET_FULL,
+			doLmr && lmr == 0 && !curMove.isCapture());
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
