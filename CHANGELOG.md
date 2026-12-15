@@ -6,7 +6,7 @@ Qapla chess engine
 
 Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 
-- **Playing strength:** between 100 and 150 Elo stronger than 0.4.0.
+- **Playing strength:** about 150 Elo stronger than 0.4.0.
 
 ### Features
 
