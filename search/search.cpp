@@ -1131,7 +1131,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::LMR_RESEARCH, lmr > 0);
 			constexpr value_t margin = TYPE == SearchRegion::PV ? SearchConfig::PV_RESEARCH_MARGIN : 0;
 			if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(node.movesTried == 1 ? SearchEdges::FIRST
-				: lmr > 0 ? SearchEdges::LMR_RESEARCH : SearchEdges::LATER_FULL, depth);
+				: lmr > 0 ? SearchEdges::LMR_RESEARCH : isCheck ? SearchEdges::LATER_CHECK
+				: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth);
 			result = -searchChild<TYPE>(
 				position, stack, -node.alpha - margin - 1, -node.alpha - margin, moveDepth - 1, ply + 1);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
@@ -1152,7 +1153,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 				SearchDiagScope<SearchConfig::SEARCH_DIAG> diagScope(_computingInfo._diag, SearchDiag::PV_RESEARCH,
 					!isDirectPVWindowSearch);
 				if constexpr (SearchConfig::SEARCH_DIAG) SearchEdges::set(!isDirectPVWindowSearch ? SearchEdges::PV_RESEARCH
-					: node.movesTried == 1 ? SearchEdges::FIRST : SearchEdges::LATER_FULL, depth);
+					: node.movesTried == 1 ? SearchEdges::FIRST : isCheck ? SearchEdges::LATER_CHECK
+					: curMove.isCapture() ? SearchEdges::LATER_CAPTURE : SearchEdges::LATER_FULL, depth);
 				result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
 			}
 			if constexpr (SearchConfig::SEARCH_DIAG) {

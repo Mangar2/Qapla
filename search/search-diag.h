@@ -44,10 +44,12 @@ namespace QaplaSearch {
 	 * Diagnostic only, it never changes the search.
 	 */
 	struct SearchEdges {
+		// LATER_FULL: a later move searched without reduction that is neither a check nor a capture
 		enum Kind : uint32_t { FIRST, LMR, LMR_RESEARCH, LATER_FULL, PV_RESEARCH, NULL_MOVE, VERIFY, SE, ROOT, UNKNOWN,
-			COUNT };
+			LATER_CHECK, LATER_CAPTURE, COUNT };
 		static constexpr std::array<std::string_view, COUNT> NAMES = {
-			"first", "lmr", "lmrResearch", "laterFull", "pvResearch", "nullMove", "verify", "se", "root", "unknown" };
+			"first", "lmr", "lmrResearch", "laterFull", "pvResearch", "nullMove", "verify", "se", "root", "unknown",
+			"laterCheck", "laterCapture" };
 		static constexpr int32_t DEPTHS = 32, DROPS = 8;
 		inline static thread_local std::array<uint64_t, COUNT * DEPTHS * DROPS> counts{};
 		inline static thread_local uint32_t kind = UNKNOWN;
