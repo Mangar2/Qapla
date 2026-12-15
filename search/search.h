@@ -306,15 +306,18 @@ namespace QaplaSearch {
 		/**
 		 * Teaches the correction history the difference between the search result of a node and its corrected static
 		 * evaluation, where that result says something about the static evaluation: not in check, no capture or
-		 * promotion as best move (the material change is the search's, not the eval's), no mate value, and the bound
-		 * must allow it - a fail high below the eval or a fail low above it bounds the true value on the wrong side.
+		 * promotion as best move (the material change is the search's, not the eval's), no value from the winning bonus
+		 * on, and the bound must allow it - a fail high below the eval or a fail low above it bounds the true value on the
+		 * wrong side.
 		 */
 		void updateCorrectionHistory(const MoveGenerator& position, const SearchNode& node, ply_t depth) {
 			if (node.sideToMoveIsInCheck || node.eval == NO_VALUE) return;
 			if (!node.bestMove.isEmpty() && node.bestMove.isCaptureOrPromote()) return;
 			const value_t bestValue = node.bestValue;
-			if (bestValue >= MIN_MATE_VALUE || bestValue <= -MIN_MATE_VALUE) return;
+			// A value from the winning bonus on is a known win, not an evaluation error; correct() leaves it alone too
+			if (bestValue >= WINNING_BONUS || bestValue <= -WINNING_BONUS) return;
 			const value_t staticEval = _correctionHistory->correct(node.eval, position, node.previousMove);
+			if (staticEval >= WINNING_BONUS || staticEval <= -WINNING_BONUS) return;
 			if (bestValue >= node.betaAtPlyStart && bestValue <= staticEval) return;
 			if (bestValue <= node.alphaAtPlyStart && bestValue >= staticEval) return;
 			_correctionHistory->update(position, node.previousMove, bestValue - staticEval, depth);
