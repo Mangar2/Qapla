@@ -430,3 +430,9 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
   costs in each engine.
 - Stockfish's extra nodes spread over all remaining depths and reach ply 20-60; Qapla's sit at ply 8-15 and
   remaining depth 1-5 (Qapla is shallower at the same time control).
+- **Correction 2026-12-15 (Volker's question): the explosion rate was measured against a fixed threshold, and that
+  makes Stockfish look better.** Growth N(d)/N(d-1) in the same runs (treesf3, treeq2): median Stockfish 1.18,
+  Qapla 1.45 (p90 1.68 / 2.04, p99 2.52 / 3.13). Against each engine's own median the tail is the same:
+  ≥ 1.5 × median 7.8 % / 7.2 %, ≥ 2 × median 1.4 % / 1.4 %. Qapla does not explode more often than Stockfish; its
+  ordinary step is larger. Stockfish's iteration depth is not Qapla's, so the medians compare growth per iteration,
+  not strength per depth.
