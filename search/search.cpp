@@ -517,6 +517,25 @@ namespace {
 			return table;
 		}
 	}
+
+	/**
+	 * Move count pruning: a quiet move is skipped once the number of moves tried in the node reaches a threshold that
+	 * grows with the square of the remaining depth, with own coefficients for an improving and a not improving node.
+	 * It reads neither the late move reduction nor the node type. Coefficients in 1/1024 moves.
+	 * Release 1.1: separated from the reduction, which pruned a move only once its reduction exceeded the remaining
+	 * depth - that never started before move 9 and never in PV nodes above remaining depth 3. The defaults are fitted to
+	 * where that rule started in all nodes without history (first pruned move at depth 1 / 2 / 3 / 4: not improving
+	 * 11 / 12 / 13 / 15, improving 13 / 14 / 15 / 17 against 13 / 14 / 14 / never before).
+	 */
+	bool isMoveCountPruned(int32_t movesTried, ply_t depth, bool isImproving) {
+		constexpr bool OPT = SearchConfig::optimizeMoveCountPruning;
+		const int32_t depth2 = static_cast<int32_t>(depth) * depth;
+		const int32_t threshold = isImproving
+			? tunable<OPT, "mcpImprovingBase", 12800, 4096, 20480>()
+				+ tunable<OPT, "mcpImprovingDepth2", 266, 0, 1024>() * depth2
+			: tunable<OPT, "mcpBase", 10854, 4096, 20480>() + tunable<OPT, "mcpDepth2", 266, 0, 1024>() * depth2;
+		return movesTried * 1024 >= threshold;
+	}
 }
 
 ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
@@ -1004,27 +1023,25 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
-		// never for a check
+		// Late move reduction from the second move on, checks included; futility pruning from the fourth, move count
+		// pruning from the second; neither for a check
 		const bool isLaterMove = node.movesTried > 1;
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
-		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
-		// lmr is needed for move count pruning and late move reduction search
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
-		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
-			
-			// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
-			if (node.canPruneFutility(position, curMove)) {
-				curMove.setEmpty();
-				continue;
-			}
+		const bool canSkipMove = isLaterMove && !isCheck && node.bestValue > -MIN_MATE_VALUE
+			&& position.hasMoreThanPawns();
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
 
-			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
-			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
-				curMove.setEmpty();
-				continue;
-			}
+		// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
+		if (canSkipMove && node.movesTried > 3 && node.canPruneFutility(position, curMove)) {
+			curMove.setEmpty();
+			continue;
+		}
+
+		// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
+		if (canSkipMove && !curMove.isCapture() && isMoveCountPruned(node.movesTried, depth, node.isImproving)) {
+			curMove.setEmpty();
+			continue;
 		}
 
 		// 3. SEE pruning, from the second move on and for checks as well
@@ -1042,9 +1059,13 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
+			// The reduced search keeps at least depth 1. The move count pruning no longer reads the reduction, so a
+			// move it keeps can have a reduction beyond the remaining depth; it must not drop into the quiescence.
+			// Where the unreduced search is already at depth 0 the reduced one stays there.
+			const ply_t reducedDepth = std::max<ply_t>(moveDepth - 1 - lmr, std::min<ply_t>(moveDepth - 1, 1));
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
-			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
+				position, stack, -node.alpha - 1, -node.alpha, reducedDepth, ply + 1);
+			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, reducedDepth, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
 				// A stopped search returns no value worth keeping, at a split point it must not
