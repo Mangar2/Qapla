@@ -495,3 +495,21 @@ later moves (1 = full depth, so reduction = drop - 1), parent levels 8-11 / 12-1
 Searches per node per band are about the same in both engines. Qapla searches moves 2 and 3 always at full depth
 (99-100 %), 4 and 5 at 77-86 %; Stockfish searches move 2 at full depth in 33-41 %, moves 3-5 in 11-25 %. The node
 factor gap is the reduction of moves 2 to 8, not the number of moves searched and not the late moves.
+
+## Later moves by node type (2026-12-15, Volker asked for the LMR view per node type)
+
+Qapla diag 949862e, Stockfish `sf-edges3-patch.py`, `tmp/long-tc/estat/movetypes.py`. Mean depth drop (1 + reduction;
+below 1 = searched deeper), parent levels 8-11 (12-16 alike):
+
+| type | engine | 2 | 3 | 4 | 5 | 6-8 | 9-15 | 16+ | share of later moves |
+|---|---|---|---|---|---|---|---|---|---|
+| PV | Qapla | 1.0 | 1.0 | 1.2 | 1.1 | 1.3 | 2.6 | 3.1 | 8 % |
+| PV | Stockfish | 0.2 | 0.2 | 0.2 | 0.3 | 0.4 | 0.7 | 1.1 | 7 % |
+| cut | Qapla | 1.0 | 1.0 | 1.3 | 1.6 | 2.9 | 5.2 | 5.5 | 24 % |
+| cut | Stockfish | 4.5 | 5.4 | 5.9 | 6.2 | 6.4 | 6.6 | 6.8 | 35 % |
+| all | Qapla | 1.0 | 1.0 | 1.2 | 1.2 | 2.5 | 5.0 | 6.1 | 68 % |
+| all | Stockfish | 2.4 | 3.5 | 4.3 | 4.7 | 5.2 | 5.7 | 6.0 | 58 % |
+
+Stockfish's reduction depends strongly on the node type: in cut nodes even move 2 loses about 3.5 plies; in PV nodes
+later moves are searched about one ply deeper than normal and hardly reduced. Qapla reduces moves 2 to 5 practically
+not at all in any node type and reduces late PV moves more than Stockfish.
