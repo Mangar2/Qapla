@@ -805,6 +805,10 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 
 	SearchNode& node = stack[ply];
 	node.pv.setEmpty(ply);
+	// Diagnostic: counted before any cutoff (tt, draw, mate distance), where Stockfish counts its search() nodes
+	if constexpr (SearchConfig::SEARCH_DIAG) {
+		if (depth >= 0) _computingInfo._diag.treeNode(ply, depth);
+	}
 
 	// 1. Detect direct cutoffs without requiring search or eval
 	// This includes checking the hash and setting the hash information like ttMove
@@ -837,7 +841,6 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	_computingInfo._nodesSearched++;
 	if constexpr (SearchConfig::SEARCH_DIAG) {
 		_computingInfo._diag.node(false, TYPE == SearchRegion::PV);
-		_computingInfo._diag.treeNode(ply, depth);
 	}
 
 	// 3. Probe the hash table. This will set the hash information to the node.
