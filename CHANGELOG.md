@@ -2,7 +2,7 @@
 
 Qapla chess engine
 
-## [Unreleased]
+## [1.0] - 2026-12-16
 
 Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 
@@ -15,7 +15,7 @@ Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 - **Parallel search.** `Threads` (1-64) sets the number of search threads. They share the
   transposition table, the history tables and the correction history; `SplitThreads` (default 8)
   limits how many of them work together on one search, further threads run additional searches
-  that share the transposition table only.
+  that share the transposition table and the history tables.
 - **Nalimov tablebases.** `NalimovPath` points to the `.emd` files (3 to 6 pieces), `NalimovCache`
   sets the cache in MB. The access code is an own clean-room implementation.
 - **Chess960.** `UCI_Chess960`, with X-FEN and Shredder-FEN castling rights.
