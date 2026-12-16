@@ -527,15 +527,16 @@ namespace {
 	constexpr std::array<int32_t, 5> MCP_DEPTH_POINTS = { 1, 3, 6, 10, 16 };
 	using McpTable = std::array<int32_t, MCP_TABLE_SIZE>;
 
-	// Values of the threshold at MCP_DEPTH_POINTS, in 1/16 moves. Fitted to where the move count pruning started when
-	// it was coupled to the reduction (lmr > depth), all nodes, not improving, no history: first pruned move 11 / 12 / 13 /
-	// 15 at depth 1 / 2 / 3 / 4 (here 11 / 12 / 13 / 15). From depth 5 on the coupled rule pruned in all nodes only by a
-	// bad history; 20 / 30 / 45 moves at depth 6 / 10 / 16 are a guess for that range.
+	// Values of the threshold at MCP_DEPTH_POINTS, in 1/16 moves (13.1 / 11.7 / 24.6 / 46.6 / 46.6 moves). Start values
+	// fitted to where the pruning started while coupled to the reduction (176 / 208 / 320 / 480 / 720). CLOP (Studio,
+	// 13.5+0.07, 5000 samples): 210 / 187 / 393 / 745 / 553; depth 16 set to the value of depth 10 - the CLOP had it
+	// fall to 34.6 moves, at the depth with the fewest nodes, and a threshold falling with depth prunes more where the
+	// search is deepest.
 	template <bool OPT>
 	std::array<int32_t, 5> mcpDepthValues() {
-		return { tunable<OPT, "mcpDepth1", 176, 32, 384>(), tunable<OPT, "mcpDepth3", 208, 32, 448>(),
-			tunable<OPT, "mcpDepth6", 320, 64, 640>(), tunable<OPT, "mcpDepth10", 480, 96, 960>(),
-			tunable<OPT, "mcpDepth16", 720, 160, 1024>() };
+		return { tunable<OPT, "mcpDepth1", 210, 32, 384>(), tunable<OPT, "mcpDepth3", 187, 32, 448>(),
+			tunable<OPT, "mcpDepth6", 393, 64, 640>(), tunable<OPT, "mcpDepth10", 745, 96, 960>(),
+			tunable<OPT, "mcpDepth16", 745, 160, 1024>() };
 	}
 
 	McpTable buildMcpTable(const std::array<int32_t, 5>& values) {
@@ -584,8 +585,8 @@ namespace {
 	 */
 	bool isMoveCountPruned(int32_t movesTried, ply_t depth, bool isImproving) {
 		constexpr bool OPT = SearchConfig::optimizeMoveCountPruning;
-		// Improving: first pruned move 13 / 14 / 14 at depth 1 / 2 / 3 under the coupled rule, two moves later
-		const int32_t improvingAdd = isImproving ? tunable<OPT, "mcpImprovingAdd", 32, 0, 128>() : 0;
+		// An improving node searches 4 moves more before the pruning starts (start value 2, CLOP 63.8)
+		const int32_t improvingAdd = isImproving ? tunable<OPT, "mcpImprovingAdd", 64, 0, 128>() : 0;
 		const int32_t threshold = mcpTable<OPT>()[std::clamp<int32_t>(depth, 0, MCP_TABLE_SIZE - 1)] + improvingAdd;
 		return movesTried * 16 >= threshold;
 	}
