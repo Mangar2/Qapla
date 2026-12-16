@@ -56,6 +56,8 @@ Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 - **Node count and tablebase hits** are reported as the sum over all threads.
 - **Chess960 castling rights** are rebuilt on every new position.
 - **Move generation** produces bishop moves before rook moves, so the cheaper attacker comes first.
+- **Correction history** applies no pawn correction in positions without pawns and does not learn
+  from known wins, so a drawn pawnless endgame like rook against rook keeps its draw value.
 
 ## [0.4.0] - 2026-08-28
 
