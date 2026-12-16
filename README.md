@@ -69,7 +69,7 @@ Qapla HCE 1.0 is about 150 Elo stronger than 0.4.0, from a tournament against ot
 Tcheran 7.0, Nalwald 17.1, Willow 3.0, Carp 2.0.0, Viridithas 5.1.0, Vajolet2 2.8, Princhess 0.17.0,
 Minic 2.46, Lynx 1.7.0, Avalanche 1.3.0, Amoeba 3.4, Counter 3.8, Simbelmyne 1.9.0 and Drofa 3.1.0.
 
-Qapla has not played in official rating lists.
+Earlier versions are on the CCRL Blitz rating list, 0.4.0 with 3016 Elo (list of 2026-12-12).
 
 ## Search
 
