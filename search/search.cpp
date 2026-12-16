@@ -25,7 +25,6 @@
 #include "tunable.h"
 #include "passedpawn.h"
 #include "lmr-base-table.h"
-#include "../basics/monotone-spline.h"
 #include "../basics/materialbalance.h"
 #include "../movegenerator/movegenerator.h"
 #include "../basics/tablebase-value.h"
@@ -518,78 +517,6 @@ namespace {
 			return table;
 		}
 	}
-
-	/**
-	 * Threshold of the move count pruning over the remaining depth, in 1/16 moves: a monotone spline through five
-	 * points (MCP_DEPTH_POINTS), constant before the first and after the last one.
-	 */
-	constexpr int32_t MCP_TABLE_SIZE = 64;
-	constexpr std::array<int32_t, 5> MCP_DEPTH_POINTS = { 1, 3, 6, 10, 16 };
-	using McpTable = std::array<int32_t, MCP_TABLE_SIZE>;
-
-	// Values of the threshold at MCP_DEPTH_POINTS, in 1/16 moves (13.1 / 11.7 / 24.6 / 46.6 / 46.6 moves). Start values
-	// fitted to where the pruning started while coupled to the reduction (176 / 208 / 320 / 480 / 720). CLOP (Studio,
-	// 13.5+0.07, 5000 samples): 210 / 187 / 393 / 745 / 553; depth 16 set to the value of depth 10 - the CLOP had it
-	// fall to 34.6 moves, at the depth with the fewest nodes, and a threshold falling with depth prunes more where the
-	// search is deepest.
-	template <bool OPT>
-	std::array<int32_t, 5> mcpDepthValues() {
-		return { tunable<OPT, "mcpDepth1", 210, 32, 384>(), tunable<OPT, "mcpDepth3", 187, 32, 448>(),
-			tunable<OPT, "mcpDepth6", 393, 64, 640>(), tunable<OPT, "mcpDepth10", 745, 96, 960>(),
-			tunable<OPT, "mcpDepth16", 745, 160, 1024>() };
-	}
-
-	McpTable buildMcpTable(const std::array<int32_t, 5>& values) {
-		std::vector<std::pair<int, double>> points;
-		for (size_t i = 0; i < values.size(); ++i) {
-			points.push_back({ MCP_DEPTH_POINTS[i], static_cast<double>(values[i]) });
-		}
-		std::array<double, MCP_TABLE_SIZE> curve{};
-		QaplaBasics::fillArrayMonotoneSpline(curve.data(), MCP_TABLE_SIZE, points);
-		McpTable table{};
-		for (int32_t depth = 0; depth < MCP_TABLE_SIZE; ++depth) {
-			table[depth] = static_cast<int32_t>(curve[depth] + 0.5);
-		}
-		return table;
-	}
-
-	const McpTable MCP_TABLE = buildMcpTable(mcpDepthValues<false>());
-
-	template <bool OPT>
-	const McpTable& mcpTable() {
-		if constexpr (!OPT) {
-			return MCP_TABLE;
-		}
-		else {
-			// The values can be changed by UCI between searches. Every thread keeps its own table and rebuilds it when
-			// they changed.
-			thread_local McpTable table{};
-			thread_local std::array<int32_t, 5> builtValues{};
-			thread_local bool built = false;
-			const auto values = mcpDepthValues<true>();
-			if (!built || values != builtValues) {
-				table = buildMcpTable(values);
-				builtValues = values;
-				built = true;
-			}
-			return table;
-		}
-	}
-
-	/**
-	 * Move count pruning: a quiet move is skipped once the number of moves tried in the node reaches a threshold over
-	 * the remaining depth (mcpTable), raised by an own amount in an improving node. It reads neither the late move
-	 * reduction nor the node type.
-	 * Release 1.1: separated from the reduction, which pruned a move only once its reduction exceeded the remaining
-	 * depth - that never started before move 9 and never in PV nodes above remaining depth 3.
-	 */
-	bool isMoveCountPruned(int32_t movesTried, ply_t depth, bool isImproving) {
-		constexpr bool OPT = SearchConfig::optimizeMoveCountPruning;
-		// An improving node searches 4 moves more before the pruning starts (start value 2, CLOP 63.8)
-		const int32_t improvingAdd = isImproving ? tunable<OPT, "mcpImprovingAdd", 64, 0, 128>() : 0;
-		const int32_t threshold = mcpTable<OPT>()[std::clamp<int32_t>(depth, 0, MCP_TABLE_SIZE - 1)] + improvingAdd;
-		return movesTried * 16 >= threshold;
-	}
 }
 
 ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
@@ -1077,25 +1004,27 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, checks included; futility pruning from the fourth, move count
-		// pruning from the second; neither for a check
+		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
+		// never for a check
 		const bool isLaterMove = node.movesTried > 1;
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
-		// Never skip moves when escaping from mate and in positions with pawns only.
-		const bool canSkipMove = isLaterMove && !isCheck && node.bestValue > -MIN_MATE_VALUE
-			&& position.hasMoreThanPawns();
+		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
+		// lmr is needed for move count pruning and late move reduction search
 		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
+		// Never skip moves when escaping from mate and in positions with pawns only.
+		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
+			
+			// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
+			if (node.canPruneFutility(position, curMove)) {
+				curMove.setEmpty();
+				continue;
+			}
 
-		// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
-		if (canSkipMove && node.movesTried > 3 && node.canPruneFutility(position, curMove)) {
-			curMove.setEmpty();
-			continue;
-		}
-
-		// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
-		if (canSkipMove && !curMove.isCapture() && isMoveCountPruned(node.movesTried, depth, node.isImproving)) {
-			curMove.setEmpty();
-			continue;
+			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
+			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
+				curMove.setEmpty();
+				continue;
+			}
 		}
 
 		// 3. SEE pruning, from the second move on and for checks as well
@@ -1113,13 +1042,9 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
-			// The reduced search keeps at least depth 1. The move count pruning no longer reads the reduction, so a
-			// move it keeps can have a reduction beyond the remaining depth; it must not drop into the quiescence.
-			// Where the unreduced search is already at depth 0 the reduced one stays there.
-			const ply_t reducedDepth = std::max<ply_t>(moveDepth - 1 - lmr, std::min<ply_t>(moveDepth - 1, 1));
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, reducedDepth, ply + 1);
-			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, reducedDepth, ply, result, "LMR");
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
+			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
 				// A stopped search returns no value worth keeping, at a split point it must not

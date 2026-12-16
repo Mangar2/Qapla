@@ -89,8 +89,6 @@ namespace QaplaSearch {
 		static constexpr bool optimizeLmrDivisor = false;
 		// Set to true to make the two coefficients of the reduction of checking moves settable by UCI
 		static constexpr bool optimizeLmrCheck = false;
-		// Set to true to make the six values of the move count pruning settable by UCI
-		static constexpr bool optimizeMoveCountPruning = false;
 
 		static const bool USE_HASH_IN_QUIESCENSE = true;
 		static const bool EVADES_CHECK_IN_QUIESCENSE = true;
