@@ -92,8 +92,53 @@ Qapla has a recursive principal variation search with
 - singular extension and check extension
 - internal iterative reduction
 - quiescence search with static exchange evaluation and check evasions
-- Syzygy tablebases in the search (win/draw/loss) and at the root (distance to zero), Nalimov
-  tablebases (distance to mate)
+- Syzygy and Nalimov tablebases, see below
+
+## Tablebases
+
+Qapla reads Syzygy and Nalimov tablebases. Each is switched on by its path option (`SyzygyPath`,
+`NalimovPath`), and both can be used at the same time. Neither is asked in the quiescence search
+or in a position where castling is still possible.
+
+The Nalimov access was written as a clean-room implementation by an AI (Claude Opus 5.5 in Claude
+Code), only from a description of the file format and without access to the original code.
+
+### Syzygy
+
+The Syzygy tables (up to 7 pieces) know whether a position is won, drawn or lost, and they take
+the fifty move rule into account. They do not know the distance to mate.
+
+- At the root: if a move wins according to the tables, only the moves that keep the win under the
+  fifty move rule are searched, and the search chooses among them. If the root position is drawn
+  or lost, the tables do not choose the move: Qapla searches it quite normally.
+- In the search: the tables are asked right after a capture or a pawn move, when the side to move
+  has no capture or promotion of its own. A draw ends the search of that position; a win or a loss
+  ends it when it decides the search window. `SyzygyProbeLimit` sets the largest number of pieces
+  asked, `SyzygyProbeDepth` the minimum remaining depth for positions with exactly that many.
+
+### Nalimov
+
+The Nalimov tables (3 to 5 pieces, some with 6) store the distance to mate, so Qapla reports the
+exact mate. They are asked in every position of the search. They do not know the fifty move rule:
+a mate is used as exact only when it is reached before the rule could draw the game. A longer mate
+only tells Qapla that the winning side gets at least a draw.
+
+### Both at the same time
+
+In every position of the search the tables are asked in this order:
+
+1. Nalimov, when it has an exact answer: a draw, or a mate that fits within the fifty move rule.
+   Nothing can improve on that.
+2. Syzygy: it knows whether a win still stands under the fifty move rule.
+3. Nalimov, with what is left: at least a draw for the winning side.
+
+So next to Nalimov the Syzygy tables matter in three cases:
+
+- positions with more pieces than the loaded Nalimov tables, usually 6 and 7 pieces;
+- a Nalimov mate that is too long for the fifty move rule: Syzygy decides whether the win still
+  stands or has become a draw;
+- a won position at the root: Syzygy selects the moves that keep the win under the fifty move rule,
+  and among them the Nalimov mates in the search find the fastest mate.
 
 ## Time management
 
@@ -259,4 +304,5 @@ every deliberate change against the upstream source, so an upstream fix can be r
 
 The Nalimov tablebase access in `src/nalimov-cleanroom/` contains no code of the original
 implementation by Eugene Nalimov and Andrew Kadatch. It was written as a clean-room implementation
-from a format specification; `src/nalimov-cleanroom/README.md` describes how.
+by an AI (Claude Opus 5.5 in Claude Code), only from a description of the file format and without
+access to the original code; `src/nalimov-cleanroom/README.md` describes how.
