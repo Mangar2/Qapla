@@ -163,14 +163,15 @@ In every position of the search the tables are asked in this order:
 So next to Nalimov the Syzygy tables matter in three cases:
 
 - positions with more pieces than the loaded Nalimov tables, usually 6 and 7 pieces;
-- a Nalimov mate that is too long for the fifty move rule: Syzygy decides whether the win still
-  stands or has become a draw. A long mate is not necessarily a draw, because every capture and
-  every pawn move restarts the count. The Nalimov tables only know the distance to mate, not
-  whether the way there contains such a move. The Syzygy tables measure the distance to the next
-  capture or pawn move and therefore know it. Example: in a won rook endgame with a pawn after 80
-  halfmoves without capture or pawn move, Nalimov reports a mate in 21 moves - 42 more halfmoves,
-  beyond the 100 of the rule. Syzygy still reports a win, because on the way the pawn moves and the
-  count starts again;
+- a Nalimov mate that is too long for the fifty move rule. Say Nalimov reports a mate in 60 moves:
+  then it is not known whether the game is won or drawn, because the shortest mate may break the
+  fifty move rule while another, longer way to mate keeps it - every capture and every pawn move
+  restarts the count. The Syzygy tables know it: "won" means the win holds under the fifty move
+  rule. Qapla then does not return "mate in 60" but the Syzygy value for a won position, which
+  carries no distance to mate and ends the search of that position only when it decides the search
+  window. If Syzygy reports a draw, Qapla returns the draw value, which is exact. In the search the
+  Syzygy tables are only asked right after a capture or a pawn move; where they are not asked,
+  Nalimov only tells Qapla that the winning side gets at least a draw;
 - a won position at the root: Syzygy selects the moves that keep the win under the fifty move rule,
   and among them the Nalimov mates in the search find the fastest mate.
 
