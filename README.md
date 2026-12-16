@@ -77,8 +77,7 @@ Qapla has a recursive principal variation search with
 
 - iterative deepening with aspiration windows
 - a transposition table shared by all threads, with prefetching
-- parallel search: split points within one search, plus additional searches sharing the
-  transposition table
+- parallel search, see below
 - move ordering: transposition table move, good captures by static exchange evaluation, two killer
   moves, a follow-up move, quiet moves by history and by a continuation history over two plies,
   losing captures last
@@ -93,6 +92,35 @@ Qapla has a recursive principal variation search with
 - internal iterative reduction
 - quiescence search with static exchange evaluation and check evasions
 - Syzygy and Nalimov tablebases, see below
+
+## Parallel search
+
+Qapla searches with several threads. Two options control it: `Threads` is the number of threads in
+total, `SplitThreads` the largest number of threads that work together on one search. Qapla has
+two ways to use more than one thread, and the two options decide how the threads are shared
+between them.
+
+- **Threads working on one search.** The threads of one search work on the same search tree. A
+  thread that searches a node with enough depth left (at least 3) and more moves to search opens
+  the node as a split point when another thread is waiting for work. The waiting thread joins and
+  takes moves from the same move list. The first move of a node is always searched alone, because
+  its result sets the window the other moves are searched with.
+- **Additional searches.** Threads beyond `SplitThreads` do not join the first search. They run
+  searches of their own on the same position, which share only the transposition table and the
+  history tables with the first search and report nothing themselves. What they find reaches the
+  first search through the transposition table.
+
+The threads are shared out over as few searches as `SplitThreads` allows, as evenly as possible.
+With the default of 8 every count up to 8 threads is one search on one tree. 11 threads become two
+searches of 6 and 5 threads, 17 threads three searches of 6, 6 and 5 threads.
+
+Both ways can be chosen by hand:
+
+- `SplitThreads` at least `Threads`, for example `Threads` 4 and `SplitThreads` 4: one search, all
+  threads on one tree.
+- `SplitThreads` 1: every thread is a search of its own, they only share the transposition table.
+- anything in between mixes the two: `Threads` 4 and `SplitThreads` 2 are two searches of two
+  threads each.
 
 ## Tablebases
 
