@@ -71,7 +71,6 @@ namespace ChessEval {
 		bool negate = true,
 		bool verbose = false);
 
-
 	/**
 	 * Generates array values using polynomial growth with activation and dampening
 	 * Size-invariant formula with internal scaling factors

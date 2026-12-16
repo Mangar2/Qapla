@@ -31,7 +31,7 @@
 #include "../basics/pst.h"
 #include "../movegenerator/magics.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include <cstdint>
 
@@ -162,12 +162,21 @@ namespace ChessEval {
 		};
 
 		static constexpr std::array<EvalValue, BISHOP_PROPERTY_SIZE> BISHOP_PROPERTY_MAP_DEFAULT = { {
-			{  0,   0}, { 26,  14}, {-10,   0}, { 15,  14}
+			{   0,    0}, { 24,  20}, {-32,   -26}, {  -2,   -2}
 		} };
 		
 		static constexpr std::array<EvalValue, 15> BISHOP_MOBILITY_MAP_DEFAULT = { {
-			{ -15, -25 }, { -10, -15 }, { 0, 0 }, { 5, 5 }, { 8, 8 }, { 13, 13 }, { 16, 16 }, { 18, 18 },
-			{ 20, 20 }, { 22, 22 }, { 24, 24 }, { 25, 25 }, { 25, 25 }, { 25, 25 }, { 25, 25 }
+			// endgame of 0..3 squares: Spike's cramped penalty plus linear mobility (plan/eval-to-try.md)
+			// SPRT 0.5.0-039 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 17915 games
+			// 0.5.0-043: half of Spike's values (rounded away from zero), tested against the full values of 039
+			// SPRT 0.5.0-043 against 039 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 25943 games
+			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
+			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
+			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
+			// 0.5.0-137: the tuner run D had weakened the endgame values of 0..3 squares; restored to those of 052
+			// without an SPRT (Volker 2026-12-12): rare positions, too small an effect to measure, important where they occur
+			{ -28, -72 }, { -14, -36 }, { -4, -17 }, { 2, -8 }, {  8, 8 }, { 12, 12 }, { 14, 16 }, { 16, 20 },
+			{ 19, 22 }, { 21, 22 }, { 24, 22 }, { 24, 24 }, { 24, 26 }, { 24, 27 }, { 25, 25 }
 		} };
 
 #ifndef PARAM_OPTIMIZE_BISHOP

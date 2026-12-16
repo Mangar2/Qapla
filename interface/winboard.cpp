@@ -72,7 +72,7 @@ void Winboard::handleProtover() {
 			println("feature colors=0 pause=0 ping=1 setboard=1 time=1 reuse=1 analyze=1 usermove=1 ");
 			// The bitbase entries only appear while the engine still reads bitbase files,
 			// which the provider answers by offering the option or not.
-			std::string egt = "syzygy";
+			std::string egt = "syzygy,nalimov";
 			std::string options = "";
 			if (hasOption("qaplaBitbasePath")) {
 				egt += ",qaplaBitbases";
@@ -350,6 +350,9 @@ void Winboard::loadEgtb() {
 	}
 	else if (tk == "syzygy") {
 		setOptionByProvider("SyzygyPath", path);
+	}
+	else if (tk == "nalimov") {
+		setOptionByProvider("NalimovPath", path);
 	}
 }
 

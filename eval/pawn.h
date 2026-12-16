@@ -32,7 +32,8 @@
 #include "pawnrace.h"
 #include "pawntt.h"
 #include "eval-helper.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
+#include "../basics/monotone-spline.h"
 
 #include "../basics/types.h"
 #include "../basics/pst.h"
@@ -446,10 +447,10 @@ namespace ChessEval {
 			value_t opponentDistance = EvalHelper::computeDistance(opponentKingSquare, frontOfPP);
 			if (ownDistance < 4) {
 				if (ownDistance == 0) ownDistance = 2; // Blocking
-				result += EvalValue(0, (4 - ownDistance) * rank * 3);
+				result += EvalValue(0, (4 - ownDistance) * rank * 5);
 			}
 			if (opponentDistance < 4) {
-				result -= EvalValue(0, (4 - opponentDistance) * rank * 3);
+				result -= EvalValue(0, (4 - opponentDistance) * rank * 5);
 			}
 			return result;
 		}
@@ -465,10 +466,15 @@ namespace ChessEval {
 			bitBoard_t supported = position.attackMask[COLOR] & ~position.attackMask[OPPONENT];
 			bitBoard_t stopped = position.getPiecesOfOneColorBB<OPPONENT>() |
 				(position.attackMask[OPPONENT] & ~position.attackMask[COLOR]);
+			// Outside passed pawn term, switched off - see OUTSIDE_PASSER_FILE_P4 for its SPRT (Volker 2026-12-08: kept as
+			// code, not on a dead branch)
+			// const File opponentKingFile = getFile(position.getKingSquare<OPPONENT>());
 
 			for (bitBoard_t pp = results.passedPawns[COLOR]; pp != 0; pp &= pp - 1) {
 				Square pawnSquare = lsb(pp);
 				Rank rank = getRank<COLOR>(pawnSquare);
+				// const uint32_t fileDistance = uint32_t(std::abs(int32_t(getFile(pawnSquare)) - int32_t(opponentKingFile)));
+				// value += EvalValue(0, outsidePasserFileValues[fileDistance] * outsidePasserRankValues[uint32_t(rank)] / 16);
 				if (rank <= Rank::R3) continue;
 				uint32_t index = uint32_t(rank);
 				bool isAttacked = (position.attackMask[OPPONENT] & squareToBB(pawnSquare)) != 0;
@@ -553,6 +559,39 @@ namespace ChessEval {
 		}
 
 		static const value_t RUNNER_BONUS = 300;
+
+		// Passed pawn far from the opponent king (outside passed pawn), endgame only (the game phase takes the role of
+		// the material): file value (files between the pawn and the opponent king) * rank value / 16. Both are monotone
+		// splines through a few points, 0 at index 0. The file value at 7 files is fixed - the product would otherwise
+		// let file and rank value scale against each other; the rank value carries the size.
+		// SPRT 0.5.0-110 against release0.5 89cd626 at 5+0.01: undecided after 20000 games (maxgames), LLR -0.41, bounds -2/+3
+		// Switched off for that reason, the call in evalPassedPawnThreats is commented out.
+		static constexpr int32_t OUTSIDE_PASSER_FILE_P4 = 10;
+		static constexpr int32_t OUTSIDE_PASSER_FILE_P7 = 40;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P4 = 27;
+		static constexpr int32_t OUTSIDE_PASSER_RANK_P6 = 169;
+
+		static std::array<value_t, 8> computeOutsidePasserCurve(int32_t midIndex, int32_t midValue, int32_t endIndex,
+			int32_t endValue)
+		{
+			std::array<double, 8> curve{};
+			fillArrayMonotoneSpline(curve.data(), curve.size(), { { 0, 0.0 }, { midIndex, double(midValue) },
+				{ endIndex, double(endValue) } });
+			std::array<value_t, 8> result{};
+			for (size_t i = 0; i < result.size(); ++i) result[i] = value_t(std::lround(curve[i]));
+			return result;
+		}
+#ifndef PARAM_OPTIMIZE_PAWN
+		inline static const std::array<value_t, 8> outsidePasserFileValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_FILE_P4, 7, OUTSIDE_PASSER_FILE_P7);
+		inline static const std::array<value_t, 8> outsidePasserRankValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_RANK_P4, 6, OUTSIDE_PASSER_RANK_P6);
+#else
+		inline static std::array<value_t, 8> outsidePasserFileValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_FILE_P4, 7, OUTSIDE_PASSER_FILE_P7);
+		inline static std::array<value_t, 8> outsidePasserRankValues =
+			computeOutsidePasserCurve(4, OUTSIDE_PASSER_RANK_P4, 6, OUTSIDE_PASSER_RANK_P6);
+#endif
 		
 		static const uint32_t LOOKUP_TABLE_SIZE = 1 << NORTH;
 		static const bitBoard_t LOOKUP_TABLE_MASK = LOOKUP_TABLE_SIZE - 1;
@@ -664,13 +703,13 @@ namespace ChessEval {
 		static constexpr EvalValue ISOLATED_PAWN_VALUE { -15, -15 };
 		static constexpr EvalValue WEAK_PAWN_VALUE { -10, 0 };
 		*/
-		static constexpr EvalValue DOUBLE_PAWN_VALUE { -12, -24 };
-		static constexpr EvalValue ISOLATED_PAWN_VALUE { -12, -10 };
-		static constexpr EvalValue WEAK_PAWN_VALUE { -10, -1 };
+		static constexpr EvalValue DOUBLE_PAWN_VALUE { -17, -26 };
+		static constexpr EvalValue ISOLATED_PAWN_VALUE {  -9,  -9 };
+		static constexpr EvalValue WEAK_PAWN_VALUE {  -6, -6 };
 		
-		static constexpr RankEvalArray_t SINGLE_CONNECT_VALUES = { { { 0, 0 }, {5, 0}, {6, 3}, {10, 10}, {16, 20}, {25, 40}, {30, 50}, {0, 0} } };
-		static constexpr RankEvalArray_t DOUBLE_CONNECT_VALUES = { { { 0, 0 }, {5, 0}, {8, 4}, {12, 12}, {20, 25}, {30, 45}, {30, 55}, {0, 0} } };
-		static constexpr RankEvalArray_t PASSED_VALUES = { { { 0, 0 }, {9, 10}, {9, 10}, {18, 30}, {36, 40}, {45, 50}, {80, 88}, {0, 0} } };
+		static constexpr RankEvalArray_t SINGLE_CONNECT_VALUES = { { { 0, 0 }, {4, -3}, {10, 2}, {14,  5}, {17, 15}, {34, 39}, {48, 87}, {0, 0} } };
+		static constexpr RankEvalArray_t DOUBLE_CONNECT_VALUES = { { { 0, 0 }, {1, -10}, {15, 5}, {22,  8}, {26, 21}, {36, 49}, {36, 56}, {0, 0} } };
+		static constexpr RankEvalArray_t PASSED_VALUES = { { { 0, 0 }, {-1, 10}, {2, 11}, { 2, 21}, {18, 43}, {49, 65}, {107, 153}, {0, 0} } };
 		static constexpr RankEvalArray_t DISTANT_PASSED_VALUES = { { { 0, 0 }, {25, 25}, {50, 50}, {60, 60}, {80, 80}, {100, 100}, {150, 150}, {0, 0} } };
 		static constexpr RankEvalArray_t CANDIDATE_PASSED_VALUES = { { { 0, 0 }, {5, 5}, {5, 5}, {10, 10}, {20, 20}, {25, 25}, {40, 40}, {0, 0} } };
 

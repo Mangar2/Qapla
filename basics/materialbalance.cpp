@@ -21,10 +21,10 @@
 
 #ifdef PARAM_OPTIMIZE_MATERIALBALANCE
 #include <cstdint>
-using ChessEval::UciParam;
+using QaplaBasics::UciParam;
 #endif
 
-using ChessEval::UciParameterProvider;
+using QaplaBasics::UciParameterProvider;
 
 namespace QaplaBasics {
 
@@ -102,7 +102,7 @@ UciParameterProvider& MaterialBalance::getUciAccess() {
 #ifdef PARAM_OPTIMIZE_MATERIALBALANCE
 	static MaterialBalanceUciAccess instance;
 #else
-	static ChessEval::EmptyParameterProvider instance;
+	static QaplaBasics::EmptyParameterProvider instance;
 #endif
 	return instance;
 }

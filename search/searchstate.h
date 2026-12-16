@@ -21,14 +21,12 @@
  * the more time we will take to search for a better move
  */
 
-#ifndef _CLOCKSTATE_H
-#define _CLOCKSTATE_H
+#pragma once
 
 #include <time.h>
 #include <algorithm>
 #include "../basics/types.h"
 #include "../basics/evalvalue.h"
-#include "../interface/clocksetting.h"
 #include "searchdef.h"
 #include "search-config.h"
 #include "tunable.h"
@@ -191,5 +189,3 @@ namespace QaplaSearch {
 		static const value_t WINNING_SITUATION = ONE_PAWN * 3;
 	};
 }
-
-#endif // _CLOCKSTATE_H

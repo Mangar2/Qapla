@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace ChessEval {
+namespace QaplaBasics {
 
 	/**
 	 * UCI parameter descriptor

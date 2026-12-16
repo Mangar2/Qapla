@@ -18,6 +18,22 @@
 *.bin
 *.epd
 *.qwdl
+
+# Generated tablebase files (Syzygy, read and written by src/syzygy)
+*.rtbw
+*.rtbz
+*.rtbm
+*.atbw
+*.atbz
+
+# The generators write their tables into these directories and nothing else
+# is produced there, so the directories are ignored whole - a generated file
+# with an unexpected name cannot slip through an extension list. Documentation
+# kept in them stays versioned.
+/test/syzygy*/**
+/test/bitbase*/**
+!/test/syzygy*/**/*.md
+!/test/bitbase*/**/*.md
 .editorconfig
 /.github/
 /test/log/
@@ -369,3 +385,17 @@ imgui.ini
 
 # Delivery/release workspace (not versioned)
 /delivery/
+.clangd
+
+# Generated position libraries and training data
+test/nnue/
+
+# Python virtual environment of the trainer
+src/trainer/.venv/
+src/trainer/__pycache__/
+
+# The net the engine plays with, a build artefact
+qapla.nnue
+
+# the machines and the account this installation uses, never in the repository
+src/pipeline/local.toml

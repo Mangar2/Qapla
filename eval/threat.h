@@ -26,7 +26,7 @@
 #include "../basics/evalvalue.h"
 #include "../movegenerator/movegenerator.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include "evalresults.h"
 
@@ -104,7 +104,7 @@ namespace ChessEval {
 		}
 
 		static constexpr array<EvalValue, 11> THREAT_LOOKUP_DEFAULT = { {
-			{  0,   0}, { 60,  60}, { 120,  120 }, { 150, 150 }, { 150, 150 }, { 150, 150 },
+			{   0,    0}, { 35,  21}, {  84,   84 }, { 144, 149 }, { 150, 150 }, { 150, 150 },
 			{ 150, 150}, {150, 150}, {150, 150}, {150, 150}, {150, 150}
 		} };
 

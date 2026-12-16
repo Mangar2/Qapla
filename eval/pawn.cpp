@@ -305,11 +305,22 @@ public:
 			{ .name = "pawnIsolatedPawnValueMg", .defaultValue = isolatedPawnValueMg_, .minValue = -100, .maxValue = 100 },
 			{ .name = "pawnIsolatedPawnValueEg", .defaultValue = isolatedPawnValueEg_, .minValue = -100, .maxValue = 100 },
 			{ .name = "pawnWeakPawnValueMg", .defaultValue = weakPawnValueMg_, .minValue = -100, .maxValue = 100 },
-			{ .name = "pawnWeakPawnValueEg", .defaultValue = weakPawnValueEg_, .minValue = -100, .maxValue = 100 }
+			{ .name = "pawnWeakPawnValueEg", .defaultValue = weakPawnValueEg_, .minValue = -100, .maxValue = 100 },
+			{ .name = "pawnOutsidePasserFileP4", .defaultValue = outsideFileP4_, .minValue = 0, .maxValue = 40 },
+			{ .name = "pawnOutsidePasserRankP4", .defaultValue = outsideRankP4_, .minValue = 0, .maxValue = 400 },
+			{ .name = "pawnOutsidePasserRankP6", .defaultValue = outsideRankP6_, .minValue = 0, .maxValue = 400 }
 		};
 	}
 
 	bool setUciParameter(const std::string& name, int32_t value) override {
+		if (name == "pawnOutsidePasserFileP4" || name == "pawnOutsidePasserRankP4" || name == "pawnOutsidePasserRankP6") {
+			if (name == "pawnOutsidePasserFileP4") outsideFileP4_ = value;
+			if (name == "pawnOutsidePasserRankP4") outsideRankP4_ = value;
+			if (name == "pawnOutsidePasserRankP6") outsideRankP6_ = value;
+			Pawn::outsidePasserFileValues = Pawn::computeOutsidePasserCurve(4, outsideFileP4_, 7, Pawn::OUTSIDE_PASSER_FILE_P7);
+			Pawn::outsidePasserRankValues = Pawn::computeOutsidePasserCurve(4, outsideRankP4_, 6, outsideRankP6_);
+			return true;
+		}
 		if (name == "ppThreatRankMultiplier") {
 			rankMultiplier_ = value;
 		} else if (name == "ppThreatAttackMultiplier") {
@@ -453,6 +464,9 @@ private:
 	int32_t isolatedPawnValueEg_ = Pawn::ISOLATED_PAWN_VALUE.endgame();
 	int32_t weakPawnValueMg_ = Pawn::WEAK_PAWN_VALUE.midgame();
 	int32_t weakPawnValueEg_ = Pawn::WEAK_PAWN_VALUE.endgame();
+	int32_t outsideFileP4_ = Pawn::OUTSIDE_PASSER_FILE_P4;
+	int32_t outsideRankP4_ = Pawn::OUTSIDE_PASSER_RANK_P4;
+	int32_t outsideRankP6_ = Pawn::OUTSIDE_PASSER_RANK_P6;
 };
 
 #endif

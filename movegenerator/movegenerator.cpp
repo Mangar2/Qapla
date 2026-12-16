@@ -156,46 +156,98 @@ void MoveGenerator::computeAttackMasksForBothColors()
 {
 	attackMask[BLACK] = computeAttackMask<BLACK>();
 	attackMask[WHITE] = computeAttackMask<WHITE>();
+	// The pinned pieces belong to the same position state as the attacks: computed here once, read by the move
+	// generation and the eval. A position being set up may not have its kings yet.
+	pinnedMask[WHITE] = 0;
+	pinnedMask[BLACK] = 0;
+	if (kingSquares[WHITE] != NO_SQUARE) computePinnedMask<WHITE>();
+	if (kingSquares[BLACK] != NO_SQUARE) computePinnedMask<BLACK>();
+}
+
+namespace {
+	/**
+	 * All squares of the back rank from the lowest to the highest of the given squares, both included
+	 */
+	bitBoard_t squaresFromTo(Square low, Square high) {
+		bitBoard_t result = 0;
+		for (Square square = low; square <= high; ++square) {
+			result |= 1ULL << square;
+		}
+		return result;
+	}
+
+	/**
+	 * True, if a slider on the back rank could attack the king on its target through the rook's start square: the
+	 * rook start lies on the far side of the king target and has at least one square behind it. Then the rook shields
+	 * the target before the castle and no longer after it. Never true for the start squares of standard chess.
+	 */
+	bool rookMayShieldKingTarget(Square rookStart, Square kingTarget) {
+		const File rookFile = getFile(rookStart);
+		if (rookStart < kingTarget) return rookFile > File::A;
+		if (rookStart > kingTarget) return rookFile < File::H;
+		return false;
+	}
 }
 
 template <Piece COLOR>
 void MoveGenerator::computeCastlingMasksForMoveGeneration()
 {
-	Square square;
+	const Square kingStart = getKingStartSquare<COLOR>();
+	const Square kingSideKingTarget = COLOR == WHITE ? G1 : G8;
+	const Square queenSideKingTarget = COLOR == WHITE ? C1 : C8;
+	const Square kingSideRookTarget = COLOR == WHITE ? F1 : F8;
+	const Square queenSideRookTarget = COLOR == WHITE ? D1 : D8;
+	const Square kingSideRookStart = getKingRookStartSquare<COLOR>();
+	const Square queenSideRookStart = getQueenRookStartSquare<COLOR>();
 
-	const Square kingSideCastlingTarget = COLOR == WHITE ? G1 : G8;
-	const Square queenSideCastlingTarget = COLOR == WHITE ? C1 : C8;
+	// Every square the king passes, its start and target included, must not be attacked
+	castleAttackMaskKingSide[COLOR] = squaresFromTo(min(kingStart, kingSideKingTarget), max(kingStart, kingSideKingTarget));
+	castleAttackMaskQueenSide[COLOR] = squaresFromTo(min(kingStart, queenSideKingTarget), max(kingStart, queenSideKingTarget));
 
-	// every field between current king position to target king position hast to be
-	// empty (except for castling rook in Chess960) and not attacked by enemy.
-	// The masks are created here
-	for (square = getKingSquare<COLOR>(); square <= kingSideCastlingTarget; ++square) {
-		castleAttackMaskKingSide[COLOR] |= 1ULL << square;
-	}
-	for (square = getKingSquare<COLOR>(); square >= queenSideCastlingTarget; --square) {
-		castleAttackMaskQueenSide[COLOR] |= 1ULL << square;
-	}
+	// Every square between the outermost of king and rook start and target must be empty, except the start squares of
+	// king and rook themselves (Chess960: the rook may stand between king and target, or on the king's target)
+	const bitBoard_t kingAndRookStart = (1ULL << kingStart);
+	castlePieceMaskKingSide[COLOR] = squaresFromTo(
+		min(min(kingStart, kingSideKingTarget), min(kingSideRookStart, kingSideRookTarget)),
+		max(max(kingStart, kingSideKingTarget), max(kingSideRookStart, kingSideRookTarget)))
+		& ~kingAndRookStart & ~(1ULL << kingSideRookStart);
+	castlePieceMaskQueenSide[COLOR] = squaresFromTo(
+		min(min(kingStart, queenSideKingTarget), min(queenSideRookStart, queenSideRookTarget)),
+		max(max(kingStart, queenSideKingTarget), max(queenSideRookStart, queenSideRookTarget)))
+		& ~kingAndRookStart & ~(1ULL << queenSideRookStart);
 
-	for (square = getKingSquare<COLOR>() + 1; square <= kingSideCastlingTarget; ++square) {
-		if (square != getKingRookStartSquare<COLOR>()) castlePieceMaskKingSide[COLOR] |= 1ULL << square;
-	}
-	for (square = getKingSquare<COLOR>() - 1; 
-		 square >= min(queenSideCastlingTarget, getQueenRookStartSquare<COLOR>());
-		--square) {
-		if (square != getQueenRookStartSquare<COLOR>()) castlePieceMaskQueenSide[COLOR] |= 1ULL << square;
-	}
+	castleRookMayShieldKingSide[COLOR] = rookMayShieldKingTarget(kingSideRookStart, kingSideKingTarget);
+	castleRookMayShieldQueenSide[COLOR] = rookMayShieldKingTarget(queenSideRookStart, queenSideKingTarget);
 }
 
+template <Piece COLOR>
+bool MoveGenerator::isKingTargetAttackedAfterCastle(Square kingTarget, Square rookStart, Square rookTarget) const {
+	const Piece OPPONENT_COLOR = COLOR == WHITE ? BLACK : WHITE;
+	const bitBoard_t occupancyAfterCastle = (bitBoardAllPieces & ~squareToBB(getKingStartSquare<COLOR>())
+		& ~squareToBB(rookStart)) | squareToBB(kingTarget) | squareToBB(rookTarget);
+	return sliderAttacksToSquare<OPPONENT_COLOR>(kingTarget, occupancyAfterCastle) != 0;
+}
+
+
+template <Piece COLOR>
+bool MoveGenerator::isChess960CastleGivingCheck(Move move) const {
+	const Piece OPPONENT_COLOR = COLOR == WHITE ? BLACK : WHITE;
+	const bool isKingSide = move.getAction() == Move::CASTLES_KING_SIDE;
+	const Square rookStart = isKingSide ? getKingRookStartSquare<COLOR>() : getQueenRookStartSquare<COLOR>();
+	const Square rookTarget = isKingSide ? (COLOR == WHITE ? F1 : F8) : (COLOR == WHITE ? D1 : D8);
+	const bitBoard_t occupancyAfterCastle = (bitBoardAllPieces & ~squareToBB(move.getDeparture()) & ~squareToBB(rookStart))
+		| squareToBB(move.getDestination()) | squareToBB(rookTarget);
+	const bitBoard_t rooksAfterCastle = (bitBoardsPiece[ROOK + COLOR] & ~squareToBB(rookStart)) | squareToBB(rookTarget);
+	const bitBoard_t queens = bitBoardsPiece[QUEEN + COLOR];
+	const Square opponentKing = kingSquares[OPPONENT_COLOR];
+	return (Magics::genRookAttackMask(opponentKing, occupancyAfterCastle) & (rooksAfterCastle | queens)) ||
+		(Magics::genBishopAttackMask(opponentKing, occupancyAfterCastle) & (bitBoardsPiece[BISHOP + COLOR] | queens));
+}
 
 /**
  * Initializes all masks for move generation
  */
 void MoveGenerator::initCastlingMasksForMoveGeneration() {
-	castleAttackMaskKingSide.fill(0);
-	castleAttackMaskQueenSide.fill(0);
-
-	castlePieceMaskKingSide.fill(0);
-	castlePieceMaskQueenSide.fill(0);
 	computeCastlingMasksForMoveGeneration<WHITE>();
 	computeCastlingMasksForMoveGeneration<BLACK>();
 }
@@ -399,9 +451,13 @@ void MoveGenerator::genNonPinnedMovesForAllPieces(MoveList& moveList) {
 	else {
 		genSilentPawnMoves<COLOR>(moveList);
 	}
+	// Pieces in ascending value: among captures of the same victim the move ordering keeps this order, so the
+	// cheaper attacker comes first (Volker 2026-12-01: bishop before rook)
+	// SPRT 0.5.0-088 against 085 at 19.5+0.1 (M4): undecided after 20000 games, bounds -2/+3, LLR +0.69; taken as a
+	// fix of the ordering (Volker), an undecided result keeps it
 	genMovesForPiece<KNIGHT + COLOR, TYPE>(moveList);
-	genMovesForPiece<ROOK + COLOR, TYPE>(moveList);
 	genMovesForPiece<BISHOP + COLOR, TYPE>(moveList);
+	genMovesForPiece<ROOK + COLOR, TYPE>(moveList);
 	genMovesForPiece<QUEEN + COLOR, TYPE>(moveList);
 	genMovesForPiece<KING + COLOR, TYPE>(moveList);
 }
@@ -557,11 +613,9 @@ void MoveGenerator::genEvades(MoveList& moveList)
 
 void MoveGenerator::genEvadesOfMovingColor(MoveList& moveList) {
 	if (isWhiteToMove()) {
-		computePinnedMask<WHITE>();
 		genEvades<WHITE>(moveList);
 	}
 	else {
-		computePinnedMask<BLACK>();
 		genEvades<BLACK>(moveList);
 	}
 }
@@ -569,7 +623,6 @@ void MoveGenerator::genEvadesOfMovingColor(MoveList& moveList) {
 // -------------------------- GenNonSilentMoves -------------------------------
 template <Piece COLOR>
 void MoveGenerator::genNonSilentMoves(MoveList& moveList) {
-	computePinnedMask<COLOR>();
 	if (isInCheck()) {
 		genEvades<COLOR>(moveList);
 	}
@@ -596,8 +649,8 @@ void MoveGenerator::genMoves(MoveList& moveList)
 	const Piece OPPONENT_COLOR = COLOR == WHITE ? BLACK: WHITE;
 	const Square QUEEN_SIDE_CASTLE = COLOR == WHITE ? C1 : C8;
 	const Square KING_SIDE_CASTLE = COLOR == WHITE ? G1 : G8;
-
-	computePinnedMask<COLOR>();
+	const Square QUEEN_SIDE_ROOK_TARGET = COLOR == WHITE ? D1 : D8;
+	const Square KING_SIDE_ROOK_TARGET = COLOR == WHITE ? F1 : F8;
 
 	if (isInCheck())
 	{
@@ -610,12 +663,17 @@ void MoveGenerator::genMoves(MoveList& moveList)
 		genNonPinnedMovesForAllPieces<SILENT, COLOR>(moveList);
 
 		// Castle move, if castle is allowed, positions are not attaced and no piece except rook
-		// are standing in the row
+		// are standing in the row. In Chess960 the rook may also shield the king's target from a slider on the back
+		// rank before the castle, then the target is tested again with the occupancy after it.
 		if (isKingSideCastleAllowed<COLOR>() && (attackMask[OPPONENT_COLOR] & castleAttackMaskKingSide[COLOR]) == 0 &&
-			(castlePieceMaskKingSide[COLOR] & bitBoardAllPieces) == 0)
+			(castlePieceMaskKingSide[COLOR] & bitBoardAllPieces) == 0 &&
+			(!castleRookMayShieldKingSide[COLOR] ||
+				!isKingTargetAttackedAfterCastle<COLOR>(KING_SIDE_CASTLE, getKingRookStartSquare<COLOR>(), KING_SIDE_ROOK_TARGET)))
 			moveList.addSilentMove(Move(kingSquares[COLOR], KING_SIDE_CASTLE, Move::KING_CASTLES_KING_SIDE + COLOR));
 		if (isQueenSideCastleAllowed<COLOR>() && (attackMask[OPPONENT_COLOR] & castleAttackMaskQueenSide[COLOR]) == 0 &&
-			(castlePieceMaskQueenSide[COLOR] & bitBoardAllPieces) == 0)
+			(castlePieceMaskQueenSide[COLOR] & bitBoardAllPieces) == 0 &&
+			(!castleRookMayShieldQueenSide[COLOR] ||
+				!isKingTargetAttackedAfterCastle<COLOR>(QUEEN_SIDE_CASTLE, getQueenRookStartSquare<COLOR>(), QUEEN_SIDE_ROOK_TARGET)))
 			moveList.addSilentMove(Move(kingSquares[COLOR], QUEEN_SIDE_CASTLE, Move::KING_CASTLES_QUEEN_SIDE + COLOR));
 
 		genPinnedMovesForAllPieces<COLOR, ALL>(moveList, getEP());
@@ -703,7 +761,9 @@ bool MoveGenerator::isCheckMove(Move move, const std::array<bitBoard_t, Piece::P
 	// Second, check, if the move is leaving the dicovered check mask
 	const auto discoveredCheckMask = checkBitmaps[0];
 	const auto departureBit = squareToBB(move.getDeparture());
-	if ((discoveredCheckMask & departureBit) && !(discoveredCheckMask & destinationBit)) {
+	// Not for a Chess960 castle: its rook may land on the vacated king square and close the line again
+	if ((discoveredCheckMask & departureBit) && !(discoveredCheckMask & destinationBit) &&
+		!(isChess960Castling() && move.isCastleMove())) {
 		return true;
 	}
 	// Third, check all special moves, ep, castling and promotions
@@ -731,13 +791,19 @@ bool MoveGenerator::isCheckMove(Move move, const std::array<bitBoard_t, Piece::P
 	// 1. The rook is on a square that attacks the king (a computed check square).
 	// 2. The king's movement uncovers a discovered check from the rook. 
 	//    This can only happen if the king moves to reveal the rook's attack during castling.
+	// In Chess960 the vacated start squares of king and rook can open further lines; then the check is computed from
+	// the occupancy after the castle.
 	case Move::WHITE_CASTLES_KING_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<WHITE>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(F1)) | (discoveredCheckMask & departureBit);
 	case Move::WHITE_CASTLES_QUEEN_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<WHITE>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(D1)) | (discoveredCheckMask & departureBit);
 	case Move::BLACK_CASTLES_KING_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<BLACK>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(F8)) | (discoveredCheckMask & departureBit);
 	case Move::BLACK_CASTLES_QUEEN_SIDE:
+		if (isChess960Castling()) return isChess960CastleGivingCheck<BLACK>(move);
 		return (checkBitmaps[ROOK >> 1] & squareToBB(D8)) | (discoveredCheckMask & departureBit);
 	}
 

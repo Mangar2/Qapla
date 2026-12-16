@@ -98,6 +98,12 @@ namespace QaplaInterface {
         /** Sets black kingside castling right. */
         virtual void setBlackKingSideCastlingRight(bool allow) = 0;
 
+        /**
+         * Sets a castling right by the file of its rook (Shredder-FEN and the inner rook of X-FEN, Chess960). The
+         * side, king or queen side, follows from the king's file in finishBoardSetup.
+         */
+        virtual void setCastlingRookFile(bool white, uint32_t rookFile) = 0;
+
         /** Sets en-passant target square. */
         virtual void setEPSquare(uint32_t epFile, uint32_t epRank) = 0;
 

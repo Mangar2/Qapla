@@ -22,6 +22,7 @@
 #ifndef __SEARCH_NODE_H
 #define __SEARCH_NODE_H
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include "../basics/types.h"
@@ -36,6 +37,7 @@
 #include "tunable.h"
 #include "extension.h"
 #include "../eval/eval.h"
+
 #ifdef USE_STOCKFISH_EVAL
 #include "../nnue/engine.h"
 #endif
@@ -48,11 +50,58 @@ using namespace ChessEval;
 
 enum class Cutoff {
 	NONE, DRAW_BY_REPETITION, DRAW_BY_50_MOVES_RULE, HASH, FASTER_MATE_FOUND, RAZORING, NOT_ENOUGH_MATERIAL,
-	NULL_MOVE, FUTILITY, TABLEBASE, LOST_WINNING_BONUS, MAX_SEARCH_DEPTH, ABORT, MULTI_CUT,
+	NULL_MOVE, REVERSE_FUTILITY, TABLEBASE, LOST_WINNING_BONUS, MAX_SEARCH_DEPTH, ABORT, MULTI_CUT, PROBCUT,
 	COUNT
 };
 
 namespace QaplaSearch {
+	struct SearchThread;
+	struct SearchNode;
+	class SearchStack;
+
+	/**
+	 * A split point to join: the node, the stack it lives in and what the move loop needs
+	 * to know about it.
+	 */
+	struct SplitJob {
+		SearchNode* node = nullptr;
+		SearchStack* stack = nullptr;
+		ply_t ply = 0;
+		// Remaining depth of the node, extensions included, and the singular extension it
+		// computed for its tt move
+		ply_t depth = 0;
+		ply_t seExtension = 0;
+		// The node is a PV node, else an inner node; near leaf nodes open no split point
+		bool pvNode = false;
+	};
+
+	/**
+	 * The order of move selection is defined by the MoveType enum, the stages are run
+	 * through in enum order by Search::selectNextMove. The stage is state of the node,
+	 * the move list and its tools are the MoveProvider.
+	 *
+	 * Two kinds of stages exist. A selecting stage returns one move per call and stays
+	 * active until it runs out of moves. A preparing stage returns no move at all, it
+	 * only sets weights and immediately falls through to the next stage.
+	 */
+	enum class MoveType {
+		PV, 							// Selects the PV move, else the tt move
+		WEIGHT_CAPTURES, 				// Prepares: weights every capture. Nothing is sorted, the order
+										// emerges from searching the maximum on every single selection
+		GOOD_CAPTURES, 					// Selects the captures that SEE does not rate as loosing, highest
+										// weight first. Weight is the value of the captured piece plus the
+										// recapture bonus, the capturing piece does not take part.
+										// Loosing captures are dropped here and reappear in REMAINING_MOVES
+		KILLER1, 						// Selects the first killer, thus only after the good captures are used up
+		FOLLOW_UP_MOVE,					// Selects the follow-up move, see ContinuationHistory
+		KILLER2, 						// Selects the second killer
+		SORT_MOVES, 					// Prepares: weights the silent moves by butterfly value and sorts
+										// the first few of them
+		REMAINING_MOVES,				// Selects everything still left in list order: first the loosing
+										// captures dropped by GOOD_CAPTURES, unsorted, then the silent moves
+	};
+
+
 	struct SearchNode {
 
 		enum class SearchFinding {
@@ -69,12 +118,16 @@ namespace QaplaSearch {
 		/**
 		 * Adds a move to the primary variant
 		 */
-		void setPVMove(Move pvMove) {
-			moveProvider.setPVMove(pvMove);
+		void setPVMove(Move move) {
+			pvMove = move;
 		}
 
-		void clearMoveProvider() {
-			moveProvider.clear();
+		/**
+		 * Clears what the move ordering keeps from search to search: killers and pv move
+		 */
+		void clearMoveOrdering() {
+			killerMove.clear();
+			pvMove.setEmpty();
 			//moveProvider = MoveProvider();
 		}
 
@@ -108,9 +161,108 @@ namespace QaplaSearch {
 			setWindowAtPlyStart(alpha, beta);
 			movesTried = 0;
 			_nodeType = childNodeType(parentNode._nodeType, isPVNode);
-			isVerifyingNullmove = parentNode.isVerifyingNullmove;
-			noNullmove = isVerifyingNullmove || parentNode.previousMove.isNullMove() || previousMove.isNullMove();
-			moveProvider.init();
+			noNullmove = parentNode.previousMove.isNullMove() || previousMove.isNullMove();
+		}
+
+		/**
+		 * Takes over what a thread joining this node's move loop reads from its own copy of
+		 * the node: the window, the depth, the tt move, the evals, the flags a child derives
+		 * from its parent. The move list, the best value and the results are shared at the
+		 * owner's node and never copied; hash and previous move come from replaying the line.
+		 */
+		void copyForHandover(const SearchNode& from) {
+			alpha = from.alpha;
+			beta = from.beta;
+			alphaAtPlyStart = from.alphaAtPlyStart;
+			betaAtPlyStart = from.betaAtPlyStart;
+			bestValue = from.bestValue;
+			movesTried = from.movesTried;
+			remainingDepth = from.remainingDepth;
+			remainingDepthAtPlyStart = from.remainingDepthAtPlyStart;
+			ttMove = from.ttMove;
+			eval = from.eval;
+			adjustedEval = from.adjustedEval;
+			isImproving = from.isImproving;
+			sideToMoveIsInCheck = from.sideToMoveIsInCheck;
+			_nodeType = from._nodeType;
+			noNullmove = from.noNullmove;
+		}
+
+		/**
+		 * What the null move verification overwrites when it searches this node again at a lower depth
+		 * (setFromParentNode, probeTT, the move selection), see Search::isNullmoveCutoff. Without restoring it the
+		 * node went on after a failed verification with adjustedEval NO_VALUE (every quiet move from the fourth on cut
+		 * by the move loop futility), isImproving false and the depth of the verification in the tt entry.
+		 * Bug fix SPRT, the buggy 089 against 0.5.0-092 at 13.5+0.07 (Studio): stopped undecided after 23748 games,
+		 * bounds -2/+3, LLR -1.99; the fix stays.
+		 */
+		enum class NodeType {
+			PV, CUT, ALL, COUNT
+		};
+
+		struct VerificationSnapshot {
+			value_t eval;
+			value_t adjustedEval;
+			bool isImproving;
+			ply_t remainingDepth;
+			ply_t remainingDepthAtPlyStart;
+			value_t alphaAtPlyStart;
+			value_t betaAtPlyStart;
+			Cutoff cutoff;
+			NodeType nodeType;
+			bool noNullmove;
+			Move bestMove;
+			Move pvMove;
+			Move ttMove;
+			value_t ttValue;
+			ply_t ttDepth;
+			bool ttPv;
+			bool ttValueIsGreaterOrEqualBeta;
+			bool ttValueIsLessOrEqualAlpha;
+		};
+
+		VerificationSnapshot saveBeforeVerification() const {
+			return {
+				.eval = eval,
+				.adjustedEval = adjustedEval,
+				.isImproving = isImproving,
+				.remainingDepth = remainingDepth,
+				.remainingDepthAtPlyStart = remainingDepthAtPlyStart,
+				.alphaAtPlyStart = alphaAtPlyStart,
+				.betaAtPlyStart = betaAtPlyStart,
+				.cutoff = cutoff,
+				.nodeType = _nodeType,
+				.noNullmove = noNullmove,
+				.bestMove = bestMove,
+				.pvMove = pvMove,
+				.ttMove = ttMove,
+				.ttValue = ttValue,
+				.ttDepth = ttDepth,
+				.ttPv = ttPv,
+				.ttValueIsGreaterOrEqualBeta = ttValueIsGreaterOrEqualBeta,
+				.ttValueIsLessOrEqualAlpha = ttValueIsLessOrEqualAlpha
+			};
+		}
+
+		void restoreAfterVerification(const VerificationSnapshot& snapshot) {
+			eval = snapshot.eval;
+			adjustedEval = snapshot.adjustedEval;
+			isImproving = snapshot.isImproving;
+			remainingDepth = snapshot.remainingDepth;
+			remainingDepthAtPlyStart = snapshot.remainingDepthAtPlyStart;
+			alphaAtPlyStart = snapshot.alphaAtPlyStart;
+			betaAtPlyStart = snapshot.betaAtPlyStart;
+			cutoff = snapshot.cutoff;
+			_nodeType = snapshot.nodeType;
+			noNullmove = snapshot.noNullmove;
+			bestMove = snapshot.bestMove;
+			pvMove = snapshot.pvMove;
+			ttMove = snapshot.ttMove;
+			ttValue = snapshot.ttValue;
+			ttDepth = snapshot.ttDepth;
+			ttPv = snapshot.ttPv;
+			ttValueIsGreaterOrEqualBeta = snapshot.ttValueIsGreaterOrEqualBeta;
+			ttValueIsLessOrEqualAlpha = snapshot.ttValueIsLessOrEqualAlpha;
 		}
 
 		void setToPlyStart() {
@@ -126,7 +278,7 @@ namespace QaplaSearch {
 		/**
 		 * Initializes all variables to start search
 		 */
-		void initSearchAtRoot(MoveGenerator& position, value_t initialAlpha, value_t initialBeta, ply_t searchDepth) {
+		void initSearchAtRoot(MoveGenerator& position, value_t initialAlpha, value_t initialBeta, ply_t searchDepth, ChessEval::PawnTT* pawnTT) {
 			position.computeAttackMasksForBothColors();
 			remainingDepthAtPlyStart = remainingDepth = searchDepth;
 			movesTried = 0;
@@ -137,16 +289,14 @@ namespace QaplaSearch {
 			bestMove.setEmpty();
 			bestValue = -MAX_VALUE;
 			_nodeType = NodeType::PV;
-			isVerifyingNullmove = false;
 			noNullmove = true;
 			cutoff = Cutoff::NONE;
 			positionHash = position.computeBoardHash();
 			ttValueIsGreaterOrEqualBeta = false;
 			ttValueIsLessOrEqualAlpha = false;
 			sideToMoveIsInCheck = position.isInCheck();
-			eval = adjustedEval = sideToMoveIsInCheck ? NO_VALUE : Eval::eval(position, ttPtr->getPawnTT()); 
+			eval = adjustedEval = sideToMoveIsInCheck ? NO_VALUE : Eval::eval(position, pawnTT); 
 			isImproving = false;
-			moveProvider.init();
 		}
 
 		/**
@@ -154,8 +304,7 @@ namespace QaplaSearch {
 		 */
 		void doMove(MoveGenerator& position, Move previousPlyMove) {
 			previousMove = previousPlyMove;
-			boardStateBeforeMove = position.getBoardState();
-			incrementalBeforeMove = position.getIncrementalState();
+			snapshotBeforeMove = position.getSnapshot();
 			position.doMove(previousMove);
 			sideToMoveIsInCheck = position.isInCheck();
 #ifdef USE_STOCKFISH_EVAL
@@ -170,7 +319,7 @@ namespace QaplaSearch {
 			if (previousMove.isEmpty()) {
 				return;
 			}
-			position.undoMove(previousMove, boardStateBeforeMove, incrementalBeforeMove);
+			position.undoMove(previousMove, snapshotBeforeMove);
 #ifdef USE_STOCKFISH_EVAL
 			Stockfish::Engine::undoMove(previousMove);
 #endif
@@ -187,9 +336,12 @@ namespace QaplaSearch {
 			eval = NO_VALUE;
 			ttValueIsGreaterOrEqualBeta = false;
 			ttValueIsLessOrEqualAlpha = false;
+			ttPv = isPVNode;
 			if (ttIndex == TT::INVALID_INDEX) return false;
 
 			const TTEntry entry = ttPtr->getEntry(ttIndex);
+			// The node is or ever was on the PV; the bit is sticky in the tt
+			ttPv = isPVNode || entry.isPV();
 			ttMove = entry.getMove();
 			eval = entry.getEval();
 			if (entry.isMaxDephtEntry()) {
@@ -209,8 +361,8 @@ namespace QaplaSearch {
 			// bestMove = move;
 			if (!isPVNode) {
 				const auto cutoffValue = entry.getTTCutoffValue(alpha, beta, depth, ply);
-				// We ignore ttValue of 0 indicating repetetive draw
-				if (cutoffValue != NO_VALUE && cutoffValue != 0) {
+				// A stored 0 is a searched draw by rule below this position and cuts off like any value (see DRAW_VALUE)
+				if (cutoffValue != NO_VALUE) {
 					bestValue = cutoffValue;
 					return true;
 				}
@@ -219,7 +371,7 @@ namespace QaplaSearch {
 			return false;
 		}
 
-		void setHashSignature(const MoveGenerator& position) {
+		void setHashSignature(MoveGenerator& position) {
 			positionHash = position.computeBoardHash();
 			ttPtr->prefetch(positionHash);
 		}
@@ -262,16 +414,21 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Examine, if we can do a futility pruning based on an evaluation score
+		 * Reverse futility pruning: cuts the node before its move loop when the evaluation lies a depth dependent
+		 * margin above beta
 		 */
-		inline bool forewardFutility(MoveGenerator& position) {
-			if (SearchConfig::FOREWARD_FUTILITY_DEPTH <= remainingDepth) return false;
+		inline bool reverseFutilityPruning(MoveGenerator& position) {
+			constexpr bool OPT = SearchConfig::optimizeFutility;
+			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
+			if (tunable<OPT, "rfpDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
+			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
-			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false; 
+			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
+			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false;
 			// Tested 0.4.0-081: no futility pruning when the tt value is <= alpha: flat at
 			// 50.0 %, undecided after 20000 games
 			// if (ttValueIsLessOrEqualAlpha) return false;
@@ -282,34 +439,37 @@ namespace QaplaSearch {
 
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
-			constexpr bool OPT = SearchConfig::optimizeFutility;
-			const value_t margin = tunable<OPT, "ffDepthFactor", 83, 0, 166>() * remainingDepth
-				+ tunable<OPT, "ffBase", 69, 0, 138>()
-				- tunable<OPT, "ffImprovingBonus", 101, 0, 202>() * isImproving;
+			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
+			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
+				+ tunable<OPT, "rfpBase", 84, 0, 168>()
+				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
-				bestValue = beta + (adjustedEval - beta) / 2;
+				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
+				bestValue = beta + (adjustedEval - beta) * 10 /
+					tunable<OPT, "rfpBestValueDivisor", 24, 1, 47>();
 			}
 			return doFutility;
 		}
 
+		
 		/**
 		 * Check if a quiet move can be pruned via futility pruning (in move loop)
-		 * Futility pruning predicts that forward futility will prune after this move
+		 * Futility pruning predicts that the reverse futility pruning will cut the child after this move
 		 * 
 		 * @param position The current position
 		 * @param move The move to check (must be quiet, no capture/promotion/check)
 		 * @return true if move should be pruned
 		 */
 		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
-			// Only at low depths (more conservative than forward futility)
+			// Only at low depths (more conservative than the reverse futility pruning)
 			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			
-			// Predict forward futility will prune: eval + moveValue + margin < alpha
+			// Predict the reverse futility pruning will cut: eval + moveValue + margin < alpha
 			// More conservative margin because opponent will improve position. Coefficients of
-			// its own throughout, nothing here is derived from the forward futility margin.
+			// its own throughout, nothing here is derived from the reverse futility pruning margin.
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * remainingDepth
 				+ tunable<OPT, "futBase", 80, 0, 160>()
@@ -326,15 +486,6 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Generates all moves in the current position
-		 */
-		void computeMoves(MoveGenerator& position, ButterflyBoard& butterflyBoard) {
-			position.isWhiteToMove();
-			moveProvider.computeMoves(position, butterflyBoard, previousMove, ttMove);
-			bestValue = moveProvider.checkForGameEnd(position, ply);
-		}
-
-		/**
 		 * The squares from which each piece type would check the opponent king. Only the move
 		 * loop of negaMax reads them, through isCheckMove, so only it computes them - se(),
 		 * the nullmove verification and the root loop generate moves without ever asking.
@@ -345,6 +496,14 @@ namespace QaplaSearch {
 
 		bool isCheckMove(MoveGenerator& position, Move move) {
 			return position.isCheckMove(move, checkGivingSquares);
+		}
+
+		/**
+		 * The squares the opponent of the side to move attacks, kept before the move loop: the attack masks of the
+		 * position are overwritten by the search of every move. Read by the SEE pruning, see Search::seePrune.
+		 */
+		void computeOpponentAttackMask(const MoveGenerator& position) {
+			opponentAttackMask = position.attackMask[position.isWhiteToMove() ? BLACK : WHITE];
 		}
 
 		/**
@@ -386,28 +545,22 @@ namespace QaplaSearch {
 			// _searchState = SearchFinding::SE;
 		}
 
-		/**
-		 * Selects the next move to try
-		 */
-		inline Move selectNextMove(MoveGenerator& position) {
-			Move result = moveProvider.selectNextMove(position);
-			movesTried++;
-			return result;
-		}
-
-		/**
-		 * Multi thread variant to select the next move
-		 */
-		Move selectNextMoveThreadSafe(MoveGenerator& position) {
-			std::lock_guard<std::mutex> lockGuard(mtxSearchResult);
-			return selectNextMove(position);
-		}
 
 		/**
 		 * applies the search result to the status
 		 */
 		void setSearchResult(value_t searchResult, const SearchNode& nextPlySearchInfo, Move currentMove) {
-			assert(abs(searchResult) < MIN_MATE_VALUE || abs(searchResult) > MAX_VALUE - 50);
+			setSearchResult(searchResult, nextPlySearchInfo.pv, currentMove);
+		}
+
+		/**
+		 * applies the search result to the status
+		 * @param childLine line the child search found, starting at ply + 1
+		 */
+		void setSearchResult(value_t searchResult, const PV& childLine, Move currentMove) {
+			// Mate values may lie anywhere in the mate band: the Nalimov tables report mates
+			// several hundred plies deep.
+			assert(abs(searchResult) <= MAX_VALUE);
 			currentValue = searchResult;
 			if (searchResult > bestValue) {
 				bestValue = searchResult;
@@ -415,7 +568,7 @@ namespace QaplaSearch {
 					bestMove = currentMove;
 					if (isPVNode()) {
 						// PV line may be extended, thus always copy from pv
-						pv.copyFromPV(nextPlySearchInfo.pv, ply + 1);
+						pv.copyFromPV(childLine, ply + 1);
 						pv.setMove(ply, bestMove);
 					}
 					if (searchResult < beta) {
@@ -424,14 +577,6 @@ namespace QaplaSearch {
 					}
 				}
 			}
-		}
-
-		/**
-		 * Multi-Threading version to set the search result
-		 */
-		void setSearchResultThreadSafe(value_t searchResult, const SearchNode& searchInfo, Move currentMove) {
-			std::lock_guard<std::mutex> lockGuard(mtxSearchResult);
-			setSearchResult(searchResult, searchInfo, currentMove);
 		}
 
 		/**
@@ -454,31 +599,15 @@ namespace QaplaSearch {
 			return bestValue <= alphaAtPlyStart;
 		}
 
-		/**
-		 * terminates the search-ply
-		 */
-		void updateTTandKiller(MoveGenerator& position, ButterflyBoard& butterflyBoard, bool isPV, ply_t depth) {
-			if (cutoff == Cutoff::NONE && bestValue != -MAX_VALUE && !bestMove.isNullMove()) {
-				if (!bestMove.isEmpty()) {
-					moveProvider.setKillerMove(bestMove);
-					butterflyBoard.newBestMove(bestMove, depth, moveProvider.getTriedMoves(), moveProvider.getTriedMovesAmount());
-				}
-				
-				// The node owns the hash of its own position: it was stored on entry, and by the
-				// time the ply terminates every move tried below has been taken back.
-				assert(positionHash == position.computeBoardHash());
-				setTTEntry(positionHash, isPV);
-			}
-		}
-
 		Move getMoveFromPVMovesStore(ply_t ply) const { return pv.getMove(ply); }
-		const KillerMove& getKillerMove() const { return moveProvider.getKillerMove(); }
+		const KillerMove& getKillerMove() const { return killerMove; }
 
 		Move getTTMove() const { return ttMove; }
+		bool isLastMove() const { return moveProvider.isLastMove(); }
 		void setTTMove(Move move) { ttMove = move; }
 
 		/** The move from the previous iteration, if this node is on the former primary variant */
-		bool hasPVMove() const { return moveProvider.hasPVMove(); }
+		bool hasPVMove() const { return !pvMove.isEmpty(); }
 
 		/**
 		 * Amount of captures, en passant captures and promotions in the generated
@@ -536,24 +665,24 @@ namespace QaplaSearch {
 		}
 
 
-		enum class NodeType {
-			PV, CUT, ALL, COUNT
-		};
 
 
 		/**
 		 * Returns true, if the current node is a cut node
 		 */
-		inline bool isCutNode() { return _nodeType == NodeType::CUT; }
+		inline bool isCutNode() const { return _nodeType == NodeType::CUT; }
 
 		NodeType getNodeType() const { return _nodeType; }
 
 		/**
 		 * The type a child node gets from its parent. Available before setFromParentNode has run,
-		 * which is what the code above the move loop needs.
+		 * which is what the code above the move loop needs. The non PV child of a PV node is a cut
+		 * node (Knuth/Moore): the later moves of a PV node are expected to be
+		 * refuted. Up to 0.5.0-066 it was typed as an all node, which swapped cut and all nodes in
+		 * every subtree below (measured: the "cut" nodes failed high in 50 %, the "all" nodes in 72 %).
 		 */
 		static constexpr NodeType childNodeType(NodeType parentType, bool isPVNode) {
-			return isPVNode ? NodeType::PV : parentType == NodeType::ALL ? NodeType::CUT : NodeType::ALL;
+			return isPVNode ? NodeType::PV : parentType == NodeType::CUT ? NodeType::ALL : NodeType::CUT;
 		}
 
 		/**
@@ -583,28 +712,44 @@ namespace QaplaSearch {
 		ply_t remainingDepthAtPlyStart;
 		ply_t ply;
 		ply_t searchDepthExtension;
-		BoardState boardStateBeforeMove;
-		// Snapshot of the incrementally maintained values, taken before the move of this
-		// ply. Restoring it is cheaper than letting undoMove recompute them, see
-		// plan/position-state-refactoring.md.
-		IncrementalState incrementalBeforeMove;
+		// State taken before the move of this ply. Restoring it is cheaper than letting
+		// undoMove recompute the incrementally maintained values.
+		PositionSnapshot snapshotBeforeMove;
 		hash_t positionHash;
 		bool noNullmove;
 		bool sideToMoveIsInCheck;
 		bool ttValueIsGreaterOrEqualBeta;
 		bool ttValueIsLessOrEqualAlpha;
-		bool isVerifyingNullmove;
 		bool isImproving;
 		value_t ttValue;
 		ply_t ttDepth;
 		Move ttMove;
+		// Move ordering state, see MoveType and Search::selectNextMove
+		MoveType selectStage = MoveType::WEIGHT_CAPTURES;
+		// The move of the previous iteration's pv, tried first and then cleared
+		Move pvMove;
+		KillerMove killerMove;
+		// The rows of the continuation history for the moves played after previousMove and the moves
+		// before it, one per distance, set when the search enters the node
+		ContinuationHistoryRows continuationRows{};
 
 		Cutoff cutoff;
-		mutex mtxSearchResult;
+		// ---- Split point, see Search::moveLoop. The mutex guards move list, window and best
+		// value while other threads work here; helpers counts the threads booked for or
+		// working at the node, the owner waits until it is zero and is woken by the last one.
+		std::mutex splitMutex;
+		std::atomic<int32_t> helpers{ 0 };
+		bool isSplitPoint = false;
+		// The node is or ever was on the PV: a PV node, or the tt entry of the position carries the pv bit
+		bool ttPv = false;
+		SearchThread* owner = nullptr;
+		SplitJob split;
 		MoveProvider moveProvider;
 		PV pv;
 		// Bitmaps to identify checking moves faster
 		std::array<bitBoard_t, Piece::PIECE_AMOUNT / 2> checkGivingSquares;
+		// The squares the opponent attacks in the node's position, see computeOpponentAttackMask
+		bitBoard_t opponentAttackMask = 0;
 
 	private:
 		NodeType _nodeType;

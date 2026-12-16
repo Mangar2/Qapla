@@ -23,30 +23,34 @@
 #define __ITERATIVEDEEPENING_H
 
 
-#include "../movegenerator/movegenerator.h"
 #include "movehistory.h"
-#include "quiescence.h"
 #include "search.h"
+#include "search-thread.h"
+#include "extra-search.h"
 #include "../interface/clocksetting.h"
 #include "computinginfo.h"
 #include "clockmanager.h"
 #include "../interface/isendsearchinfo.h"
 #include "tt.h"
 #include "aspirationwindow.h"
-#include "searchstate.h"
-#include "../eval/pawn.h"
+#include "isearch-totals.h"
 
 #include <algorithm>
 #include <memory>
 
 namespace QaplaSearch {
 
-	class IterativeDeepening {
+	/**
+	 * Deepens the search ply by ply. It also answers for the extra searches it owns, see
+	 * ISearchTotals: they count on their own threads and the master reports for the whole
+	 * engine.
+	 */
+	class IterativeDeepening : public ISearchTotals {
 
 	public:
 		IterativeDeepening() { 
-			_search = std::make_unique<Search>();
 			_tt.setSizeInKilobytes(32736); 
+			setUpThreads();
 			clearMemories();
 		}
 
@@ -73,7 +77,12 @@ namespace QaplaSearch {
 		 */
 		void clearMemories() {
 			_tt.clear();
-			_search->clearMemories();
+			_butterflyBoard->clear();
+			_continuationHistory->clear();
+			_correctionHistory->clear();
+			for (uint32_t index = 0; index < _threads.size(); index++) {
+				_threads[index].search.clearMemories();
+			}
 		}
 
 		/**
@@ -84,7 +93,36 @@ namespace QaplaSearch {
 		}
 
 		void setMultiPV(int32_t count) {
+			_multiPV = count;
 			_search->setMultiPV(count);
+		}
+
+		/**
+		 * With Chess960 on, castles are written as the king taking its own rook (UCI_Chess960)
+		 */
+		void setChess960(bool chess960) {
+			_chess960 = chess960;
+			_search->setChess960(chess960);
+		}
+
+		/**
+		 * Sets the number of threads in total. They are shared out over as few searches as
+		 * the limit per search allows, see setSplitThreads.
+		 */
+		void setThreads(int32_t threads) {
+			_threadCount = threads;
+			shareOutThreads();
+		}
+
+		/**
+		 * Sets the most threads one search - the master's or an extra one - may have. More
+		 * threads than that go into extra searches, see ExtraSearch: the total is split into
+		 * as few searches as possible, of sizes n and n - 1. 11 threads with a limit of 8 are
+		 * 6 + 5, 17 are 6 + 6 + 5.
+		 */
+		void setSplitThreads(int32_t threads) {
+			_splitThreads = threads;
+			shareOutThreads();
 		}
 
 		/**
@@ -126,8 +164,10 @@ namespace QaplaSearch {
 			for (auto& window : _window) {
 				window.initSearch();
 			}	
+			setUpThreads();
 			_search->startNewSearch(searchBoard, searchMoves,
 				moveHistory.hasRepeatedPosition(searchBoard));
+			setUpHelpers(searchBoard);
 			_clockManager.setNewMove();
 			if (_search->getComputingInfo().getMovesAmount() == 0) {
 				return _search->getComputingInfo();
@@ -138,15 +178,21 @@ namespace QaplaSearch {
 				maxDepth = depthLimit;
 			}
 
-			auto stack = std::make_unique<SearchStack>(&_tt);
+			SearchStack& stack = _threads.master().stack;
 			
 			// tt.readFromFile("C:\\Programming\\chess\\Qapla\\Qapla\\tt.bin");
 			moveHistory.setDrawPositionsToHash(position, _tt);
 
+			// The extra searches start now and run until the master's search is done
+			for (size_t index = 0; index < _extraSearches.size(); index++) {
+				_extraSearches[index]->start(searchBoard, searchMoves, moveHistory.hasRepeatedPosition(searchBoard),
+					_searchThreads[index + 1], &_tt, _butterflyBoard.get(), _continuationHistory.get(),
+					_correctionHistory.get());
+			}
+
 			for (ply_t curDepth = 0; curDepth < maxDepth; curDepth++) {
-				// auto stack = std::make_unique<SearchStack>(&_tt);
-				stack->clear();
-				searchOneIteration(searchBoard, *stack, curDepth);
+				stack.clear();
+				searchOneIteration(searchBoard, stack, curDepth);
 				_clockManager.setSearchResult(curDepth, _search->getComputingInfo().getPVMoveValueInCentiPawn(0));
 				if (!_clockManager.mayComputeNextDepth(curDepth)) {
 					break;
@@ -154,6 +200,17 @@ namespace QaplaSearch {
 				if (hasMateFound(_search->getComputingInfo()) && _clockManager.stopSearchOnMateFound()) {
 					break;
 				}
+			}
+
+			// The next search hands the helpers new settings, so they must be idle before
+			// this one returns
+			_threads.waitUntilIdle();
+			for (auto& extra : _extraSearches) {
+				extra->stop();
+			}
+			if (!_extraSearches.empty() && _verbose) {
+				std::cout << "info string extra searches " << _extraSearches.size()
+					<< " nodes " << getTotalNodes() << std::endl;
 			}
 
 			// tt.writeToFile("tt.bin");
@@ -190,6 +247,7 @@ namespace QaplaSearch {
 		 * Sets the interface printing search information
 		 */
 		void setSendSearchInfoInterface(ISendSearchInfo* sendSearchInfo) {
+			_sendSearchInfo = sendSearchInfo;
 			_search->setSendSearchInfoInterface(sendSearchInfo);
 		}
 
@@ -202,8 +260,71 @@ namespace QaplaSearch {
 			_search->requestPrintSearchInfo();
 		}
 
+		/**
+		 * Nodes of the extra searches, see ExtraSearch. The master's own threads are not in
+		 * here - it counts them itself.
+		 */
+		uint64_t getTotalNodes() const override {
+			uint64_t nodes = 0;
+			for (const auto& extra : _extraSearches) nodes += extra->getNodesSearched();
+			return nodes;
+		}
+
+		/**
+		 * Positions the extra searches answered from the tablebases
+		 */
+		uint64_t getTotalTbHits() const override {
+			uint64_t tbHits = 0;
+			for (const auto& extra : _extraSearches) tbHits += extra->getTbHits();
+			return tbHits;
+		}
+
 
 	private:
+
+		/**
+		 * Creates the threads the option asks for. Helper threads are started once and kept;
+		 * the master is the first one and runs on the calling thread.
+		 */
+		/**
+		 * Shares the threads out over the searches: as few searches as the limit per search
+		 * allows, the first ones one thread larger where the division leaves a remainder.
+		 * _searchThreads[0] is the master's search.
+		 */
+		void shareOutThreads() {
+			const int32_t searches = (_threadCount + _splitThreads - 1) / _splitThreads;
+			_searchThreads.clear();
+			for (int32_t index = 0; index < searches; index++) {
+				_searchThreads.push_back(_threadCount / searches + (index < _threadCount % searches ? 1 : 0));
+			}
+			const size_t extra = size_t(searches - 1);
+			while (_extraSearches.size() > extra) _extraSearches.pop_back();
+			while (_extraSearches.size() < extra) _extraSearches.push_back(std::make_unique<ExtraSearch>());
+			if (_search) _search->setExtraSearchTotals(_extraSearches.empty() ? nullptr : this);
+		}
+
+		void setUpThreads() {
+			if (_threads.size() == uint32_t(_searchThreads[0])) return;
+			_threads.resize(_searchThreads[0], &_tt);
+			_search = &_threads.master().search;
+			_search->setHistory(_butterflyBoard.get(), _continuationHistory.get(), _correctionHistory.get());
+			_search->setSendSearchInfoInterface(_sendSearchInfo, _verbose);
+			_search->setMultiPV(_multiPV);
+			_search->setChess960(_chess960);
+			_search->setExtraSearchTotals(_extraSearches.empty() ? nullptr : this);
+		}
+
+		/**
+		 * Hands every helper the settings of the new search. A helper's board stands at the
+		 * root between jobs, it replays the line to every node it helps at from there.
+		 */
+		void setUpHelpers(const MoveGenerator& root) {
+			for (uint32_t index = 1; index < _threads.size(); index++) {
+				SearchThread& helper = _threads[index];
+				helper.search.initAsHelper(*_search, &_clockManager, &_tt);
+				helper.position = root;
+			}
+		}
 
 		/**
 		 * Computes the available time to search the next move
@@ -234,7 +355,7 @@ namespace QaplaSearch {
 			//uint32_t iterations = 0;
 			do {
 				const auto alphaRed = std::max(0, int32_t(multiPV) - int32_t(numberOfPVSearchedMoves) - 1) * 5;
-				stack.initSearchAtRoot(position, _window[numberOfPVSearchedMoves].getAlpha() - alphaRed, _window[numberOfPVSearchedMoves].getBeta(), searchDepth);
+				stack.initSearchAtRoot(position, _window[numberOfPVSearchedMoves].getAlpha() - alphaRed, _window[numberOfPVSearchedMoves].getBeta(), searchDepth, _search->getPawnTT());
 				_clockManager.setCalculationDepth(searchDepth);
 				_search->negaMaxRoot(position, stack, multiPV - 1, _clockManager);
 				const auto& computingInfo = _search->getComputingInfo();
@@ -259,7 +380,25 @@ namespace QaplaSearch {
 		ClockSetting _clockSetting;
 		ClockManager _clockManager;
 		TT _tt;
-		std::unique_ptr<Search> _search;
+		// The history tables of the engine: exactly one butterfly board and one continuation history,
+		// shared by the master, its helpers and the extra searches. On the heap, the continuation
+		// history is large.
+		std::unique_ptr<ButterflyBoard> _butterflyBoard = std::make_unique<ButterflyBoard>();
+		std::unique_ptr<ContinuationHistory> _continuationHistory = std::make_unique<ContinuationHistory>();
+		std::unique_ptr<CorrectionHistory> _correctionHistory = std::make_unique<CorrectionHistory>();
+		// The master's search, owned by the first of the threads
+		Search* _search = nullptr;
+		int32_t _threadCount = 1;
+		int32_t _splitThreads = 8;
+		// Threads of every search, the master's first, see shareOutThreads
+		std::vector<int32_t> _searchThreads{ 1 };
+		int32_t _multiPV = 1;
+		bool _chess960 = false;
+		SearchThreads _threads;
+		// Searches beside the master's, contributing through the transposition table only
+		std::vector<std::unique_ptr<ExtraSearch>> _extraSearches;
+		ISendSearchInfo* _sendSearchInfo = nullptr;
+		bool _verbose = true;
 		array<AspirationWindow, MAX_PV> _window;
 	};
 

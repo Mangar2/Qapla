@@ -33,7 +33,7 @@
 #include "../movegenerator/magics.h"
 #include "../basics/evalvalue.h"
 #include "array-generator.h"
-#include "../interface/uci-parameter-provider.h"
+#include "../basics/uci-parameter-provider.h"
 
 #include <map>
 
@@ -138,15 +138,22 @@ namespace ChessEval {
 
 		static constexpr value_t _pinned[2] = { 0, 0 };
 
-		static constexpr std::array<EvalValue, 2> QUEEN_PROPERTY_MAP_DEFAULT = { { { 0, 0 }, { 0, 0 } } };
+		static constexpr std::array<EvalValue, 2> QUEEN_PROPERTY_MAP_DEFAULT = { { {  0,  0 }, { -38, -27 } } };
 		static inline std::string QUEEN_PROPERTY_INFO[2] = {
 			"", "<pin>"
 		};
 
 		static constexpr std::array<EvalValue, 30> QUEEN_MOBILITY_MAP_DEFAULT = { {
-			{ -10, -10 }, { -10, -10 }, { -10, -10 }, { -5, -5 }, { 0, 0 }, { 2, 2 }, { 4, 4 }, { 5, 5 }, { 6, 6 }, { 10, 10 },
-			{ 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 },
-			{ 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }, { 10, 10 }
+			// endgame of 0..3 squares: Spike's cramped penalty plus linear mobility (plan/eval-to-try.md)
+			// SPRT 0.5.0-039 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 17915 games
+			// 0.5.0-043: half of Spike's values (rounded away from zero), tested against the full values of 039
+			// SPRT 0.5.0-043 against 039 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 25943 games
+			// closing run 0.5.0-043 against 038 at 2+0.004 (M4): undecided, bounds 0/+5, 20000 games
+			// 0.5.0-052: three quarters of Spike's values (rounded to the nearest), tested against 038
+			// SPRT 0.5.0-052 against 038 at 2+0.004 (M4): H1 accepted, bounds -2/+3, 24652 games
+			{   -3, -72 }, {  -3, -35 }, {   1, -17 }, {  0, -7 }, { 0,  0 }, { 3, 0 }, { 3, 1 }, { 5, 3 }, { 6, 5 }, {  6,  10 },
+			{  6, 13 }, {  6, 16 }, {  6, 19 }, {  6, 23 }, {  6, 23 }, {  6, 27 }, {  6, 27 }, {  6, 25 }, {  9, 22 }, { 11, 18 },
+			{ 15,  10 }, { 15, 13 }, { 12, 14 }, { 12,  8 }, { 11,  11 }, { 11,  9 }, { 10,  9 }, { 10,  8 }, { 10, 10 }, { 10, 10 }
 		} };
 
 #ifndef PARAM_OPTIMIZE_QUEEN

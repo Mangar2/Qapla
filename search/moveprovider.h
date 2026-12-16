@@ -25,7 +25,6 @@
 #include "../basics/move.h"
 #include "../basics/movelist.h"
 #include "searchdef.h"
-#include "killermove.h"
 #include "see.h"
 #include "search-config.h"
 #include "butterfly-boards.h"
@@ -37,137 +36,26 @@ using namespace QaplaMoveGenerator;
 
 namespace QaplaSearch {
 
-	/**
-	 * The order of move selection is defined by the MoveType enum, the stages are run
-	 * through in enum order.
-	 *
-	 * Two kinds of stages exist. A selecting stage returns one move per call and stays
-	 * active until it runs out of moves. A preparing stage returns no move at all, it
-	 * only sets weights and immediately falls through to the next stage.
-	 */
-	enum class MoveType {
-		PV, 							// Selects the PV move, else the tt move
-		WEIGHT_CAPTURES, 				// Prepares: weights every capture. Nothing is sorted, the order
-										// emerges from searching the maximum on every single selection
-		GOOD_CAPTURES, 					// Selects the captures that SEE does not rate as loosing, highest
-										// weight first. Weight is the value of the captured piece plus the
-										// recapture bonus, the capturing piece does not take part.
-										// Loosing captures are dropped here and reappear in REMAINING_MOVES
-		KILLER1, KILLER2, 				// Selects the killers, thus only after the good captures are used up
-		SORT_MOVES, 					// Prepares: weights the silent moves by butterfly value and sorts
-										// the first few of them
-		REMAINING_MOVES,				// Selects everything still left in list order: first the loosing
-										// captures dropped by GOOD_CAPTURES, unsorted, then the silent moves
-	};
-
-	constexpr MoveType operator+(MoveType a, int b) { return MoveType(int(a) + b); }
-	inline MoveType operator++(MoveType& a) { return a = MoveType(a + 1); }
 
 	class MoveProvider {
 	public:
 
 
-		MoveProvider() : curMoveNo(0), _butterflyBoard(0) {
-			selectStage = MoveType::PV + 1;
-			pvMove = Move::EMPTY_MOVE;
-			_ttMove = Move::EMPTY_MOVE;
-			previousMove = Move::EMPTY_MOVE;
-		};
+		MoveProvider() : curMoveNo(0), triedMovesAmount(0) {}
 
 		/**
-		 * Initializes the move provider
+		 * Generates all moves of the side to move, nothing selected yet
 		 */
-		void init() {
-			_ttMove.setEmpty();
-		}
-
-		/**
-		 * Sets a killer-move
-		 */
-		void setKillerMove(const MoveProvider& moveProvider) {
-			killerMove = moveProvider.killerMove;
-		}
-
-		void setKillerMove(Move move) {
-			killerMove.setKiller(move);
-		}
-		/**
-		 * Gets the killermoves
-		 */
-		const KillerMove& getKillerMove() const {
-			return killerMove;
-		}
-
-		/**
-	 	 * Clears the killer moves
-	  	 */
-		void clear() {
-			killerMove.clear();
-			pvMove.setEmpty();
-		}
-
-		/**
-		 * Sets the PV move
-		 */
-		void setPVMove(Move move) {
-			pvMove = move;
-		}
-
-		/**
-		 * Checks whether the node has a move from the previous iteration to try first
-		 */
-		bool hasPVMove() const {
-			return !pvMove.isEmpty();
-		}
-
-		/**
-		 * Sets the best move coming from the tt
-		 */
-		void setTTMove(Move move) {
-			_ttMove = move;
-		}
-
-		/**
-		 * Sets the previously played move
-		 */
-		void setPreviousMove(Move move) {
-			previousMove = move;
-		}
-
-		/**
-		 * Initializes the move provider to provide all moves in a sorted order
-		 */
-		inline void computeMoves(MoveGenerator& board, ButterflyBoard& butterflyBoard, Move previousPlyMove, Move ttMove) {
-			_butterflyBoard = &butterflyBoard;
-			previousMove = previousPlyMove;
+		inline void computeMoves(MoveGenerator& board) {
 			board.genMovesOfMovingColor(moveList);
-			selectStage = MoveType::PV;
-			curMoveNo = 0;
-			triedMovesAmount = 0;
-			if (pvMove.isEmpty() && ttMove.isEmpty()) {
-				++selectStage;
-			}
-			_ttMove = ttMove;
-		}
-
-		/**
-		 * Initializes the move provider to provide captures
-		 */
-		// Tested 0.4.0-057: quiescence tries the tt move first, in this list and in the evades:
-		// -4.6 Elo, 9826 games
-		inline void computeCaptures(MoveGenerator& board, Move previousPlyMove) {
-			previousMove = previousPlyMove;
-			board.genNonSilentMovesOfMovingColor(moveList);
-			computeAllCaptureWeight(board);
 			curMoveNo = 0;
 			triedMovesAmount = 0;
 		}
 
 		/**
-		 * Initializes the move provider to provide evades
+		 * Generates the evades of the side to move, nothing selected yet
 		 */
-		inline void computeEvades(MoveGenerator& board, Move previousPlyMove) {
-			previousMove = previousPlyMove;
+		inline void computeEvades(MoveGenerator& board) {
 			board.genEvadesOfMovingColor(moveList);
 			curMoveNo = 0;
 			triedMovesAmount = 0;
@@ -179,7 +67,8 @@ namespace QaplaSearch {
 		value_t checkForGameEnd(MoveGenerator& board, ply_t ply) {
 			value_t bestValue = -MAX_VALUE;
 			if (moveList.getTotalMoveAmount() == 0) {
-				bestValue = 0;
+				// A stalemate is a draw of the position, not a draw by rule: DRAW_VALUE, not 0 (see DRAW_VALUE)
+				bestValue = DRAW_VALUE;
 				if (board.isInCheck()) {
 					bestValue = -MAX_VALUE + ply;
 				}
@@ -188,54 +77,80 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Selects the next move to play
+		 * Selects a move proposed from outside the list - pv, tt or killer move
+		 * @returns an empty move if it is empty itself or not (any more) in the list
 		 */
-		Move selectNextMove(const MoveGenerator& board) {
-			int32_t selectedMoveNo = -1;
-			Move move;
+		Move selectProposedMove(Move move) {
+			return takeMove(findProposedMove(move));
+		}
 
-			while (selectedMoveNo == -1 && move.isEmpty()) {
-				switch (selectStage) {
-				case MoveType::PV:
-					selectedMoveNo = selectProposedMove(pvMove.isEmpty() ? _ttMove : pvMove);
-					pvMove.setEmpty();
-					++selectStage;
-					break;
-				case MoveType::KILLER1:
-					selectedMoveNo = selectProposedMove(killerMove[0]);
-					++selectStage;
-					break;
-				case MoveType::KILLER2:
-					selectedMoveNo = selectProposedMove(killerMove[1]);
-					++selectStage;
-					break;
-				case MoveType::WEIGHT_CAPTURES:
-					computeAllCaptureWeight(board);
-					++selectStage;
-					break;
-				case MoveType::GOOD_CAPTURES:
-					selectedMoveNo = selectNextCaptureMoveHandlingLoosingCaptures(board);
-					break;
-				case MoveType::SORT_MOVES:
-					sortNonCaptures();
-					++selectStage;
-					break;
-				case  MoveType::REMAINING_MOVES:
-					selectedMoveNo = selectNextSilentMove();
-					break;
-				default: break;
+		/**
+		 * Gives every capture its ordering weight. Must come before selectGoodCapture.
+		 * @param previousMove the move before, a capture on its destination gets the recapture bonus
+		 */
+		void weightCaptures(const MoveGenerator& board, Move previousMove) {
+			computeAllCaptureWeight(board, previousMove);
+		}
+
+		/**
+		 * Selects the next capture that SEE does not rate as losing, highest weight first.
+		 * Losing captures are deferred and come with selectRemainingMove.
+		 * @returns an empty move when no such capture is left
+		 */
+		Move selectGoodCapture(const MoveGenerator& board) {
+			return takeMove(selectNextCaptureMoveHandlingLoosingCaptures(board));
+		}
+
+		/**
+		 * Sorts the first silent moves of the root by their butterfly value. No move leads into the
+		 * root, so it has no row of the continuation history.
+		 */
+		void sortRootSilentMoves(const ButterflyBoard& butterflyBoard) {
+			for (uint32_t moveNo = moveList.getNonSilentMoveAmount(); moveNo < moveList.getTotalMoveAmount(); moveNo++) {
+				// A move already handed out (killer, follow-up) is left as an empty slot and has no history
+				const Move move = moveList.getMove(moveNo);
+				moveList.setWeight(moveNo, move.isEmpty() ? 0 : butterflyBoard.getValue(move));
+			}
+			moveList.sortFirstSilentMoves(SearchConfig::AMOUNT_OF_SORTED_NON_CAPTURE_MOVES);
+		}
+
+		/**
+		 * Sorts the first silent moves by their butterfly value plus the values of the continuation
+		 * history rows of the node, each weighted by the weight of its distance / 1024
+		 */
+		void sortSilentMoves(const ButterflyBoard& butterflyBoard, const ContinuationHistoryRows& continuationRows) {
+			for (uint32_t moveNo = moveList.getNonSilentMoveAmount(); moveNo < moveList.getTotalMoveAmount(); moveNo++) {
+				// A move already handed out (killer, follow-up) is left as an empty slot and has no history
+				const Move move = moveList.getMove(moveNo);
+				if (move.isEmpty()) {
+					moveList.setWeight(moveNo, 0);
+					continue;
 				}
+				statistic_t weight = butterflyBoard.getValue(move);
+				for (uint32_t distance = 1; distance <= continuationRows.size(); distance++) {
+					weight += continuationRows[distance - 1]->getValue(move) * continuationWeight(distance) / 1024;
+				}
+				moveList.setWeight(moveNo, weight);
 			}
-			if (selectedMoveNo != -1 && selectedMoveNo < (int32_t)moveList.getTotalMoveAmount()) {
-				move = moveList[(uint32_t)selectedMoveNo];
-				moveList[(uint32_t)selectedMoveNo].setEmpty();
+			moveList.sortFirstSilentMoves(SearchConfig::AMOUNT_OF_SORTED_NON_CAPTURE_MOVES);
+		}
 
-				assert(triedMovesAmount < TRIED_MOVES_STORE_SIZE);
-				triedMoves[triedMovesAmount] = move;
-				triedMovesAmount++;
+		/**
+		 * Selects the next move still in the list, in list order
+		 * @returns an empty move at the end of the list
+		 */
+		Move selectRemainingMove() {
+			const int32_t moveNo = selectNextSilentMove();
+			remainingMoveWeight = moveNo < (int32_t)moveList.getTotalMoveAmount() ? moveList.getWeight(moveNo) : 0;
+			return takeMove(moveNo);
+		}
 
-			}
-			return move;
+		/**
+		 * The exchange value of the capture selectRemainingMove handed out last - a capture deferred as loosing -,
+		 * from the view of the side to move. Only valid for a capture of the REMAINING_MOVES stage.
+		 */
+		value_t loosingCaptureValueSideToMoveView() const {
+			return remainingMoveWeight + CAPTURE_DEFERRAL_MALUS;
 		}
 
 		/**
@@ -252,29 +167,14 @@ namespace QaplaSearch {
 		/**
 		 * Select the next capture move
 		 */
-		Move selectNextCapture() {
-			int32_t selectedMoveNo = -1;
-			Move move;
-			selectedMoveNo = selectNextCaptureMove();
-
-			if (selectedMoveNo != -1) {
-				move = moveList[selectedMoveNo];
-				moveList[selectedMoveNo].setEmpty();
-			}
-
-			return move;
-		}
-
-		Move selectNextCaptureOrEvade(const MoveGenerator& board, bool isCheck) {
-			if (isCheck) {
-				return selectNextMove(board);
-			}
-			else {
-				return selectNextCapture();
-			}
-		}
 
 		uint32_t getTotalMoveAmount() const { return moveList.getTotalMoveAmount(); }
+
+		/**
+		 * @returns true, if the move selected last is the last one of the list. The list is
+		 * complete from the start and every selected move is taken out of it.
+		 */
+		bool isLastMove() const { return triedMovesAmount >= moveList.getTotalMoveAmount(); }
 		uint32_t getNonSilentMoveAmount() const { return moveList.getNonSilentMoveAmount(); }
 		uint32_t getNumberOfMoveProvidedLast() const { return curMoveNo; }
 
@@ -292,9 +192,51 @@ namespace QaplaSearch {
 	private:
 
 		/**
+		 * @returns the weight (/ 1024) of the continuation history row of the move distance plies back
+		 * in the sorting; every distance has its own
+		 */
+		static statistic_t continuationWeight(uint32_t distance) {
+			static_assert(SearchConfig::CONTINUATION_HISTORY_PLIES <= 2, "every distance needs a weight here");
+			constexpr bool OPT = SearchConfig::optimizeHistory;
+			switch (distance) {
+			case 1:
+				// Tested on ffe6be3 (0.5.0-036 plus this term at weight 0): 1087 against 0: H1 accepted, bounds -2/+3, 3090 games
+				// At tournament depth (19.5+0.1 on the M4) on 7bc4736 (0.5.0-036 + this term + lmrHistoryFactor 52):
+				// 1087 against 0: H1 accepted, bounds -2/+3, 2386 games.
+				// 1258 against 1087 at 13.5+0.07 on 7bc4736: H1 accepted, bounds -2/+3, 10590 games.
+				// Tested 0.5.0-038 (both distances at 1459 / 1223) against 0.5.0-037 (distance 1 at 1258) at 13.5+0.07:
+				// H1 accepted, bounds -2/+3, 6201 games.
+				return tunable<OPT, "contHistWeight", 1459, 0, 2918>();
+			case 2:
+				// Tested together with distance 1, see there
+				return tunable<OPT, "contHistWeight2", 1223, 0, 2446>();
+			default:
+				assert(false);
+				return 0;
+			}
+		}
+
+		/**
+		 * Takes the move with the given number out of the list and records it as tried
+		 * @returns the move, an empty move for -1 or a number past the end of the list
+		 */
+		Move takeMove(int32_t moveNo) {
+			Move move;
+			if (moveNo != -1 && moveNo < (int32_t)moveList.getTotalMoveAmount()) {
+				move = moveList[(uint32_t)moveNo];
+				moveList[(uint32_t)moveNo].setEmpty();
+
+				assert(triedMovesAmount < TRIED_MOVES_STORE_SIZE);
+				triedMoves[triedMovesAmount] = move;
+				triedMovesAmount++;
+			}
+			return move;
+		}
+
+		/**
 		 * Calculate the weight (winning material in centi-pawn) of a capture move for more ordering
 		 */
-		value_t computeCaptureWeight(const MoveGenerator& board, Move move) {
+		value_t computeCaptureWeight(const MoveGenerator& board, Move move, Move previousMove) {
 			value_t weight = board.getAbsolutePieceValue(move.getCapture());
 			if (previousMove.isCapture() && (previousMove.getDestination() == move.getDestination())) {
 				// order recaptures to the front
@@ -308,11 +250,11 @@ namespace QaplaSearch {
 		/**
 		 * Computes the weight of all captures
 		 */
-		void computeAllCaptureWeight(const MoveGenerator& board) {
+		void computeAllCaptureWeight(const MoveGenerator& board, Move previousMove) {
 			for (uint32_t moveNo = 0; moveNo < moveList.getNonSilentMoveAmount(); moveNo++) {
 				Move move = moveList[moveNo];
 				if (move != Move::EMPTY_MOVE) {
-					moveList.setWeight(moveNo, computeCaptureWeight(board, move));
+					moveList.setWeight(moveNo, computeCaptureWeight(board, move, previousMove));
 				}
 			}
 		}
@@ -350,13 +292,12 @@ namespace QaplaSearch {
 			while (moveNo != -1 && sEE.isLoosingCapture(board, moveList[moveNo])) {
 				// Tested 0.4.0-082: the deferred captures ordered by their exact exchange value
 				// instead of the order the move generator produced: about -4 Elo, 12721 games
-				moveList.setWeight(moveNo, moveList.getWeight(moveNo) - CAPTURE_DEFERRAL_MALUS);
+				// From here on the weight only keeps the capture out of the capture stage and is read by nothing
+				// else (REMAINING_MOVES goes by list order), so it carries the exchange value for the SEE pruning
+				moveList.setWeight(moveNo, sEE.loosingCaptureValueSideToMoveView() - CAPTURE_DEFERRAL_MALUS);
 				moveNo = findNextBestCaptureMove();
 			}
-			if (moveNo == -1) {
-				++selectStage;
-			}
-			else {
+			if (moveNo != -1) {
 				moveList.dragMoveToTheBack(curMoveNo, moveNo);
 				moveNo = curMoveNo;
 				curMoveNo++;
@@ -365,25 +306,9 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Gets the index of the next capture move
+		 * @returns the number of the proposed move in the list, -1 if it is not (any more) there
 		 */
-		int32_t selectNextCaptureMove() {
-			int32_t bestMoveNo = findNextBestCaptureMove();
-			if (bestMoveNo == -1) {
-				++selectStage;
-			}
-			else {
-				moveList.dragMoveToTheBack(curMoveNo, bestMoveNo);
-				bestMoveNo = curMoveNo;
-				curMoveNo++;
-			}
-			return bestMoveNo;
-		}
-
-		/**
-		 * searches for a proposed move and if available - selet it
-		 */
-		int16_t selectProposedMove(Move move) {
+		int16_t findProposedMove(Move move) {
 			int16_t foundMoveNo = -1;
 			if (!move.isEmpty()) {
 				// uint32_t, not uint8_t: the generator produces up to MAX_MOVE_AMOUNT moves and
@@ -413,16 +338,6 @@ namespace QaplaSearch {
 			return static_cast<int32_t>(curMoveNo - 1);
 		}
 
-		void sortNonCaptures() {
-			if (_butterflyBoard == 0) {
-				return;
-			}
-			for (uint32_t moveNo = moveList.getNonSilentMoveAmount(); moveNo < moveList.getTotalMoveAmount(); moveNo++) {
-				moveList.setWeight(moveNo, _butterflyBoard->getValue(moveList.getMove(moveNo)));
-			}
-			moveList.sortFirstSilentMoves(SearchConfig::AMOUNT_OF_SORTED_NON_CAPTURE_MOVES);
-		}
-
 		static const uint32_t TRIED_MOVES_STORE_SIZE = 200;
 
 		// Subtracted from the weight of a loosing capture. findNextBestCaptureMove starts its
@@ -436,20 +351,16 @@ namespace QaplaSearch {
 		// bonus, with room to spare. Lowering the malus below this sum would silently bring the
 		// loosing captures back into the capture stage, ahead of the killer moves.
 		static const value_t MAX_CAPTURE_WEIGHT = 2000;
+		// The exchange value a deferred capture carries instead of its weight is not below -MAX_CAPTURE_WEIGHT either.
 		static_assert(CAPTURE_DEFERRAL_MALUS > MAX_VALUE + MAX_CAPTURE_WEIGHT,
 			"a deferred capture must fall below the -MAX_VALUE floor of findNextBestCaptureMove");
 
-		MoveType selectStage;
 		uint32_t curMoveNo;
-		Move pvMove;
-		Move _ttMove;
-		Move previousMove;
-		KillerMove killerMove;
 		MoveList moveList;
 		Move triedMoves[TRIED_MOVES_STORE_SIZE];
 		uint32_t triedMovesAmount;
 		SEE sEE;
-		ButterflyBoard* _butterflyBoard;
+		value_t remainingMoveWeight = 0;
 
 	};
 

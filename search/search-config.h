@@ -22,28 +22,14 @@
 #ifndef __SEARCH_CONFIG_H
 #define __SEARCH_CONFIG_H
 
-#include <map>
-#include <algorithm>
-#include "../basics/piecesignature.h"
 #include "searchdef.h"
+#include "../basics/evalvalue.h"
 
 using namespace QaplaBasics;
 
 namespace QaplaSearch {
 	class SearchConfig {
 	public:
-
-		/**
-		 * Calculates the reduction by nullmove
-		 */
-		constexpr static uint32_t getNullmoveReduction(
-			[[maybe_unused]]ply_t ply, 
-			[[maybe_unused]]int32_t depth, 
-			[[maybe_unused]]value_t beta, 
-			[[maybe_unused]]value_t staticEval,
-			[[maybe_unused]]bool isImproving) {
-			return 4;
-		}
 
 		/**
 		 * Calculates the depth for nullmove verification searches
@@ -77,7 +63,12 @@ namespace QaplaSearch {
 
 		static const uint32_t MAX_SEARCH_DEPTH = 128;
 		// Tested 0.4.0-037 and 0.4.0-041: 14 instead of 7: flat both times, 20000 games each
+		// At tournament depth (19.5+0.1 on the M4) on 7bc4736 (0.5.0-036 + contHist + lmrHistoryFactor 52): all silent
+		// moves sorted against 7: H0 accepted, bounds -2/+3, 6094 games.
 		static const uint32_t AMOUNT_OF_SORTED_NON_CAPTURE_MOVES = 7;
+		// Distances of the continuation history: a node reads and fills the rows of the moves 1 up to
+		// this many plies back
+		static constexpr uint32_t CONTINUATION_HISTORY_PLIES = 2;
 
 		static const bool DO_NULLMOVE = true;
 		static const ply_t NULLMOVE_REMAINING_DEPTH = 0;
@@ -94,6 +85,8 @@ namespace QaplaSearch {
 		// Set to true to make the late move reduction and move count pruning parameters
 		// settable by UCI, see tunable.h
 		static constexpr bool optimizeLMR = false;
+		// Set to true to make the four late move reduction divisors (PV, tt pv, cut, all) settable by UCI
+		static constexpr bool optimizeLmrDivisor = false;
 
 		static const bool USE_HASH_IN_QUIESCENSE = true;
 		static const bool EVADES_CHECK_IN_QUIESCENSE = true;
@@ -120,8 +113,34 @@ namespace QaplaSearch {
 
 		static const bool DO_PASSED_PAWN_EXTENSIONS = false;
 
+		// Set to true to make the correction history values settable by UCI, see tunable.h and correction-history.h
+		static constexpr bool optimizeCorrectionHistory = false;
+
 		// Set to true to make the futility margins settable by UCI, see tunable.h
 		static constexpr bool optimizeFutility = false;
+
+		// SEE pruning (Volker 2026-11-28): a move whose static exchange value falls below a margin is skipped.
+		// Three kinds, each switchable on its own: captures (the value comes from the move ordering,
+		// only captures it deferred as loosing have one below 0), non capturing checks and the other quiet moves.
+		// Promotions are never pruned this way.
+		static constexpr bool DO_SEE_PRUNING_CAPTURES = true;
+		static constexpr bool DO_SEE_PRUNING_CHECKS = true;
+		static constexpr bool DO_SEE_PRUNING_QUIET = true;
+		// Set to true to make the SEE pruning margins settable by UCI, see tunable.h
+		static constexpr bool optimizeSeePruning = false;
+		// Set to true to make the null move reduction and verification depth settable by UCI, see tunable.h
+		static constexpr bool optimizeNullmove = false;
+
+		// Set to true to make the ProbCut margin settable by UCI, see tunable.h (ProbCut is switched off, see
+		// Search::isProbCut)
+		static constexpr bool optimizeProbCut = false;
+		// ProbCut searches the capture this many plies shallower than the node; from this depth on, so that the
+		// reduced search is at least one ply deep
+		static constexpr ply_t PROBCUT_REDUCTION = 4;
+		static constexpr ply_t PROBCUT_MIN_DEPTH = 5;
+
+		// Set to true to make the history (butterfly board) bonus and gravity settable by UCI, see tunable.h
+		static constexpr bool optimizeHistory = false;
 
 		// Set to true to make the aspiration window size settable by UCI, see tunable.h
 		static constexpr bool optimizeAspiration = false;
@@ -136,11 +155,7 @@ namespace QaplaSearch {
 		// Set to true to make the time management settable by UCI, see tunable.h
 		static constexpr bool optimizeTime = false;
 
-		// The margins themselves live at their call sites in search-node.h, see tunable.h.
-		// Only the depth limits stay here, they are ply counts and carry no tuning signal.
-		static const ply_t FOREWARD_FUTILITY_DEPTH = 10;
-
-		// Futility Pruning (in move loop) - predicts forward futility will prune
+		// Futility Pruning (in move loop) - predicts the reverse futility pruning will cut
 		static const ply_t FUTILITY_DEPTH = 7;
 		static const uint32_t FUTILITY_PRUNING_MIN_MOVE_NUMBER = 3;
 

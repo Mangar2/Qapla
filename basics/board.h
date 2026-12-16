@@ -41,8 +41,6 @@ namespace QaplaBasics {
 	 *
 	 * Only the accumulators belong here. The piece value tables of the material balance
 	 * are configuration, they do not change during a search and are not snapshotted.
-	 *
-	 * Category 2 of plan/position-state-refactoring.md.
 	 */
 	struct IncrementalState {
 		EvalValue                   pstBonus;
@@ -56,6 +54,16 @@ namespace QaplaBasics {
 		bool operator==(const IncrementalState& other) const = default;
 	};
 
+	/**
+	 * Everything undoMove needs to restore beyond the piece placement: the position state
+	 * and the incrementally maintained values. Both are always taken together, so they
+	 * travel as one snapshot.
+	 */
+	struct PositionSnapshot {
+		BoardState       board;
+		IncrementalState incremental;
+	};
+
 	class Board {
 	public:
 		Board();
@@ -65,20 +73,25 @@ namespace QaplaBasics {
 		void doMove(Move move);
 		void updateStateOnDoMove(Square departure, Square destination);
 
+		/**
+		 * Updates the board state for a castle: side to move, ep, castling rights, halfmove clock. A castle is
+		 * never a capture, even when the own rook stands on the king's target (Chess960).
+		 */
+		void updateStateOnCastle(Square kingStart);
+
 		/*
 		 * Undoes a previously made move on the move
 		 *
 		 * Only the piece placement is undone by moving pieces back. Everything the board
 		 * maintains incrementally - the hash, the castling rights, the en passant square,
 		 * the halfmove counters, the material balance, the piece signature, the imbalance
-		 * and the PST bonus - is restored from the two snapshots the caller took before
-		 * the move. Recomputing them here would cost more than keeping the copies.
+		 * and the PST bonus - is restored from the snapshot the caller took before the
+		 * move. Recomputing them here would cost more than keeping the copy.
 		 *
 		 * @param move move previously made
-		 * @param boardState board state from before the move, incl. EP-Position
-		 * @param incremental incrementally maintained values from before the move
+		 * @param snapshot state from before the move, incl. EP-Position
 		 */
-		void undoMove(Move move, BoardState boardState, const IncrementalState& incremental);
+		void undoMove(Move move, const PositionSnapshot& snapshot);
 		void clear();
 		inline auto operator[](Square square) const { return _board[square]; }
 		inline auto isWhiteToMove() const { return _whiteToMove; }
@@ -199,8 +212,8 @@ namespace QaplaBasics {
 		/**
 		 * Computes if futility pruning should be applied based on the captured piece
 		 */
-		inline auto doFutilityOnCapture(Piece capturedPiece) const {
-			return _pieceSignature.doFutilityOnCapture(capturedPiece);
+		inline auto doFutilityOnCapture(Piece opponenColor) const {
+			return _pieceSignature.doFutilityOnCapture(opponenColor);
 		}
 
 		/**
@@ -326,6 +339,12 @@ namespace QaplaBasics {
 		inline auto getKingSquare() const { return kingSquares[COLOR]; }
 
 		/**
+		 * Gets the start square of the king (the square castling starts from)
+		 */
+		template <Piece COLOR>
+		inline auto getKingStartSquare() const { return _kingStartSquare[COLOR]; }
+
+		/**
 		 * Gets the start square of the king rook
 		 */
 		template <Piece COLOR>
@@ -338,6 +357,11 @@ namespace QaplaBasics {
 		inline auto getQueenRookStartSquare() const { return _queenRookStartSquare[COLOR]; }
 
 		BoardState getBoardState() const { return _boardState; }
+
+		/**
+		 * Reads everything undoMove needs, to be kept until the move is undone
+		 */
+		PositionSnapshot getSnapshot() const { return { _boardState, getIncrementalState() }; }
 
 		/**
 		 * Reads the incrementally maintained values, to be kept until the move is undone
@@ -436,6 +460,17 @@ namespace QaplaBasics {
 		}
 
 		/**
+		 * Sets the start squares of king and rooks of one color, from which castling starts (Chess960), and rebuilds
+		 * the castling rights mask. clear() sets them back to e1/h1/a1 and e8/h8/a8.
+		 */
+		void setCastlingStartSquares(Piece color, Square kingStart, Square kingRookStart, Square queenRookStart);
+
+		/**
+		 * True, if a start square of king or rooks differs from standard chess
+		 */
+		inline bool isChess960Castling() const { return _isChess960Castling; }
+
+		/**
 		 * Gets the hash key for the pawn structure
 		 */
 		inline hash_t getPawnHash() const {
@@ -525,9 +560,21 @@ namespace QaplaBasics {
 		bool assertMove(Move move) const;
 
 		/**
-		 * handles EP, Castling, Promotion 
+		 * handles EP and Promotion
 		 */
 		void doMoveSpecialities(Move move);
+
+		/**
+		 * Executes a move with an action (castle, promotion, ep, pawn moving two ranks)
+		 */
+		void doMoveWithAction(Move move);
+
+		/**
+		 * Executes a castle as one block: king and rook leave their start squares, then both are put on their targets.
+		 * In Chess960 a start square can be a target, or the target of the other piece, so the ordinary move of the
+		 * king onto its target cannot be used.
+		 */
+		void doCastleMove(Move move);
 		void undoMoveSpecialities(Move move);
 
 		void printPst(Piece piece) const;
@@ -553,6 +600,7 @@ namespace QaplaBasics {
 		array<Square, 2> _queenRookStartSquare;
 		array<Square, 2> _kingRookStartSquare;
 		array<uint16_t, static_cast<uint32_t>(BOARD_SIZE)> _clearCastleFlagMask;
+		bool _isChess960Castling;
 	};
 }
 

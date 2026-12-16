@@ -420,7 +420,7 @@ nothing is shared between the forward futility and the move loop futility. The d
 constants, they are ply counts. The restructuring came out at 90280196 nodes, unchanged, with the
 flags off and on.
 
-One CLOP over all seven values including `qsSafetyMargin`, 5000 samples, 114 min. They are all
+One CLOP over all seven values including `qsAlphaSafetyMargin`, 5000 samples, 114 min. They are all
 summands of the same threshold, so none of them can cancel another.
 
 | | old | new |
@@ -431,12 +431,12 @@ summands of the same threshold, so none of them can cancel another.
 | `futDepthFactor` | 75 | 43 |
 | `futBase` | 75 | 80 |
 | `futImprovingMalus` | 100 | 77 |
-| `qsSafetyMargin` | 47 | 50 |
+| `qsAlphaSafetyMargin` | 47 | 50 |
 
 The forward futility becomes more conservative — it cuts at `eval - margin >= beta`, so a larger
 margin cuts less. The move loop futility becomes clearly more aggressive: it cuts at
 `eval + captured + margin < alpha`, where a smaller margin cuts more, and its depth slope nearly
-halves. `qsSafetyMargin` confirms itself, it had been tuned not long ago.
+halves. `qsAlphaSafetyMargin` confirms itself, it had been tuned not long ago.
 
 - EPD nodes: 90280196 → **86564295**, success rate 26 % → 24 %
 - SPRT vs 0.4.0-051 at 5+0.01: **H1 accepted**, 51.02 %, ≈ +7.1 Elo, 7624 games
@@ -1186,3 +1186,1807 @@ Seven SPRTs ran in sequence over the same code area, keeping whatever passed. At
 each single run has a 5 % chance of accepting a change that is worth nothing, and over a chain
 that adds up. A closing SPRT of the head against 0.4.0-035 is the honest number for the two
 survivors, not the sum of the two individual gains.
+
+## 0.5.0-002 — quiescence ToDo 4, the `doFutilityOnCapture` guard removed
+
+Reverted. SPRT against `0.5.0-001` at 5+0.01, standard bounds: **H0 accepted** after 6532 games. EPD nodes 56158265 → 56158290, different.
+
+The guard turns futility pruning off for a capture whose owner is down to two pieces or fewer,
+where the evaluation is no longer a smooth function of material. That the EPD run barely reaches
+such positions and the games reject the removal is the useful part of this entry: a node
+count difference near zero says the test set does not reach the change, not that the change is
+harmless. Code on `dead/qs-todo4`.
+
+## 0.5.0-003 — quiescence ToDo 3, only queen promotions exempt from the capture pruning
+
+Reverted, and it never was a change. `MoveList::addPromote` files the queen promotion as the only
+non silent promotion; rook, bishop and knight promotions are silent, and quiescence iterates the
+non silent moves alone. Inside `computePruneForewardValue`, `move.isPromote()` and
+`getPieceType(move.getPromotion()) == QUEEN` are therefore the same predicate, for every position.
+
+Identical EPD node count, 56158265, confirming the argument. No SPRT was run — there were not two
+programs to compare. Code on `dead/qs-todo3`.
+
+## 0.5.0-004 — the two mate distance cutoffs at the quiescence node entry removed
+
+Reverted. SPRT against `0.5.0-001` at 5+0.01, standard bounds: **H0 accepted** after 12540 games. Identical EPD node count, 56158265.
+
+The pair of entries this log should be read together with `0.5.0-002`. Both changes were invisible
+in the fixed depth run and both were rejected in games; this one needed 12540 games to settle, twice
+the usual. The checks fire when the search window already carries a mate score, which the
+aspiration window produces in games and the depth 14 EPD run rarely reaches. Code on
+`dead/qs-todomate`.
+
+## 0.5.0-005 — quiescence ToDo 2, node level delta pruning
+
+Reverted. SPRT against `0.5.0-001` at 5+0.01, standard bounds: **H0 accepted** after 6399 games. EPD nodes 56158265 → 54558890, different.
+
+Returning `standPat + queen + margin` when that stays below alpha, with the margin at 200. The
+bound is not safe against this evaluation: a capturing promotion gains more than a queen, and the
+stand pat value is a full eval whose positional terms move with the capture — only the winning
+bonus is guarded against. The ToDo made the CLOP of the margin conditional on H1, so no tuning run
+was started, and the failure points at a margin far above the proposed upper limit of 400, not at
+the negative values the item expected. Code on `dead/qs-todo2`.
+
+## 0.5.0-006 — quiescence ToDo 5, the beta side probe on the pruning estimate
+
+Reverted, and untestable as written. `SEE::computeExchangeValue` searches a window of ±1 around a
+threshold derived from alpha and clamps its result into it, so the pruning estimate is at most
+`alpha + 1` and can never exceed beta — for any position and any value of `qsBetaSafetyMargin`.
+The CLOP run the item asked for would have tuned a parameter with no effect.
+
+Identical EPD node count, 56158265. The ToDo's own note names the prerequisite, a SEE that cuts at
+the beta side, and marks it as not a ToDo yet; that is where the item has to restart. Code on
+`dead/qs-todo5`.
+
+## 0.5.0-007 — ToDo 1, no tt cutoff on mate values
+
+Reverted. SPRT against `0.5.0-001` at 10+0.01 with the bounds the item asked for, H0 = −6 and
+H1 = −1, maxgames 50000: **H0 accepted** after 6272 games. EPD nodes
+56158265 → 54860445, success rate 22 % → 18 %.
+
+`abs(value) < MIN_MATE_VALUE` on the quiescence cutoff and on the one in `SearchNode::probeTT`,
+the two places that cut on a tt value. The item was willing to pay a small loss for mate search
+stability and set H1 to −1 for exactly that; the run rejects even that, and the drop on `wmtest`,
+a mate and tactics set, had already pointed the same way. Blocking the cutoff does not stabilise
+the mate search, it discards mate scores the search had proven and makes it prove them again.
+Code on `dead/qs-todo1`.
+
+### The round as a whole
+
+Six quiescence ToDos, six reverts, no closing SPRT — the rule for a series exists to check a chain
+of accepted changes, and this chain has none. Four SPRTs, 31743 games, about 6½ hours at
+concurrency 16 with two runs at a time. Two of the six items were settled by reading the code
+instead of running anything. Details in `plan/quiescence-todos-0.5.0.md`.
+
+## 0.5.0-009 — quiescence futility margin with an evaluation dependent part, CLOP values
+
+Reverted. SPRT against `0.5.0-001` at 5+0.01, standard bounds: **H0 accepted** after 6522 games. EPD nodes 56158265 → 56595020, different.
+
+The forward futility margin gets a second term, `(material - eval) * weight / 100`, both from the
+view of the side to move, so it widens exactly when the opponent stands better than the material
+alone justifies. The reasoning behind it: what the evaluation grants beyond the material sits on
+pieces — an advanced passed pawn, the piece carrying a king attack — and capturing such a piece
+takes the bonus with it, so the capture gains more than the exchange value says.
+
+The reformulation itself was clean: the weight defaults to 0 and reproduces the old expression
+exactly, identical node count with the group flag both false and true. A CLOP run over 3000 samples
+estimated `qsAlphaSafetyMargin` 56.19 and `qsEvalMarginWeight` 19.63, rounded to 56 and 20.
+
+The confirming SPRT rejects them. The node count says the term widens the margin on average, and
+the older measurements in the code comment at that line (`100: 49%, 35: 50,3%, 40: 49,3%`) say the
+engine wants the margin *smaller*, not larger. Two changes pushed that way at once — the fixed
+margin from 50 to 56 and the new term — so this run cannot say which one caused the rejection.
+`0.5.0-010` isolates the term by putting the fixed margin back. Code on `qs-evalmargin`.
+
+## 0.5.0-010 — the evaluation dependent margin alone, fixed margin back at 50
+
+Reverted. SPRT against `0.5.0-001` at 5+0.01, standard bounds: **H0 accepted** after 5936 games. EPD nodes 56158265 → 58956880, different.
+
+`0.5.0-009` moved two things at once, the fixed margin and the new weight, so it could not say
+which one caused it. This run holds the fixed margin at the 50 it always had and changes only
+the weight. It loses on its own, by slightly more than the pair did, so the fixed margin move was
+not the cause.
+
+The idea behind the term is sound — a captured piece takes its
+positional bonus with it — but protecting those captures costs pruning on every other capture in
+the position, and that trade is negative here. Code on `qs-evalmargin`.
+
+## 0.5.0-011 — the same weight with the fixed margin at 30
+
+Built, tagged and measured, **SPRT not run**. EPD nodes 55459078, different from the baseline.
+
+Third point of a scan over the fixed margin at weight 20, after 56 and 50, both of which lost. If
+it is ever run and wins, it needs a control at fixed margin 30 with weight 0 before the gain is
+credited to the new term: two things differ from the baseline in it, and the older measurements at
+that line (`35: 50,3%`) suggest a smaller fixed margin may win on its own.
+
+## 0.5.0-008 — mate distance cutoff with `>=` and `<=`
+
+Not decided. SPRT against `0.5.0-001` at 5+0.01 with H0 = −5 and H1 = 0, the bounds of a non
+regression test: **inconclusive at the 40000 game limit**. EPD nodes
+56158265, identical.
+
+`Search::nonSearchingCutoff` tested `alpha > MAX_VALUE - ply` while `Quiescence::search` tested
+`alpha >= MAX_VALUE - ply`. The boundary itself is unreachable — a mate at this ply is worth
+exactly `MAX_VALUE - ply` — so `>=` is the correct comparison and the two places now agree.
+
+Undecided is the answer: 40000 games did not separate the correction from the baseline against
+bounds of −5 and 0. It is a tidy-up whose effect is provably confined to one boundary case; it is
+kept on `qs-matecmp` and not merged, because nothing here argues for it beyond correctness.
+
+## 0.5.0-012 — evaluation dependent margin, author's version, term only in the threshold
+
+Not decided. SPRT against `0.5.0-001`, standard bounds: **inconclusive at 20000 games**, the LLR
+stopping just short of the H0 bound. EPD nodes 56053705, different.
+
+The term reached only the SEE threshold, not the returned value. Because `computeExchangeValue`
+clamps its result at `threshold + 1`, that caps the return at `alpha - evalMargin + 1`, so in every
+node where the term was active *all* captures were pruned — the exact opposite of the intent, which
+was to protect them. The version is therefore a different heuristic than the one it was meant to
+be: prune harder when the opponent's advantage is positional rather than material. As that
+heuristic it was not rejected and not accepted; the run ran out of games near the H0 bound.
+
+The EPD success rate of 29 % against the baseline's 22 % is what a hundred positions can do; the
+run over 20000 games says the opposite, and the run is what counts.
+
+## 0.5.0-013 — the same term, corrected into both the threshold and the returned value
+
+Not decided. SPRT against `0.5.0-001`, standard bounds: **inconclusive at 20000 games**. EPD nodes 57257112, different.
+
+The first version of the idea that acts in the direction it was designed for: the node searches
+*more*, so the captures carrying a positional bonus are protected from the forward pruning instead
+of being cut. Neither accepted nor rejected at the guessed values 30 and 100.
+
+Repeated with the same bounds against the same baseline, `013b`: **H0 accepted** after 15345 games.
+Undecided once and rejected once, so unlike `0.5.0-018` the repeat does not overturn the first run,
+it sharpens it. No version of this idea ever reached H1, and this is the one that carried it in its
+intended form.
+
+The shape is right and free, the coefficients were never fitted - but two CLOP runs and six SPRTs
+found nothing to fit them to. Code on `qs-evalmargin-fixed`; the author's revision on
+`release0.5` decouples the two coefficients so that the offset sets where the term starts and the
+factor how steeply it grows, which is what a CLOP run needs.
+
+## 0.5.0-014 — alpha safety margin 35 instead of 50
+
+Reverted. SPRT against `0.5.0-001`, standard bounds: **H0 accepted** after 18238 games. EPD nodes 56158265 → 56261698, different.
+
+This settles an old comment that used to sit above the parameter, `100: 49%, 35: 50,3%, 40: 49,3%`.
+Read as a curve it said 35 was the better value; measured against its own decision it is worse than
+50. The three percentages were three indistinguishable numbers without an error range, and carrying
+them in the source as prior information for a tuning run was worse than having nothing there. They
+are gone from the code, and this entry replaces them with a decision.
+
+`qsAlphaSafetyMargin` stays at 50, and the CLOP run for the evaluation dependent term therefore
+searches around that value.
+
+## 0.5.0-015 — the evaluation dependent margin with its CLOP values
+
+Reverted. SPRT against `0.5.0-001`, standard bounds: **H0 accepted** after 11641 games. EPD nodes 55197564 → 54750353, different.
+
+CLOP over both coefficients, 3000 samples, `qsAlphaSafetyMargin` held at 50 because `0.5.0-014`
+had just shown 50 is not to be moved. Estimates: offset 144.25, factor 31.38, rounded to 144 and
+31. The factor did not move — 30 to 31 is inside the noise of the fit — so the run's whole content
+is that the term should start earlier, at 144 instead of 200.
+
+Starting earlier is what the confirming run rejects.
+
+**This closes the item.** Everything tried on it:
+
+| version | shape | result |
+|---|---|---|
+| `0.5.0-009` | tapered material, weight 20, fixed margin 56 | H0 after 6522 games |
+| `0.5.0-010` | same, fixed margin back at 50 | H0 after 5936 games |
+| `0.5.0-012` | author's version, term only in the SEE threshold | undecided, 20000 games |
+| `0.5.0-013` | the same, corrected into both terms | undecided, 20000 games |
+| `0.5.0-015` | decoupled shape with CLOP values | H0 after 11641 games |
+
+No closing run is needed: every one of these ran against `0.5.0-001` directly, none was built on
+its predecessor, so `0.5.0-015` already is the run the rule asks for.
+
+The best the idea ever reached is `0.5.0-013`: costs nothing, gains nothing. The mechanism is
+sound — a captured piece takes its positional bonus with it — but protecting those few captures is
+paid for with pruning on every other capture in the position, and that trade does not come out
+positive at any value tried.
+
+Two CLOP runs were made on this term and both produced points that their confirming SPRT rejected.
+On a surface this flat, four games per sample fit noise; the CLOP estimate is not evidence of
+anything on its own, which is what the confirming run is for.
+
+## 0.5.0-016 — node level delta pruning, all three exemptions mirrored
+
+Reverted. SPRT against `0.5.0-001`, standard bounds: **H0 accepted** after 7401 games. EPD nodes 56158265 → 54818593, different.
+
+The second attempt at the old ToDo 2, after the first one (`0.5.0-005`, also rejected) turned out to have
+skipped two of the three exemptions of `computePruneForewardValue`. This version mirrors all three
+at node level: no winning bonus, no pawn on the seventh rank, `doFutilityOnCapture` true for the
+opponent's colour. It fires only where the move loop would prune every capture anyway, because the
+exchange value can never exceed the captured piece and that is at most a queen.
+
+What makes this run worth more than its verdict is what was established before it. A diagnostic
+build, delta3, ran the identical condition but kept the move loop and replaced only the returned
+value — and gave the same node count to the node, 54818593. Skipping the loop changes nothing at
+all. So the only difference this SPRT measures is the returned fail low value:
+`standPat + queen + 200` instead of `max(standPat, the pruned forward values)`, at most 1260
+centipawns looser.
+
+**That alone is enough to be rejected.** A quiescence node that fails low reports a bound, and the
+search is sensitive to how tight that bound is — the run reached H0 after 7401 games, faster than
+any other version of this item. Worth remembering before the next idea that trades bound precision
+for speed in the quiescence. How much it costs is a separate question and would need its own run
+with the bounds placed there.
+
+The saving itself is real but small: the move generation and the SEE calls of a node whose every
+move is pruned. It does not come close to paying for the loss.
+
+## 0.5.0-017 — the fixed margin lowered to 10, the term left to cover the critical cases
+
+Reverted. SPRT against `0.5.0-001`, standard bounds: **H0 accepted** after 4702 games. EPD nodes 57289722, different.
+
+`qsAlphaSafetyMargin` 50 → 10, offset 100, factor 20. The sharpest formulation of the item so far:
+a margin is only needed where there is more to win than material, so a flat margin pays in every
+position for a danger that exists in few. Lower the flat part and let the term raise it where it
+matters. Crossover at 300 centipawns of difference — below that the margin is smaller than the old
+50, above it larger.
+
+The run reached its bound after 4702 games, fewer than any other version of this item, and
+`0.5.0-014` had already rejected 35 in place of 50. Untested and the obvious control if the item is
+picked up again: `qsAlphaSafetyMargin` 10 with the term switched off, which would say whether the
+flat margin alone is responsible.
+
+## 0.5.0-018 — quiescence cleanup plus the mate bound tested with `>=` and `<=`
+
+**Three runs, the same two binaries, and not the same answer.** All against `0.5.0-001` with
+H0 = -10 and H1 = 0:
+
+| run | opening seed | result |
+|---|---|---|
+| 018 | default | **H0** after 9887 games |
+| 018b | 20260901 | **H1** after 4253 games |
+| 018c | default, fresh state file | **H1** after 2489 games |
+
+The first run is the outlier, and 018c rules out the openings as the cause - same seed, same
+positions, opposite decision. At alpha = 0.05 a run adopts the wrong hypothesis one time in twenty,
+and this series ran about fifteen SPRTs. One of them landing wrong was to be expected; this was it.
+
+That matters beyond this entry. **A single SPRT is one decision at its error rate, not a fact.**
+Where a result is surprising relative to what the code can plausibly do, repeat it before building
+an explanation on it - repeating is cheaper than the explanation, and far cheaper than the wrong
+conclusion drawn from it.
+
+The change itself is correct, and the argument is short. Quiescence scores a mated side at ply *p*
+as `-MAX_VALUE + p`, so the parent at *p-1* gets at most `MAX_VALUE - p`; the best value reachable
+at ply *q* is `MAX_VALUE - q - 1`. Once alpha has reached `MAX_VALUE - ply` the window cannot be
+reached any more, and returning that bound is a correct upper bound. Mirrored for beta. `>=` would
+even be safe one ply earlier. So `Search::nonSearchingCutoff` may test the bound the way
+`Quiescence::search` does.
+
+The cleanup half cannot affect play at all: built without the operator change it produces **byte
+identical object files** for both changed translation units, and with the same `QAPLA_VERSION` the
+whole binary is byte identical to `0.5.0-001` - same SHA-256.
+
+What stood here before, that the cutoff prevents the search from re-deriving a mate it had already
+found, was invented to explain the first run. It is wrong: the cutoff only removes work that could
+not have changed the value.
+
+## 0.5.0-019 — the quiescence cleanup alone
+
+The version to keep. Against `0.5.0-001` it changes nothing but comments and dead code:
+
+- every `ToDo` comment replaced by the decision of the SPRT that answered it, bounds and outcome,
+  nothing else — no Elo figures, no percentages
+- the commented out node level delta cutoff and the commented out beta probe deleted, together
+  with the comments that described them
+
+**No SPRT.** Both changed translation units compile to object files byte identical to those of
+`0.5.0-001`, which is a stronger statement than any run could make. The EPD node count is
+56158265 as expected.
+
+## 0.5.0-020 — the state for release 0.5.0
+
+The end of the quiescence work. Against `0.5.0-001` it carries exactly two things:
+
+- the cleanup of `0.5.0-019` — every `ToDo` comment replaced by the decision of the SPRT that
+  answered it, bounds and outcome and nothing else, and the commented out node level delta cutoff
+  and beta probe deleted together with the comments describing them. Byte identical object code.
+- `Search::nonSearchingCutoff` testing the mate bound with `>=` and `<=`, so it agrees with
+  `Quiescence::search`. Correct, because the best value reachable at ply *q* is `MAX_VALUE - q - 1`
+  and the bound itself is therefore out of reach too. SPRT with H0 = −10 and H1 = 0: H0 accepted
+  once, H1 accepted in both repeats, see the `0.5.0-018` entry.
+
+Everything else tried between `0.5.0-002` and `0.5.0-017` was rejected or left undecided and is
+reverted; the code is on the `dead/qs-todo*`, `qs-evalmargin*`, `qs-delta*`, `qs-margin35` and
+`qs-matecmp` branches with its tags.
+
+Node count is expected to differ from `0.5.0-001` — the operator change is reached, at depth 18 but
+not at depth 14, which is why the EPD ini now runs depth 18.
+
+## 0.5.0-021 — the tt move ordered first among the quiescence captures
+
+Reverted. SPRT against **`0.5.0-020`**, standard bounds: **H0 accepted** after 11587 games. EPD
+nodes 243290670 → 243758240 at depth 18, different.
+
+A second attempt at what `0.4.0-057` had already rejected, this time by the cheap route: a new
+`MoveProvider::computeCaptures` overload that gives the tt move `MAX_CAPTURE_WEIGHT` right after
+the capture weights are computed, so `findNextBestCaptureMove` picks it first. One weight
+assignment, no extra selection stage, no separate list pass.
+
+Making it cheaper does not make it right. The answer is the same as in 0.4.0-057.
+
+The overload stays in `moveprovider.h` with the result recorded on it, unused; the quiescence uses
+the two argument version again. Removing the call restores the node count of `0.5.0-020` exactly,
+243290670.
+
+This is also the first entry measured against `0.5.0-020` rather than `0.5.0-001` — from here on
+that is the version a change has to beat.
+
+## 0.5.0-022 — fail soft SEE with a threshold parameter
+
+Kept as it is. SPRT against `0.5.0-020`, standard bounds: **undecided** at the 20000 game limit.
+EPD nodes 243290670 → 251447508 at depth 18, different.
+
+`computeSEEValue` is replaced by `computeSEEFailSoft`, which takes the threshold as a parameter and
+exits early against it, instead of the caller setting a ±1 window on the member `alpha`/`beta`
+before the call. The window members are gone from `clear()`, the bounds are local to the
+computation.
+
+It looked at first as though it bought throughput. It does not, and the way that came out is worth
+keeping.
+
+The EPD run at depth 18 showed `0.5.0-022` finishing in 12.40 s against 13.26 s, with more nodes -
+apparently a tenth more nodes per second. Measured properly, one position at a time and single
+threaded, the two are the same speed: 2.21 against 2.19 million nodes per second, `0.5.0-022` a
+shade slower, and the same in every phase group.
+
+The wall clock difference is load balancing. The EPD ini runs concurrency 10 over 100 positions, so
+the wall time is a makespan, not a sum. Summed over the single position runs, `0.5.0-020` needs
+110.05 s of computing time and `0.5.0-022` needs 114.86 s - more, as it must, since it searches
+more nodes at the same rate. Scheduling those per position times greedily onto ten workers predicts
+12.91 s and 12.10 s, within 0.3 s of what the runs actually took. `0.5.0-020` loses 17 % of the
+wall clock to idle workers, `0.5.0-022` only 5 %, because its packets happen to divide better.
+
+**A wall clock time from the EPD run is not a speed measurement when the node counts differ.** The
+runtime criterion in `CLAUDE.md` applies to behaviour neutral changes, where the counts are
+identical and the work per worker is the same; outside that case it measures how the positions
+happened to distribute.
+
+The per position counts also put a number on the chaos the node count rule describes: 44 positions
+searched more, 56 searched fewer, single positions moved by factors from 0.44 to 1.77, and the
+twenty largest deviations sum to 146 % of the total difference - they nearly cancel. The net
+difference between the two totals is a residue, not a trend. There is no phase pattern behind it
+either: the opening and middlegame group moved by a factor of 1.06, the late middlegame by 0.89,
+and those two groups pull against each other.
+
+So: the restructuring is free, not faster. Undecided over 20000 games is the whole of what the
+SPRT says about it.
+
+## 0.5.0-023 — SEE skips the exchange when the opponent cannot recapture
+
+Kept. SPRT against the state before the change, standard bounds: **H1 accepted**, +6 Elo from 9051
+games, LLR 2.96, winrate 50.85 % (W:2374 D:4456 L:2221), 50 minutes.
+EPD nodes 243290670 -> 251565903 at depth 18, different.
+
+`computeExchangeValue` tests the destination square against `attackMask[opponent]` before it sets
+up the exchange. Is the square undefended, the captured piece is the whole result and the sweep
+over pawn, knight, bishop, rook and queen - three magic lookups among them - never runs. In the
+quiescence that case is the bread and butter, not the exception.
+
+The mask is a lower bound on the attackers of the square. During an exchange pieces are only
+removed from `allPiecesLeft`, and the capturing piece lands on the target square itself, where it
+blocks no ray to that square. A defender that the departing piece was covering is therefore
+missed. The value comes out too positive, so a move is searched that would have been pruned - the
+error can cost nodes, never a move.
+
+That the masks are built without the enemy king does not reach SEE. The distortion needs a
+checking slider whose ray continues past the king, and the squares behind the king are the only
+ones affected. Capturing the checker happens on the near side of the ray; the king capturing there
+would stay in check; and any other capture behind the king neither takes the checker nor blocks
+the ray, so it is not a legal evasion and never generated.
+
+The 3.4 % extra nodes are the missed defenders, the 5.2 % shorter runtime the saved probes. Both
+numbers come from three interleaved pairs against the baseline binary, node counts identical
+within each engine, so the wall clock comparison of `0.5.0-022` does not apply here - it was the
+same binary shape and the same worker packing on both sides.
+
+Still open: presetting `nextPiece` from per piece type attack masks, so the probes for types that
+cannot reach the square are skipped as well. `computeAttackMask` already builds those masks and
+discards them. A rook can never hide a bishop attack on the same square - only the queen sits on
+both ray kinds - and the `QUEEN` branch already falls back to `BISHOP`, so the preset stays
+complete.
+
+## 0.5.0-023 — the quiescence capture handling moved out of MoveProvider
+
+Untested against `0.5.0-022`, and **not** node neutral: EPD nodes 251447508 → 251565903 at depth 18.
+It is the baseline the three quiescence tests below were measured against, so what it is worth on
+its own is still open.
+
+The capture generation, weighting and selection move from `MoveProvider` into `Quiescence`, which
+owns a local move list per node. One thing changed with them: `doFutilityOnCapture` took the
+captured piece and derived the colour from it, and for a move that captures nothing — a plain
+promotion — `getPieceColor(NO_PIECE)` is WHITE whatever the side to move. It now takes the
+opponent's colour directly. That is the node count difference.
+
+## 0.5.0-024 — no recapture bonus in the capture ordering
+
+Reverted. SPRT against `0.5.0-023` with the bounds the ToDo asked for, H0 = −4 and H1 = +1:
+**undecided** at the 20000 game limit. EPD nodes 251565903 → 245850456, different.
+
+The ordering added 10 to the weight of a capture on the square the previous move captured on, so
+recaptures come ahead of equal captures. Removing it does not separate from keeping it at these
+bounds. `0.4.0-039` had already rejected the stronger form of the same idea, every recapture ahead
+of every other capture.
+
+## 0.5.0-025 — the selected capture swapped to the front instead of dragged
+
+Kept or reverted at will. SPRT against `0.5.0-023`, standard bounds: **undecided** at the 20000
+game limit. EPD nodes 251565903 → 253591386, different.
+
+`selectNextCapture` moved the chosen capture to the front with `dragMoveToTheBack`, shifting
+everything between it and the front one step back to keep the relative order of the rest. The order
+is not needed — the next move is chosen by weight — so a swap does the same job in constant time
+instead of linear.
+
+It is not free of play effects: `findNextBestCaptureMove` takes the first move of equal weight, so
+reordering the remainder changes the tie breaks, which is why the node count differs. The run does
+not separate the two at these bounds. As a simplification with no measurable price it can stay;
+as an improvement it is not one.
+
+Note that the runtime criterion cannot be used here: the node counts differ, and a wall clock from
+the EPD run is a makespan, see the `0.5.0-022` entry.
+
+## 0.5.0-026 — the certainly futile captures dropped before weighting
+
+Kept or reverted at will. SPRT against `0.5.0-023`, with the bounds the ToDo asked for, H0 = −3 and
+H1 = +2: **undecided** at the 20000 game limit. EPD nodes 251565903, **identical**.
+
+A capture cannot gain more than the piece it takes, so once that value stays below
+`alpha - safeValue` the move loop prunes it for certain. Those moves are dropped in one compacting
+pass before the weights are computed, which shortens the list the selection scans.
+
+Two things had to be right for the node count to stay identical, and both were worth finding:
+
+- the loop folds the futility value of a pruned move into `bestValue`, so the filter has to carry
+  that contribution out with it. For these moves it is `safeValue` plus the captured piece, known
+  without a SEE call. Dropping them silently would have lowered the returned bound - and lowered it
+  below what the node can actually reach, which is not a valid fail low.
+- the removal has to be stable. `findNextBestCaptureMove` takes the first move of equal weight, so
+  swapping the survivors around changes the tie breaks. Compacting in order keeps them.
+
+It does not pay. The threshold is `alpha - safeValue` and alpha sits near the stand pat value in
+most nodes, so it is usually negative and there is nothing to filter; without a guard for that case
+the pass costs more than it saves. With the guard, eight alternating EPD runs give minima of 12.112
+against 12.128 seconds and equal means - the same speed, within what can be measured.
+
+So the search is identical and the speed is identical, and the run says undecided, which is the
+only thing it could say. Worth noting that two binaries which search identically still score 50.04 %
+rather than exactly even: at a time control the same code does not produce the same games.
+
+## The three quiescence tests, together
+
+None of the three separated from `0.5.0-023`. All are simplifications without a measurable price,
+none is an improvement:
+
+| tag | test | node count | result |
+|---|---|---|---|
+| 0.5.0-024 | no recapture ordering bonus | different | undecided, bounds −4/+1 |
+| 0.5.0-025 | swap instead of drag in the selection | different | undecided, standard bounds |
+| 0.5.0-026 | futile captures dropped before weighting | identical | undecided, bounds −3/+2 |
+
+Whether they go in is a question about the code, not about playing strength. `0.5.0-025` is the
+clearest case for taking it: linear work replaced by constant work, at no measurable cost.
+`0.5.0-026` is the clearest case for leaving it out: it adds a filter and a `MoveList` method that
+buy nothing.
+
+## The capture weight rework, split into its two halves
+
+`1b4c400` carries two things at once: a restructuring of the capture weight computation and move
+selection, and one line that adds the promotion value to the weight, so a queen promotion sorts to
+the front. Tested apart, because otherwise whatever the restructuring is worth would sit inside the
+answer for the line.
+
+| what | node count | SPRT | result |
+|---|---|---|---|
+| restructuring alone, against the state before it | 251565903, **identical** | h0 = −3, h1 = 2 | undecided at 20000 games |
+| the promotion line, against the restructuring | 251565903 → 243826086 | h0 = −2, h1 = 3 | undecided at 20000 games |
+
+The restructuring is node identical, so only its speed could have shown, and it does not separate.
+That is the answer a safety run can give: it costs nothing.
+
+The promotion line changes the search and does not separate either.
+
+### A correction to the record above
+
+The entry `0.5.0-023 — the quiescence capture handling moved out of MoveProvider` is wrong and the
+number is used twice. It claims the restructuring is not node neutral and blames a colour derived
+from `NO_PIECE` in `doFutilityOnCapture`. Measured: the restructuring is node neutral. The node
+count difference against `0.5.0-022` comes from the SEE change of the *other* `0.5.0-023` entry,
+which was tested and accepted, and whose entry already records exactly the count 251565903. The
+number belongs to that one.
+
+## Endgame: more positions capped at a draw
+
+Kept. SPRT against the state before the change, H0 = 0 and H1 = 5: **undecided** at the 20000 game
+limit. EPD nodes 251565903 → 248740566, different.
+
+A set of endgames that cannot be won by the stronger side is registered against `notBetterThanDraw`,
+which caps the evaluation at the draw value. The point is not Elo: without it the stronger side
+avoids a capture because it knows the resulting position is drawn, and plays on in a position that
+is drawn anyway. KRN against KRP was the case that prompted it.
+
+The cap was written as `std::min(value, DRAW_VALUE)` for both colours. `REGISTER` instantiates the
+function for WHITE and for BLACK, and at that point in `lazyEval` the value is from white's view —
+`Eval::eval` applies the side to move afterwards. So `min` capped only the WHITE instantiation and
+did nothing where black is the strong side. It now caps by the strong side of the pattern.
+
+On the bounds: undecided does not mean nothing was learned. The LLR drifts in proportion to the
+distance of the truth from the *midpoint* of the bounds, so undecided places it near that midpoint —
+here below it, the run drifted towards H0. That is what the change was expected to be: correct play
+in rare positions, not measurable strength.
+
+## 0.5.0-028 — the master reports the nodes and tbhits of every thread
+
+Kept, a bug fix, not decided by an SPRT: at one thread the engine reports node for node and tbhit
+for tbhit what it reported before. EPD nodes 248740566 → 248740566, identical.
+
+Three reported figures left threads out, all three because the master reported only what it could
+reach from its own pool.
+
+The extra searches were missing from `nodes` and `nps` entirely. They own a `SearchThreads` pool and
+a `ComputingInfo` of their own, and `helperNodes()` walks the master's pool — so nothing connected
+the two, and their work showed up once at the end as an `info string`. Measured at
+`Threads=2 SplitThreads=1`, `go depth 14`: reported 515590 nodes where 1047107 had been searched.
+With three searches it would have been a third.
+
+The same sum is what the node limit is measured against, so this was not only the display:
+`go nodes 1000000` at that setting searched 2028753 nodes. That one is the reason the fix is worth
+more than a tidier info line — every node limited run gave the engine the n-fold budget.
+
+`tbhits` were never summed over any thread, the helper threads included, so the integrated
+multi-threading was wrong here too: each `Search` counts into its own `ComputingInfo` and the master
+handed its own field to the report. A tablebase endgame at `Threads=2 SplitThreads=8` reported 5461
+where the same position at one thread reports 11468.
+
+On the shape: `Search` cannot see `extra-search.h` — that header reaches `search.h` through
+`search-thread.h`. So the extra searches answer through `ISearchTotals`, implemented by
+`IterativeDeepening`, which is what owns them. The master takes every foreign figure over in
+`collectThreadTotals()`, at the two points where it already took over the helper nodes, which keeps
+this out of the hot path: `getTotalNodes()` still only adds up members, and that is what the node
+check at every node reads. The pointer stays null while there are no extra searches, so the single
+search case does not even test for them differently than before.
+
+Two smaller ones found beside it. The `info string master waited` debug line hung on the thread
+count alone and not on `_isMaster`, so an extra search with helpers of its own wrote it to
+`std::cout` from its own thread, beside the master's info lines — interleaved output. And
+`ComputingInfo::_verbose` had no initialiser while neither `initAsHelper` nor `initAsExtraSearch`
+sets it; harmless only because `_sendSearchInfo` is null on those, which is what actually kept them
+quiet.
+
+The parallel node counts cannot be compared run to run — a parallel search is not reproducible. What
+the fix is checked against is the single threaded run, which must not move at all, and the order of
+magnitude of the multi-threaded figures, which now matches it.
+
+## 0.5.0-029 — follow-up move after the first killer
+
+Kept. SPRT against 0.5.0-028-8-g19cec17 (the same code with `USE_FOLLOW_UP_MOVE = false`),
+`test/sprt/sprt-standard.ini` as it is (5+0.01, bounds −2/+3): **H1 accepted after 4998 games**,
+W 1352 D 2443 L 1203. EPD nodes 248740566 → 252572679, different.
+
+The follow-up move is the quiet best move found after the own move two plies back, keyed by piece
+and destination of that own move (`ContinuationHistory`, `search/continuation-history.h`). It is
+learned where the killer and the butterfly board learn, in negaMax after the move loop, for quiet
+best moves only, and read only when the new stage `FOLLOW_UP_MOVE` is reached, between the first
+and the second killer.
+
+Before it, behaviour neutral, the move selection was rebuilt (0.5.0-028-5 to -7): the staged
+selection runs in `Search::selectNextMove`, the ordering state (stage, pv move, killers) lives in
+`SearchNode`, and `MoveProvider` holds the move list and its tools only, with nothing of the search
+stored in it. Nodes identical throughout; on Linux, wmtest at depth 18 one position at a time, the
+rebuilt version ran 98.6 s against 100.2 s in four interleaved pairs, every run of it faster.
+
+## 0.5.0-030 — follow-up move before the first killer
+
+Branch `dead/followup-before-killer1`, not merged. SPRT against 0.5.0-029 (the follow-up move after the first killer),
+`test/sprt/sprt-standard.ini` as it is (5+0.01, bounds −2/+3): **undecided at the 20000 game limit**, LLR −1.91,
+W 5026 D 9875 L 5099. EPD nodes 252572679 → 260634821, different. The only change is the place of the stage
+`FOLLOW_UP_MOVE`, before `KILLER1` instead of after it.
+
+## 0.5.0-031 — follow-up move after the second killer
+
+Branch `dead/followup-after-killer2`, not merged. SPRT against 0.5.0-029, `test/sprt/sprt-standard.ini` as it is
+(5+0.01, bounds −2/+3): **undecided at the 20000 game limit**, LLR −0.58, W 5110 D 9772 L 5118. EPD nodes
+252572679 → 252694000, different. The only change is the place of the stage `FOLLOW_UP_MOVE`, after `KILLER2`.
+Neither place (030, 031) separated from 029's; 029 stays. Three SPRTs on the follow-up move, so 029 plays a closing
+run against 0.5.0-028-8 (CLAUDE.md, closing run after a series of SPRTs).
+
+## Closing run of the follow-up move series
+
+0.5.0-029 against 0.5.0-028-8-g19cec17 (the version the item started from, follow-up switched off), after three SPRTs
+on the follow-up move (029 H1; 030 and 031 undecided against 029). `test/sprt/sprt-standard.ini` as it is (5+0.01,
+bounds −2/+3), openings with a seed of their own (srand 20261114): **H1 accepted after 7242 games**,
+W 1931 D 3532 L 1779. The series holds; 029 is the version to build on.
+
+## 0.5.0-032 — no halving of the butterfly board between searches
+
+`ButterflyBoard::newSearch()` and its call in `Search::startNewSearch` removed: the history values carry over from one
+search to the next, as in Stockfish's main history. Tested before the version existed, as history variant 6 of
+branch `test/history-points` against variant 0 (identical to 0.5.0-029), `test/sprt/sprt-standard.ini` on the M4 with
+`--each tc=2+0.004` (Linux 5+0.01 scaled), bounds −2/+3: **H1 accepted after 3650 games**, W 1041 D 1717 L 892.
+EPD nodes 252572679, identical to 029: the EPD run clears the tables before every position, so this change can only
+show in games. One of six single tests of Stockfish's history differences (v2, v5, v6, v7 H1; v4 H0; v1 undecided;
+v3 alone never acts) - the series needs a closing run against 0.5.0-029 once its winners are in.
+
+## 0.5.0-033 — Stockfish-style history update with CLOP values
+
+The butterfly board's update in the shape of Stockfish's main history (history variant 7: change size and saturation,
+H1 accepted against variant 0 after 6429 games), in Volker's scale:
+`b = min(128 (d + 1) - historyBonusOffset, 128 * 20)`, `h += b - h |b| / historyGravity` for the best move and
+`h += -b - h |b| / historyGravity` for the tried quiet moves. The slope 128 is fixed: the values only sort moves, so
+scaling every constant by one factor changes nothing. The cap 128 * 20 is fixed too: it is reached from depth 20 on
+only, which test games never search. The halving on a change of sign stays (variant 4 without it: H0).
+CLOP on the Studio, 2500 samples at 2+0.004, 12 engines, middles 128 / 12800: historyBonusOffset 130.70 → 131,
+historyGravity 13999.65 → 14000. No SPRT of its own; the history work is measured as a whole, see 034.
+
+## 0.5.0-034 — history malus for every tried quiet move
+
+033 plus the malus for every quiet move tried before the best one, not only the first 7 (history variant 5: H1
+accepted against variant 0 after 11497 games). EPD nodes 247216911.
+- SPRT against 0.5.0-033 on the Studio, `test/sprt/sprt-standard.ini` with `--each tc=2+0.004`, 12 engines, bounds
+  −2/+3: **H1 accepted after 3866 games**, W 1069 D 1876 L 921.
+- SPRT against 0.5.0-029 with the bounds at the target - the Stockfish history technique measured +23 ±5 Elo over
+  029's butterfly board (tournament, 10000 games, Linux 5+0.01) - H0 = 20, H1 = 25, Studio 2+0.004, 12 engines:
+  **undecided at the 20000 game limit**, LLR −0.74, W 5531 D 9801 L 4668.
+
+## 0.5.0-035 — all silent moves sorted by history
+
+`AMOUNT_OF_SORTED_NON_CAPTURE_MOVES` 7 → all (300), with the history of 0.5.0-034 (14 instead of 7 was flat twice
+under the old history, 0.4.0-037 and 0.4.0-041). EPD nodes 247216911 → 240291488, different.
+SPRT against 0.5.0-034 on the Studio, `test/sprt/sprt-standard.ini` with `--each tc=2.3+0.005` (Linux 5+0.01 by the
+systemtest), 12 engines, bounds −2/+3: **H0 accepted after 6293 games**, W 1483 D 3194 L 1616.
+Reverted, the commit is on `dead/sort-all`.
+
+## 0.5.0-036 — futility values, history term in the late move reduction, cleanup
+
+Built on 0.5.0-034 (035 reverted). No SPRT of the version as a whole; Volker plays it in a tournament.
+- **Forward futility values** from the evaluations of `test/todo.md`, each measured on 0.5.0-028-3-g3f460e1 and taken
+  over without a new test (Volker): depth limit 12 instead of 10 (item 1, H1 accepted after 16509 games, bounds
+  −3/+2), best value divisor 24 instead of 20 (item 2, H1 accepted after 12053 games, bounds −3/+2), margin 90 / 84 /
+  122 instead of 83 / 69 / 101 (item 5, H1 accepted after 15304 games, bounds −3/+2). Each result is noted at its line.
+- **`forewardFutility2` removed** (item 4: H0 accepted after 514 games); it was switched off, nodes identical.
+- **History term in the late move reduction**: `numerator -= history * lmrHistoryFactor / 1024`, the reduction
+  clamped at 0, as Stockfish lowers its reduction by statScore. CLOP on the M4 (2000 samples at 3.3+0.007): 39.78 →
+  40. SPRT 40 against 0 on the M4, 3.3+0.007, bounds −2/+3: **H1 accepted after 4257 games**, W 1110 D 2180 L 967.
+- **Cleanup**: the switch `USE_FOLLOW_UP_MOVE` removed (follow-up move always on), the butterfly board's overflow
+  guard removed (with the gravity the entries stay near ±14000), the follow-up placement tests 030 / 031 noted at the
+  stage and their branches renamed to `dead/`.
+- **History tables**: the butterfly board keeps its values in a `MoveKeyedTable` (768 entries instead of 4096); a
+  `ContinuationButterflyBoard` (768 butterfly boards, one per earlier move) exists but is not used yet. There is now
+  exactly one butterfly board and one continuation history for the whole engine, owned by `IterativeDeepening`: the
+  extra searches share them with the master's search instead of keeping their own - a change of play with more than
+  one search, invisible with one thread.
+- EPD wmtest depth 18: 0.5.0-034 247216911 → 0.5.0-036 208483416 nodes; every step without an intended change of
+  play was node identical.
+
+## 0.5.0-037 — history work retested at tournament depth
+
+Built on 0.5.0-036. Volker's tournament showed 036 only a little ahead of 027 against the field, although 036 beat 027
+clearly in direct games. Not halving the butterfly board between searches had won its SPRT at 2+0.004 and is worth
+nothing at tournament depth (036 against 036 with halving, 2000 games: −3 ± 10 Elo). Since then everything that reads or
+fills the history tables is measured at the equivalent of 20+0.1 (CLAUDE.md), and the history items of 032 – 036 were
+measured again that way.
+- **Continuation history (ply 1) in the move sorting**: weight = butterfly + row × `contHistWeight` / 1024. CLOP on the M4
+  (2000 samples at 3.3+0.007): 1087; 1087 against 0 at 3.3+0.007: H1 accepted after 3090 games, bounds −2/+3. At
+  tournament depth (M4, 19.5+0.1) 1087 against 0: **H1 accepted after 2386 games**, bounds −2/+3. CLOP at tournament
+  depth (Studio, 2000 samples at 13.5+0.07): 1258.2; 1258 against 1087: **H1 accepted after 10590 games**, bounds −2/+3.
+- **`lmrHistoryFactor` 52 instead of 40**: CLOP at tournament depth (Studio, 2000 samples at 13.5+0.07): 51.92. 52
+  against 40 at 13.5+0.07: **H1 accepted after 10714 games**, bounds −2/+3 (a first run of 52 against 0 answered the
+  wrong question and is not counted).
+- **Malus for every tried quiet move (034) kept**: the malus for the first 7 tried moves only against all, 13.5+0.07:
+  H0 accepted after 3074 games, bounds −2/+3.
+- **Follow-up move stays after the first killer**: before the first killer against after it, 19.5+0.1: stopped
+  undecided after 10642 games, bounds −2/+3 (Volker: the placement depends neither on depth nor on the history).
+- **History formula kept**: CLOP of `historyBonusOffset` / `historyGravity` on Linux (2500 samples at 29+0.15, 30
+  engines): 135.27 / 13897.85 against 131 / 14000 in place; no SPRT.
+- **`forewardFutility3` removed** (todo item 6, undecided after 20000 games, bounds −3/+2); it was switched off, nodes
+  identical.
+- **Closing run** (more than two SPRTs in the series): 037 against 036 at 13.5+0.07 on the Studio: **H1 accepted after
+  2144 games**, bounds 0/+5, W 498 D 1286 L 360.
+- EPD wmtest depth 18: 0.5.0-036 208483416 → 0.5.0-037 205051066 nodes.
+
+## 0.5.0-038 — continuation history over 2 plies
+
+Built on 0.5.0-037. Volker: continuation history ply by ply, 038 = ply 1 + ply 2, 039 = ply 1 + 2 + 3, … as long as
+each step is better than the one before.
+- **One shared continuation board for all distances**: a node holds one row per distance d (the move d plies back,
+  a dummy row if there is none or it was a null move). Sorting weight = butterfly + Σ_d row_d × weight_d / 1024; the
+  update goes into every row with the same bonus / malus. `CONTINUATION_HISTORY_PLIES` = 1 reproduced 037 exactly
+  (EPD nodes identical, 205051066).
+- **Weights from a joint CLOP at tournament depth** (Volker: all weights of the formula in one run; Studio, 2500
+  samples at 13.5+0.07, ranges 0..2516 and 0..2048 around 1258 and 1024): 1459.2 / 1223.1 → `contHistWeight` 1459,
+  `contHistWeight2` 1223.
+- **SPRT 038 against 037** at 13.5+0.07 on the Studio, 12 engines: **H1 accepted after 6201 games**, bounds −2/+3,
+  W 1275 D 3779 L 1147.
+- EPD wmtest depth 18: 0.5.0-037 205051066 → 0.5.0-038 212113390 nodes.
+
+## 0.5.0-039 — Spike's endgame mobility for 0..3 squares of bishop, rook and queen
+
+Built on 0.5.0-038 (branch `eval-mobility`, beside 0.5.0-040 so that each is one factor against 038). From the Spike
+comparison (`plan/eval-to-try.md`): Spike adds a cramped penalty to the linear mobility of a piece with fewer than 4
+squares.
+- **Endgame values of the four lowest entries** of the three mobility tables replaced by Spike's cramped penalty plus
+  its linear mobility, in cp (Volker: endgame only, only the lowest four values): bishop and rook −96 / −48 / −23 /
+  −11, queen −96 / −47 / −21 / −8. Midgame values unchanged. Qapla counts the squares its own way (own pieces and
+  squares attacked by enemy pawns excluded), the values were taken over without adjusting for that.
+- **SPRT 039 against 038** at 2+0.004 on the M4 (the ini time control scaled to the M4, 8 engines; an eval table does
+  not depend on the history tables): **H1 accepted after 17915 games**, bounds −2/+3, W 4831 D 8418 L 4666. A first
+  start at 19.5+0.1 was stopped after 268 games (too slow for a change that does not need tournament depth).
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-039 207416446 nodes.
+
+## 0.5.0-040 — continuation history over 3 plies
+
+Built on 0.5.0-038. The next step of the series: the continuation history over 3 plies.
+- **Weights from a joint CLOP at tournament depth** (Studio, 3000 samples at 13.5+0.07, ranges 0..2918, 0..2446 and
+  0..2048 around 1459, 1223 and 1024): 1830.1 / 1286.3 / 957.5 → 1830 / 1286 / 957.
+- **SPRT 040 against 038** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **undecided after 20000 games**,
+  LLR −1.80, W 3891 D 12160 L 3949. Volker took it as failed while it ran; moved to `dead/contHist3` and reverted on
+  release0.5.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-040 192208062 nodes.
+
+## 0.5.0-041 — Spike's endgame mobility for 0..3 squares of the knight
+
+Built on 0.5.0-039 (branch `eval-mobility`). The same change as 039 for the knight, the candidate named in
+`plan/eval-to-try.md`.
+- **Endgame values of the four lowest entries** of the knight mobility table replaced by Spike's cramped penalty plus
+  its linear mobility, in cp: −96 / −47 / −22 / −9 (before −30 / −20 / −10 / 0). Midgame values unchanged.
+- **SPRT 041 against 039** at 2+0.004 on the M4, 8 engines: **H0 accepted after 13598 games**, bounds −2/+3,
+  W 3472 D 6524 L 3602. Moved to `dead/knight-mobility`, reverted on `eval-mobility`.
+- EPD wmtest depth 18: 0.5.0-039 207416446 → 0.5.0-041 206358499 nodes.
+
+## 0.5.0-042 — only the first killer, 14 sorted silent moves, positive history only
+
+Built on 0.5.0-038 (branch `dead/sort14-killer1-only`). Volker: does the follow-up move and the second killer still
+pay now that the continuation history orders the silent moves?
+- The follow-up move and the second killer removed (the follow-up table is no longer updated), 14 instead of 7 silent
+  moves sorted, only moves with a positive history take part (sort floor 0 instead of −MAX_VALUE) - the 14 and the
+  floor as a buffer for the dropped stages.
+- **SPRT with 0.5.0-038 as the challenger** against 042 as the baseline, 038 had to prove that the two stages are worth
+  something; 29+0.15 on Linux (tournament depth, history), 30 engines, bounds −2/+3: **H1 accepted after 10339
+  games**, W 2242 D 5992 L 2105 (from 038's side). The follow-up move and the second killer stay.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-042 195612466 nodes.
+
+## 0.5.0-043 — half of Spike's endgame mobility for 0..3 squares
+
+Built on 0.5.0-039 (branch `eval-mobility`). Volker: the endgame values of 039 halved, tested against the full values.
+- Bishop and rook −48 / −24 / −12 / −6, queen −48 / −24 / −11 / −4 (half of 039's values, rounded away from zero).
+  Midgame values unchanged.
+- **SPRT 043 against 039** at 2+0.004 on the M4, 8 engines, bounds −2/+3: undecided after 20000 games (LLR 1.93),
+  continued from its state file (Volker: up to 50000): **H1 accepted after 25943 games**, W 6937 D 12242 L 6764.
+- EPD wmtest depth 18: 0.5.0-039 207416446 → 0.5.0-043 202760362 nodes.
+- **Closing run 043 against 038** (the version the mobility item started from; 039 and 043 had each only played their
+  predecessor) at 2+0.004 on the M4, 8 engines, bounds 0/+5: **undecided after 20000 games**, LLR −0.16,
+  W 5224 D 9646 L 5130.
+
+## 0.5.0-044 — LMR reads the history value of the move ordering
+
+Built on 0.5.0-038. Volker: after the continuation history entered the move ordering, LMR must use the same history
+value - ordering and reduction move together. The move provider hands out every move with its history value (a sorted
+silent move its sorting weight, killers and follow-up move the largest value, tt move and captures 0); the move loop
+reads it with the move under the split lock. LMR: numerator -= history * lmrHistoryFactor / historyScale(), the scale
+1024 + 1459 + 1223 = 3706, so the largest value shifts the reduction as far as the butterfly value alone did. No CLOP
+first (Volker).
+- **SPRT 044 against 038** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted after 17612 games**,
+  W 3446 D 10610 L 3556. Moved to `dead/lmr-history-provider`, reverted on release0.5.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-044 228854731 nodes; nodes/s single threaded unchanged.
+
+## 0.5.0-045 — king shield and pawn storm values from a joint CLOP
+
+Built on 0.5.0-043 + the pawn storm term at 0 (branch `eval-mobility`, c64d348). Volker: the storm term (the
+attacker's pawns on the three files of the king's wing and on his ranks 4-6, at least two files, a 9 bit index into a
+table built from one value per rank) and the king shield tuned together, the storm value of rank 4 fixed at 10 so it
+cannot cancel against the shield's "pawn missing" values.
+- **CLOP** on Linux, 5000 samples at 5+0.01, 30 engines: shield { -26, -31, -23, -34, -33, -28, -19, 0 } instead of
+  { -13, -19, -24, -17, -15, -8, -10, 0 }, storm rank 5 / 6: -15 / 19. The values and the corrected sets are in
+  `plan/king-shield-storm-values.md`.
+- **SPRT 045 against 043** at 5+0.01 on Linux, 30 engines: **H0 accepted after 10027 games**, bounds −2/+3,
+  W 2504 D 4886 L 2637. Moved to `dead/shield-storm`, reverted on `eval-mobility` (the storm term stays at 0).
+- EPD wmtest depth 18: 0.5.0-043 202760362 → 0.5.0-045 206731356 nodes.
+
+## 0.5.0-046 — the best move of a node in check does not enter the history tables
+
+Built on 0.5.0-038 (branch `evade-no-history`). Volker: the best move of a node in check is an evasion and says little
+about the quiet moves of the positions without check. It no longer updates the butterfly board and the continuation
+history rows (bonus and malus); killer and follow-up move as before.
+- **SPRT 046 against 038** at 29+0.15 on Linux (tournament depth, history), 30 engines, bounds −2/+3: **H1 accepted
+  after 13967 games**, W 2897 D 8311 L 2759.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-046 206400413 nodes.
+
+## 0.5.0-047 — LMR for loosing captures, one ply less per 100 cp of the captured piece
+
+Built on 0.5.0-038 (branch `dead/lmr-losing-captures`). Volker: captures are never reduced so far; Stockfish reduces
+them. A capture SEE rates as loosing (handed out in the last selection stage, read with the move under the split lock)
+gets the reduction of a quiet move without the history term, less the move sorting value of the captured piece / 100
+(pawn 1, knight and bishop 3, rook 5, queen 10), at least 0. Move count pruning stays for quiet moves only - a loosing
+capture is reduced, never skipped (Volker agreed).
+- **SPRT 047 against 038** at 2+0.004 on the M4, 8 engines, bounds −2/+3: **H0 accepted after 8391 games**,
+  W 2129 D 3999 L 2263.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-047 198950845 nodes.
+
+## 0.5.0-048 — fixed reduction for loosing captures
+
+Built on 0.5.0-047's plumbing on 0.5.0-038 (branch `dead/lmr-losing-captures-fixed`). Volker, after 047 lost: a capture
+SEE rates as loosing is reduced by 2 plies when it takes a pawn, 1 ply for a knight or bishop, not at all for a rook or
+queen, whatever the move number and depth. Move count pruning stays for quiet moves only.
+- **SPRT 048 against 038** at 2+0.004 on the M4, 8 engines, bounds −2/+3: **undecided after 20000 games**, LLR 0.86,
+  W 5298 D 9467 L 5235. The state file test/log/sprt-048.state can be continued.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-048 190705570 nodes.
+
+## 0.5.0-049 — loosing captures reduced only when they cannot reach alpha
+
+Built on 0.5.0-047's plumbing on 0.5.0-038 (branch `dead/lmr-losing-captures-futile`). Night program on loosing
+captures (Volker), as older Stockfish versions: a capture SEE rates as loosing gets the reduction of a quiet move
+without the history term when adjustedEval + the move sorting value of the captured piece <= alpha, else none.
+- **SPRT 049 against 038** at 2+0.004 on the M4, 8 engines, bounds −2/+3: **H0 accepted after 10064 games**,
+  W 2543 D 4845 L 2676.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-049 203210029 nodes.
+
+## 0.5.0-050 — loosing captures reduced by 1 ply, whatever they take
+
+Built on 0.5.0-047's plumbing on 0.5.0-038 (branch `lmr-losing-captures-one`). Night program on loosing captures
+(Volker): a capture SEE rates as loosing is reduced by exactly 1 ply, no move count pruning for captures.
+- **SPRT 050 against 038** at 2+0.004 on the M4, 8 engines, bounds −2/+3: **undecided after 20000 games**, LLR 0.60,
+  W 5256 D 9538 L 5206.
+- **SPRT 050 against 038** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H1 accepted
+  after 7336 games**, W 1509 D 4448 L 1379. Result comment on the branch (6f3f244).
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-050 194561138 nodes.
+
+## 0.5.0-051 — own history tables for nodes in check
+
+Built on 0.5.0-046 (branch `evade-boards`, also as `dead/evade-boards`). Volker: instead of keeping the evasions out of
+the history (046), give the nodes in check their own tables and enter the evasions there. A class `ButterflyBoards`
+holds two butterfly boards indexed by "side to move in check"; the continuation history holds two boards the same way
+(`_boards[inCheck]`). Sorting, LMR and the update of a node read and write the boards of its own kind; killer and
+follow-up move stay shared.
+- **SPRT 051 against 046** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3: undecided after 20000
+  games (LLR 1.37), continued from its state file (Volker: up to 50000), **stopped undecided after 37550 games**
+  (Volker: Linux needed for the combination of the winners, 0.5.0-055), LLR −2.31, W 7576 D 22333 L 7641.
+- EPD wmtest depth 18: 0.5.0-046 206400413 → 0.5.0-051 197934645 nodes.
+
+## 0.5.0-052 — three quarters of Spike's endgame mobility for 0..3 squares
+
+Built on 0.5.0-043 (branch `eval-mobility-34` from a58faa5, without the pawn storm code). Volker: 039 (full values) won
+against 038 and 043 (half values) against 039, but 043 stayed undecided against 038 - so three quarters against 038.
+- Bishop and rook −72 / −36 / −17 / −8, queen −72 / −35 / −16 / −6 (three quarters of 039's values, rounded to the
+  nearest). Midgame values unchanged.
+- **SPRT 052 against 038** at 2+0.004 on the M4, 8 engines, bounds −2/+3: undecided after 20000 games (LLR 1.66),
+  continued from its state file (Volker: up to 50000): **H1 accepted after 24652 games**, W 6577 D 11667 L 6408.
+  Result comment on the branch (035df01).
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-052 202968594 nodes.
+
+## 0.5.0-053 — Stockfish's LMR base formula instead of our two ramps
+
+Built on release0.5 d0946c1 (0.5.0-038 plus the sticky tt pv bit, node neutral; branch `lmr-sf-base`, the tested
+commit also as `dead/lmr-sf-base`). Volker: does our hand made base depth of the late move reduction lose much against
+Stockfish's? Only the base replaced: (R[depth] * R[moveNo] + 948) / 1024 plies with R[i] = int(2872 / 128 * ln(i))
+(Stockfish master, reduction() without its not improving factor) instead of the product of our two clamped ramps. All
+other LMR terms ours (PV divisor, passed pawn, not improving, history); the move count pruning reads the reduction and
+follows it. None of Stockfish's node type terms (cut node, ttPv, tt move, ...).
+- **SPRT 053 against 038** (the d0946c1 binary) at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds
+  −2/+3: **H0 accepted after 1707 games**, W 289 D 1000 L 418.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-053 265091677 nodes.
+- Next (Volker): CLOP of Stockfish's two constants together with our LMR values, then the same test with tuned values.
+
+## 0.5.0-054 — LMR base from two monotone splines over move number and depth
+
+Built on release0.5 d0946c1 (branch `lmr-spline`, the tested commit also as `dead/lmr-spline`). Volker: make the base
+of the late move reduction smoother without copying Stockfish's logarithm. The product of our two clamped linear ramps
+(the move ramp jumped from 23 to 51 between moves 6 and 7) replaced by the product of two monotone cubic splines
+(Fritsch-Carlson, new `fillArrayMonotoneSpline` in eval/array-generator) through five points each, kept as a 64x64
+table: moves 2, 5, 9, 16, 30 with 0, 25, 48, 55, 55 (0 before move 2), depths 1, 4, 8, 15, 30 with 7, 13, 21, 35, 55
+(the last fixed, the product would otherwise have one free factor too many). Start values close to the old ramps but
+without the jump, not tuned. Late move reduction computed from the second move on, futility and move count pruning
+still from the fourth. All other LMR terms unchanged.
+- **SPRT 054 against 038** (the d0946c1 binary) at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3:
+  **H0 accepted after 6285 games**, W 1220 D 3725 L 1340.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-054 214536734 nodes.
+- Next (Volker): CLOP of the nine spline values, then an SPRT with the tuned values.
+
+## 0.5.0-055 — combination of the winners against 038
+
+Branch `combo-winners`: release0.5 with the three branches that won against 038 merged in - 046 (the best move of a
+node in check does not enter the history tables), 050 (loosing captures reduced by 1 ply, no move count pruning for
+captures), 052 (three quarters of Spike's endgame mobility for 0..3 squares of bishop, rook and queen). 051 (own
+history tables for nodes in check) did not win, so 046 is in.
+- **SPRT 055 against 038** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3: **H1 accepted after 5893
+  games**, W 1260 D 3506 L 1127. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-055 183352249 nodes.
+
+## 0.5.0-056 — Stockfish's LMR base with all LMR values tuned
+
+Built on 0.5.0-053 (branch `lmr-sf-base`, also as `dead/lmr-sf-tuned`). After 053 lost with Stockfish's constants,
+Volker: tune Stockfish's two constants together with our LMR values and test again. CLOP of six values at tournament
+depth (Studio, 13.5+0.07, 12 engines, 5000 samples; lmrDivisor fixed at 261, it scales with the four additive values
+and cannot be told apart from them): lnScale 2872 → 2758, base offset 948 → 1441, PV divisor 512 → 536, passed pawn
+divisor add 112 → 120, not improving add 133 → 172, history factor 52 → 71.
+- **SPRT 056 against 038** (the d0946c1 binary) at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds
+  −2/+3: **stopped undecided after 2030 games** (Volker: the question whether Stockfish's base formula is much better
+  than ours is answered), LLR −1.73, W 382 D 1181 L 460.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-056 194406863 nodes.
+
+## 0.5.0-057 — pawn storm with a heavy piece behind, values from a CLOP centred on 0
+
+Built on 0.5.0-055 (branch `pawn-storm-heavy`). Volker: a storming pawn of the attacker counts on its ranks 4 to 6 on
+the three files of the king's wing (A-C or F-H), if no pawn blocks it and a rook or queen of the attacker stands on its
+file behind it; an empty square in front adds half the difference to the next rank (rank 6 none). Midgame only,
+bitboards and five popcounts. With the values at 0 identical to 055 (183352249 nodes).
+- CLOP (Studio, 3000 samples at 2.3+0.005) from 0 with bounds −100..100: R4 −3, R5 −14, R6 −3. **The setup was
+  wrong**: centred on 0 = term off, so with a weak signal the estimate stays near the middle - the values are the
+  midpoint plus noise, not a finding, and half the samples tried the wrong sign.
+- **SPRT 057 against 055** at 2.3+0.005 on the Studio, 12 engines, bounds −2/+3: stopped after 8688 games (testing
+  meaningless values), LLR −2.19, W 2080 D 4424 L 2176.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-057 184539704 nodes.
+- Two more CLOPs with the term switched on were started and stopped after 125 samples each: R4 10 / R5 20 / R6 40
+  (Volker: 10 points do not even move a rook off an open file, worth 18, to support the storm) and R4 25 / R5 40 /
+  R6 60 (Volker: rather a different form).
+
+## 0.5.0-058 — pawn storm as king attack index points
+
+Built on 0.5.0-055 (branch `pawn-storm-heavy`, also as `dead/pawn-storm-index`). Volker: the same storming pawns as in
+057 (ranks 4 to 6 on the side of the board where the attacked king stands - files A-C or F-H, none for a king on D/E -
+not blocked by a pawn, rook or queen behind) add points to the king attack index instead of centipawns: rank 4 = 2,
+rank 5 = 3, rank 6 = 4; an empty square in front adds half the difference to the next rank, the halves summed over all
+pawns and rounded down. Values set by Volker, no CLOP.
+- **SPRT 058 against 055** at 2.3+0.005 on the Studio, 12 engines, bounds −2/+3: **H0 accepted after 3482 games**,
+  W 828 D 1690 L 964.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-058 211588775 nodes.
+
+## 0.5.0-059 — pawn storm as king attack index points 1 / 2 / 2
+
+As 0.5.0-058 (branch `pawn-storm-heavy`) with smaller index points (Volker): rank 4 = 1, rank 5 = 2, rank 6 = 2; with
+an empty square in front rank 4 counts 1.5, rank 5 stays 2.
+- **SPRT 059 against 055** at 2.3+0.005 on the Studio, 12 engines, bounds −2/+3: undecided after 20000 games
+  (LLR 0.54), continued from its state file (Volker: up to 50000): **H0 accepted after 34483 games**,
+  W 8472 D 17434 L 8577. Branch `dead/pawn-storm-index-122`.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-059 185609302 nodes.
+
+## 0.5.0-060 — LMR spline with values read from the running CLOP, made monotone
+
+Built on 0.5.0-054 (branch `lmr-spline`, base 038). Volker: read the values from the CLOP of the nine spline values
+still running on the M4 (at about 2000 of 5000 samples: moves −6.8 / 11.8 / 43.1 / 73.5 / 68.8, depths 9.1 / 19.3 /
+21.2 / 32.5) and made them logical: the move curve must not fall at its end, and move 5 looked too high, pushing move 2
+down. Tested: moves 2 / 5 / 9 / 16 / 30 = −2 / 10 / 40 / 70 / 70, depths 1 / 4 / 8 / 15 = 9 / 19 / 21 / 32 (30 fixed at
+55).
+- **SPRT 060 against 038** (the d0946c1 binary) at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds
+  −2/+3: **H1 accepted after 11791 games**, W 2430 D 7067 L 2294. Result comment on the branch.
+- EPD wmtest depth 18: 0.5.0-038 212113390 → 0.5.0-060 249842910 nodes.
+- 060 is on 038 and lacks 055; next: the spline on 055 (0.5.0-061) against 055.
+
+## 0.5.0-061 — LMR spline on 055 with the CLOP values
+
+Branch `lmr-spline-055`: 0.5.0-055 with the spline LMR merged in (conflict in computeLMR: the loosing capture reduction
+of 050 kept as tested, from the fourth move on). Values from the spline CLOP at 3375 of 5000 samples, rounded, no
+correction needed (both curves rise): moves −7 / 12 / 45 / 71 / 77, depths 9 / 18 / 20 / 31.
+- **SPRT 061 against 055** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **stopped
+  undecided after 7231 games** (Volker: wait for the end of the CLOP, then the final values), LLR 1.01,
+  W 1423 D 4432 L 1374.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-061 207192823 nodes.
+
+## 0.5.0-062 — the child of a reduced late move search is a cut node
+
+Built on 0.5.0-055 (branch `lmr-child-cut`). Volker, as in Stockfish: a move searched with a late move reduction was
+expected to fail low, so its reply is the move expected to cut off. The parent marks the reduced search, the child's
+node type (and the internal iterative reduction, the only reader of cut and all nodes so far) reads it.
+- **SPRT 055 against 062** (Volker: the current version 055 as challenger, the change as baseline, a neutrality check
+  expected to stay undecided, maxgames 50000) at 2.3+0.005 on the Studio, 12 engines, bounds −2/+3: **undecided after
+  50000 games**, LLR 2.73, W 12441 D 25297 L 12262 (from 055's side).
+- Volker: taken over into the branch `lmr-node-types`, which starts with this change and continues with LMR values
+  per node type (PV incl. ttPv, cut, all); if that becomes a dead end, the branch is dropped. Not in release0.5.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-062 216572536 nodes.
+
+## 0.5.0-063 — LMR spline on 055 with Volker's values of 060
+
+Branch `lmr-spline-055`: 0.5.0-055 with the spline LMR (loosing captures as in 050 from the fourth move on) and the
+values Volker set for 060: moves 2 / 5 / 9 / 16 / 30 = −2 / 10 / 40 / 70 / 70, depths 1 / 4 / 8 / 15 = 9 / 19 / 21 /
+32. 060 had won against 038, a proof that does not carry over to 055.
+- **SPRT 063 against 055** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H1 accepted
+  after 3170 games**, W 691 D 1917 L 562. Merged into release0.5 - 063 is the new best version.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-063 206910726 nodes.
+
+## 0.5.0-064 — LMR spline on 055 with the final CLOP values
+
+Branch `lmr-spline-055`: as 063, but with the final values of the spline CLOP (M4, 5000 samples at 19.5+0.1, run on
+base 038, carried over to 055), rounded, no correction needed: moves −7 / 12 / 49 / 71 / 79, depths 9 / 18 / 21 / 26.
+- **SPRT 064 against 055** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3: **stopped after 3701
+  games** (LLR 0.36, W 788 D 2142 L 770) - 063 had become the best version, so 055 was no longer the opponent that
+  counts, and next to 063 (H1 after 3170) the CLOP values lagged far behind. Volker: the values are only the base for
+  the next tuning runs anyway.
+- EPD wmtest depth 18: 0.5.0-055 183352249 → 0.5.0-064 201115178 nodes.
+
+## 0.5.0-065 — LMR tables per node type, PV table tuned
+
+Branch `lmr-node-types` (tag on ad297fa): 063 + the cut node rule of 062 (the child of a reduced late move search is a
+cut node) + three LMR spline tables (PV including tt pv nodes, cut, all) in a constexpr header-only `LmrTable`, a tt pv
+node also takes the PV divisor 512 + the PV table at its CLOP values. The cut and all tables stay at 063's values.
+- CLOP of the PV table (Studio, 5000 samples at 13.5+0.07, ranges centred on 063's values, base b8b6867), rounded,
+  no correction needed (both curves rise): moves 1 / 9 / 36 / 65 / 70, depths 10 / 16 / 24 / 37 (063: −2 / 10 / 40 /
+  70 / 70, 9 / 19 / 21 / 32). A first run of this CLOP was stopped at ~420 samples because tt pv nodes shared the PV
+  table but still took the non PV divisor.
+- **SPRT 065 against 063** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted
+  after 10906 games**, W 2252 D 6284 L 2370. The branch stays as documentation; release0.5 is unchanged.
+- Found meanwhile: in all versions so far the null window child of a PV node is typed as an all node instead of a cut
+  node (Stockfish: `!cutNode`), so below every later move of a PV node cut and all nodes are swapped. 065 still has it;
+  its LMR reads only PV / tt pv versus the rest (cut and all tables equal), so the bug reaches 065 through the internal
+  iterative reduction only, as in 063. Fixed on the branch `lmr-divisors` (397814f).
+- EPD wmtest depth 18: 0.5.0-063 206910726 → 0.5.0-065 247587748 nodes.
+
+## 0.5.0-066 — node types as in Stockfish
+
+Branch `lmr-divisors` (tag on 397814f): 063 + the null window child of a PV node is a cut node instead of an all node
+(Stockfish's `!cutNode`) + the child of a reduced late move search is a cut node (062) + the singular extension
+verification of a PV node stays an all node; the four LMR divisors at 063's values.
+- Measured (30 wmtest positions, depth 14, non PV nodes): share of nodes that fail high - 063: "cut" 50 %, "all"
+  72 %; 066: cut 80 %, all 38 %. 063's cut and all labels are swapped. A test build with the corrected labels and the
+  internal iterative reduction reading "all" instead of "cut" gives 206910726 nodes, identical to 063: the bug is an
+  exact swap, and the IIR - the only reader of the label in 063 - has always reduced the real all nodes.
+- So 066 moves the IIR to the real cut nodes (where Stockfish does it) and adds the 062 rule - not the label fix
+  alone. **SPRT 066 against 063** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **stopped after 1068 games**
+  (LLR −0.77, W 211 D 615 L 245) because of that.
+- EPD wmtest depth 18: 0.5.0-063 206910726 → 0.5.0-066 304063634 nodes.
+
+## 0.5.0-067 — correct cut/all node types, behaviour unchanged
+
+On release0.5, on 063: the non PV child of a PV node is a cut node (Stockfish's `!cutNode`) instead of an all node,
+which had swapped cut and all nodes in every subtree below. The internal iterative reduction - the only reader of the
+type - now asks for an all node and so reduces exactly the nodes it reduced before (the real all nodes).
+- Behaviour-neutral: EPD wmtest depth 18 206910726 nodes, identical to 0.5.0-063. No SPRT.
+
+## 0.5.0-068 — singular extension verification of a PV node is an all node
+
+On 067: `se()` sets the node up again with `setFromParentNode`, which derives its type from the parent - since 067 a PV
+node became a cut node there. As in Stockfish (`cutNode` passed on unchanged), the verification of a PV node is now an
+all node; a non PV node keeps its own type.
+- **SPRT 068 against 067** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted
+  after 10852 games**, W 2155 D 6425 L 2272. Commit moved to `dead/se-all-node` and reverted on release0.5.
+- Measured on 067 (30 wmtest positions, depth 16): the verification searches of PV nodes hold 2.3 % of all nodes.
+- EPD wmtest depth 18: 0.5.0-067 206910726 → 0.5.0-068 211860495 nodes.
+
+## 0.5.0-069 — LMR divisors per node type
+
+Branch `lmr-divisors-067`, on 067: one LMR divisor per node type instead of PV / non PV - PV 620, tt pv 432, cut 207,
+all 280 (before: PV 512, all others 261). The split itself with the old values is node-identical to 067 (206910726).
+- CLOP (Linux, 4000 samples at 29+0.15, node types as in Stockfish, start values PV 512, tt pv 512, cut 261, all 261
+  in the middle of their ranges): PV 619.8, tt pv 432.0, cut 206.9, all 279.6, rounded, no correction needed (PV
+  reduced least, then tt pv, all, cut most).
+- **SPRT 069 against 067** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3: **H1 accepted after 9596
+  games**, W 2175 D 5389 L 2032.
+- EPD wmtest depth 18: 0.5.0-067 206910726 → 0.5.0-069 286579731 nodes.
+
+## 0.5.0-070 — 068 plus internal iterative reduction in cut nodes
+
+On 067: the singular extension verification of a PV node is an all node (068, re-applied) and the internal iterative
+reduction moves from the real all nodes to the real cut nodes, as in Stockfish (`!allNode`). With it all node types are
+right and the IIR reduces where Stockfish reduces (Volker: test the IIR move on 068, since 068's change interacts with
+the IIR).
+- **SPRT 070 against 067** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted
+  after 2503 games**, W 443 D 1492 L 568. Both commits moved to `dead/iir-cut` and reverted on release0.5 (code = 067).
+- EPD wmtest depth 18: 0.5.0-067 206910726 → 0.5.0-070 324621097 nodes.
+
+## 0.5.0-071 — internal iterative reduction in cut and all nodes
+
+On 067: the IIR reduces cut and all nodes instead of the real all nodes only (067, inherited from the swapped node
+types). 070 (cut nodes only, as Stockfish) had lost; the guess behind 071 was that in Qapla the reduction in all nodes
+saves most - Stockfish gets that saving from its LMR (allNode term). TODO in the code: test an all node reduction in the
+LMR.
+- **SPRT 071 against 067** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H1 accepted
+  after 3706 games**, W 820 D 2197 L 689. Stays on release0.5. Combined with 069 as 072 (SPRT against 069 on Linux).
+- EPD wmtest depth 18: 0.5.0-067 206910726 → 0.5.0-071 180811530 nodes.
+
+## 0.5.0-072 — 069 plus internal iterative reduction in cut and all nodes
+
+Branch `lmr-divisors-067`, on 069 (LMR divisors per node type): the IIR reduces cut and all nodes instead of the real all
+nodes only - the change of 071, which won against 067.
+- **SPRT 072 against 069** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3: **H1 accepted after 3900
+  games**, W 956 D 2127 L 817. Merged into release0.5 - 072 is the new best version (code identical to the tag).
+- EPD wmtest depth 18: 0.5.0-069 286579731 → 0.5.0-072 235507760 nodes.
+
+## 0.5.0-073 — LMR search terms by node type and tt capture
+
+Branch `lmr-terms-072`, on 072: between the move count pruning and the late move reduction search, the reduction of
+the search (computeLMR now in 1/128 ply; the pruning still reads whole plies) gets terms in 1/128 ply, quiet moves
+only, reduction >= 0, never below depth 1: tt pv −56, PV −69, cut +117, all +29, tt move is a capture +123. All
+terms 0 are node-identical to the version without them.
+- CLOP (Studio, 5000 samples at 13.5+0.07, base 069, start values tt pv −128, PV −64, cut +128, all +32, tt capture
+  +128 in the middle of their ranges): −55.5 / −69.0 / +117.0 / +28.6 / +123.0, rounded, no correction needed;
+  carried over to 072.
+- **SPRT 073 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted
+  after 7505 games**, W 1634 D 4111 L 1760. Kept as `dead/lmr-search-terms`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-073 269545240 nodes.
+
+## 0.5.0-074 — move time factor by how expected the position is
+
+Branch `time-expectation`, on 072 (Volker 2026-11-25): the tt keeps, once for the whole table, the root, the
+position after the move played and the one after the expected reply of the last search, plus the depth of the reply
+position (all 0 after clear, i.e. a new game). Before a search the position is classified - new game / expected (one
+of the three) / known (tt pv entry deeper than reply depth − 2) / unexpected - and the computed move time is
+multiplied by a factor per class, in 1/128. Settable by UCI (16..512).
+- CLOP (Linux, 20+0.1, 15 parallel, base 072, start values 160 / 96 / 112 / 160 in the middle of their ranges),
+  stopped by Volker at 3250 of 4000 samples: new game 172.9, expected 115.7, known 128.7, unexpected 164.5 - the
+  defaults of 074, rounded. Plausible: less time when the position was expected, about the same when known, more
+  when unexpected and on the first move.
+- No SPRT (Volker): self play predicts the reply more often than other engines do, so the factors go into the large
+  tournament with the CLOP directions amplified (×1, ×2, ×3 of the distance to 128).
+- Search unchanged: EPD wmtest depth 18 235507760 nodes, as 072.
+
+## 0.5.0-075 — LMR search terms with the IIR in cut nodes only
+
+Branch `lmr-iir-cut`, on 073 (Volker 2026-11-25): the internal iterative reduction leaves all nodes out again, as in
+Stockfish, and the all nodes are to get their saving from the LMR term instead. Cut and all re-tuned together, the
+rest at 073's values (divisors PV 620, tt pv 432; terms tt pv −56, PV −69, tt capture +123).
+- CLOP (Studio, 4000 samples at 13.5+0.07, centred on 073's values: cut divisor 207, all divisor 280, cut term 117,
+  all term 29): cut divisor 203.7, all divisor 263.9, cut term 114.9, all term 52.2, rounded to 204 / 264 / 115 / 52,
+  no correction needed.
+- **SPRT 075 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3: **H0 accepted
+  after 2978 games**, W 612 D 1621 L 745. Kept as `dead/lmr-iir-cut`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-073 269545240 → 0.5.0-075 381446655 nodes (072: 235507760).
+
+## 0.5.0-076 — 073 with cut/all LMR divisors and terms re-tuned
+
+Branch `lmr-terms-retune`, on 073 (IIR in cut and all nodes, as 072), Volker 2026-11-26: cut and all tuned again after
+075 (IIR in cut nodes only) had lost.
+- CLOP (Studio, 13.5+0.07, opening seed 112601, centred on 073: cut divisor 207 [107..307], all divisor 280
+  [180..380], cut term 117 [17..217], all term 29 [−71..129]), stopped by Volker at 1825 of 4000 samples: 167.8 /
+  252.4 / 116.9 / 20.8 → cut divisor 168, all divisor 252, cut term 117, all term 21.
+- **SPRT 076 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112611: **H0 accepted after 7235 games**, W 1576 D 3957 L 1702. Kept as `dead/lmr-terms-retune`.
+- The term ranges kept the terms far below Stockfish's size (cut +3.9 plies there); a CLOP with the terms at Stockfish
+  size follows (branch `lmr-terms-sf`).
+- EPD wmtest depth 18: 0.5.0-073 269545240 → 0.5.0-076 280091204 nodes.
+
+## 0.5.0-077 — 073 with cut/all LMR divisors and terms re-tuned from Stockfish-size start values
+
+Branch `lmr-terms-sf`, on 076 (Volker 2026-11-26): the same four values as 076, the terms now started at Stockfish
+size, the ranges set around those start values; the rest at 073's values (divisors PV 620, tt pv 432; terms tt pv
+−56, PV −69, tt capture +123; IIR in cut and all nodes).
+- CLOP (Studio, 4000 samples at 13.5+0.07, opening seed 112621: cut divisor 168 [68..268], all divisor 252
+  [152..352], cut term 512 = 4 plies [256..768], all term 64 [0..128]): 195.3 / 249.6 / 445.6 / 83.4 → cut divisor
+  195, all divisor 250, cut term 446 (3.5 plies), all term 83, no correction needed.
+- **SPRT 077 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112631: **H0 accepted after 4461 games**, W 911 D 2511 L 1039. Kept as `dead/lmr-terms-sf`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-076 280091204 → 0.5.0-077 232431723 nodes.
+
+## 0.5.0-078 — singular extension also in non pv nodes that ever were on the PV
+
+Branch `se-ttpv`, on 072 (Volker 2026-11-27): the singular extension, so far computed in PV nodes only, also in non
+pv nodes with the tt pv bit (Stockfish's ttPv), with the non pv margins (0 + 4 · depth); the tt move depth (depth − 6)
+and the search depth of the other moves (depth / 2) are shared with the PV nodes and unchanged. Multi cut stays off.
+Switch `DO_SE_IN_TT_PV` in search-config.h.
+- **SPRT 078 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112651: **H0 accepted after 3542 games**, W 721 D 1971 L 850. Kept as `dead/se-ttpv`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-078 276263167 nodes.
+
+## 0.5.0-079 — singular extension also in cut nodes
+
+Branch `se-cut`, on 072 (Volker 2026-11-27): the singular extension, so far computed in PV nodes only, also in cut
+nodes, with the non pv margins (0 + 4 · depth); the tt move depth (depth − 6) and the search depth of the other moves
+(depth / 2) are shared with the PV nodes and unchanged. Multi cut stays off. Switch `DO_SE_IN_CUT` in
+search-config.h.
+- **SPRT 079 against 072** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112641:
+  **H0 accepted after 890 games**, W 137 D 480 L 273. Kept as `dead/se-cut`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-079 447762137 nodes.
+
+## 0.5.0-080 — forward futility depth factor per game phase
+
+Branch `ff-depth-phase`, on 072 (Volker 2026-11-28): the depth factor of the forward futility margin gets a midgame and
+an endgame value, mixed by `Eval::computeMidgameV2InPercent` (made public for it); both at 90 identical to 072.
+- CLOP (Studio, 3000 samples at 13.5+0.07, base 072, each 90 in the middle of 0..180, seed 112671): midgame 107.5,
+  endgame 113.0 → 107 / 113.
+- **SPRT 080 against 072** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112691:
+  **stopped undecided by Volker after 8460 games**, W 1836 D 4780 L 1846 - the two values ended too close to each other
+  for a real difference between the phases. Kept as `dead/ff-depth-phase`; release0.5 unchanged.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-080 268491558 nodes.
+
+## 0.5.0-081 — SEE pruning of loosing captures
+
+Branch `see-capture`, on 072 via `see-pruning` (Volker 2026-11-28): from the second move on, a capture the move
+ordering deferred as loosing is skipped when its exchange value is below −seePruneCapture · depth, as Stockfish's SEE
+pruning of captures. The value comes from the ordering: it now computes the exchange value with an open window instead
+of a test against 0 (same decision, node count identical to 072) and keeps it in the weight of the deferred capture; a
+pawn defended capture carries the captured piece less the capturing one. Not in a mate defence, not with pawns only,
+never for promotions.
+- CLOP (Linux, 2000 samples at 29+0.15, base 072, Stockfish's 177 scaled to a pawn of 100 = 85 in the middle of 0..170,
+  seed 112681): 113.9 → 114.
+- **SPRT 081 against 072** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112711:
+  **H1 accepted after 2817 games**, W 685 D 1580 L 552. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-072 235507760 → 0.5.0-081 200375839 nodes.
+
+## 0.5.0-082 — SEE pruning of quiet moves
+
+Branch `see-quiet`, on 081 (Volker 2026-11-28): from the second move on, a quiet move (no capture, no check, no
+promotion) is skipped when its exchange value - computed for it, by a SEE of its own per search thread - is below
+−seePruneQuiet · lmrDepth², lmrDepth = max(0, depth − 1 − its late move reduction), as Stockfish's SEE pruning of quiet
+moves. Not in a mate defence, not with pawns only.
+- CLOP (Studio, 2000 samples at 13.5+0.07, base 072 - started before 081 was decided -, Stockfish's 23 scaled to a pawn
+  of 100 = 11 in the middle of 0..22, seed 112701): 13.7 → 14.
+- **SPRT 082 against 081** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112731:
+  **H1 accepted after 11181 games**, W 2492 D 6336 L 2353. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-082 158573037 nodes.
+- **Closing run of the SEE pruning series** (CLAUDE.md, more than two SPRTs for one item): 082 against 072, the
+  version the series started from, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112751:
+  **H1 accepted after 1770 games**, W 451 D 999 L 320.
+
+## 0.5.0-083 — SEE pruning of non capturing checks
+
+Branch `see-check`, on 081 (Volker 2026-11-28): from the second move on, a non capturing check is skipped when its
+exchange value - computed for it - is below −seePruneCheck · depth, as Stockfish's SEE pruning of checks. Not in a mate
+defence, not with pawns only, never for promotions.
+- CLOP (Linux, 2000 samples at 29+0.15, base 081, Stockfish's 177 scaled to a pawn of 100 = 85 in the middle of 0..170,
+  seed 112721): 77.1 → 77.
+- **SPRT 083 against 081** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112741:
+  **H1 accepted after 17755 games**, W 4011 D 9880 L 3864. Started before 082 was decided, so against 081; not merged
+  as it is - the check pruning is put on 082 and tested against it (0.5.0-085).
+- EPD wmtest depth 18: 0.5.0-081 200375839 → 0.5.0-083 169310667 nodes.
+
+## 0.5.0-084 — undoMove restores the attack masks (quiescence futility fix)
+
+Branch `undo-attack-masks`, on 082 (Volker 2026-11-29): `undoMove` restores the attack masks of both colours from the
+snapshot. The quiescence futility's exchange value precheck read `attackMask[opponent]` left behind by the search of
+the previous capture; with the fix it reads the masks of its own position. Only the quiescence reads the masks after
+an undo, so only it changes.
+- **SPRT 084 against 082** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112761: **stopped undecided by Volker after 14302 games**, LLR −2.05, W 3024 D 8175 L 3101. Kept as
+  `dead/undo-attack-masks`.
+- The same correction without touching `undoMove` - the quiescence keeps the opponent's attacks before its move loop -
+  is branch `qs-attack-mask-082` (on 082) and `qs-attack-mask` (on release0.5): node count identical to 084.
+- Speed, Studio, wmtest depth 18 single threaded, interleaved 082 / 084 / kept mask three times: nodes per second
+  4.72 / 4.71 / 4.71 M - the same; neither implementation costs speed.
+- EPD wmtest depth 18: 0.5.0-082 158573037 → 0.5.0-084 165265529 nodes.
+
+## 0.5.0-085 — SEE pruning of non capturing checks on 082
+
+Branch `see-check-082`: the check pruning of 083 (−77 · depth, H1 against 081) put on 082, the best version once 083
+was decided.
+- **SPRT 085 against 082** (release0.5) at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed
+  112771: **H1 accepted after 5351 games**, W 1286 D 2917 L 1148. Merged into release0.5. All three kinds of the SEE
+  pruning series are in; no second closing run (Volker: each step won against its predecessor, 081 → 082 → 085, and
+  082 passed the closing run against 072).
+- EPD wmtest depth 18: 0.5.0-082 158573037 → 0.5.0-085 140261292 nodes.
+
+## 0.5.0-086 — captures of advanced passed pawns are never pruned
+
+Branch `pp-capture-085`, on 085 (Volker 2026-11-30): a capture of an opponent's passed pawn on its 5th to 7th rank
+(no pawn of the capturing side ahead of it on its own or an adjacent file, en passant excluded) is never pruned - not by the futility of the move
+loop, not by the SEE pruning, not by the futility of the quiescence. The exchange value knows only the material of
+such a pawn. The passed pawn test is a bitboard helper in `search/passedpawn.h`, not taken from the eval.
+- **SPRT 086 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112801: **H0 accepted after 11689 games**, W 2403 D 6764 L 2522. Kept as `dead/pp-capture-085`.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-086 142975444 nodes.
+
+## 0.5.0-087 — SEE pruning margins tuned together
+
+Branch `see-retune-085`, on 085 (Volker 2026-11-30): the three SEE pruning margins of 085 tuned in one CLOP run
+(Linux, 29+0.15, 30 engines, base 085, each margin at its 085 value in the middle of its range: capture 114 in
+0..228, quiet 14 in 0..28, check 77 in 0..154, opening seed 112781). Volker had the SPRT started with the values at
+1975 of 3500 samples, as they barely moved any more: capture 140, quiet 18, check 76. The run ended at 3500 samples
+with capture 140.1, quiet 18.2, check 83.1.
+- **SPRT 087 against 085** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112811:
+  **H0 accepted after 6400 games**, W 1318 D 3641 L 1441. Kept as `dead/see-retune-085`.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-087 141092402 nodes.
+
+## 0.5.0-088 — bishop moves generated before rook moves
+
+Branch `gen-bishop-first`, on 085 (Volker 2026-12-01). Captures are ordered by the value of the victim (plus 10 for a
+recapture), ties keep the generation order - which was pawn, knight, rook, bishop, queen, king, so a rook took before
+a bishop on the same victim. Now bishop before rook: the cheaper attacker first. Quiet moves of equal history weight
+change their order as well.
+- **SPRT 088 against 085** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, opening seed 112831:
+  **undecided after 20000 games**, LLR +0.69, W 4351 D 11347 L 4302. Taken as a fix of the ordering (Volker: an
+  undecided result keeps it) and put on release0.5 (089) without a run of its own there.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-088 141525835 nodes.
+
+## 0.5.0-089 — null move reduction in the form of Stockfish 11, tuned
+
+Branch `nullmove-sf`, on 085 (Volker 2026-12-01). The constant reduction of 4 plies and the verification of every
+cutoff are replaced by R = (a + b · depth + min(c · (eval − beta), cap)) / 1024 and a verification from depth v on
+(Stockfish 11: 3.3 + depth / 3.8 + min((eval − beta) / 192, 3), verification from depth 13). The reformulation alone
+(fc8991e, defaults a 4096, b c cap v 0) has the node count of 085 with the tuning flag off and on.
+- CLOP on the Studio, 13.5+0.07, 12 engines, 5000 samples, base 085, each value started at its Stockfish 11 value in
+  the middle of 0..2x (a 3390, b 270, c 11, cap 3072, v 13), opening seed 112821: a 2847, b 307, c 10.7, cap 3157,
+  v 18.4. Rounded; v set to 10 (Volker: verification is kept for zugzwang positions, never below 10).
+- **SPRT 089 against 085** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112851: **H1 accepted after 1524 games**, W 420 D 815 L 289. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-085 140261292 → 0.5.0-089 115312549 nodes.
+
+## 0.5.0-090 — null move verification from depth 18
+
+Branch `nullmove-verify18`, on 089 (Volker 2026-12-01): the verification from depth 18, the value the CLOP of 089 found,
+instead of the 10 Volker set (verification is kept for zugzwang positions; the question was whether 10 costs
+something relevant).
+- **SPRT 090 against 089** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds **0/+10**, opening seed
+  112861: **H0 accepted after 6096 games**, W 1277 D 3533 L 1286. The verification from depth 10 stays. Kept as
+  `dead/nullmove-verify18`. Note: 089 and 090 both carry the bug of the failed verification (fixed in 0.5.0-092),
+  which 089 meets more often as it verifies more.
+- EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-090 116767632 nodes.
+
+## 0.5.0-091 — null move reduction without the eval margin share (not run)
+
+Tag on 089: R = (2847 + 307 · depth) / 1024, the eval margin share removed (Volker 2026-12-01). Not run on 089: the
+null move verification bugs found meanwhile came first. The same change ran on the fixed base as 0.5.0-095.
+
+## 0.5.0-092 — the null move verification restores the node state
+
+Branch `nullmove-verify-fix`, on 089 (found by Fable 5.2, 2026-12-01): the verification `negaMaxPreSearch` searches the
+same node again and its `setFromParentNode` / `probeTT` overwrote the node. After a failed verification the node went
+on with adjustedEval NO_VALUE (the move loop futility cut every quiet move from the fourth on at a remaining depth
+below 7), isImproving false, the depth of the verification (also in its tt entry), the tt flags of that depth and a
+consumed pvMove. Now the node state is saved before and restored after the verification.
+- **Bug fix SPRT, the buggy 089 against 092** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112871: **stopped undecided after 23748 games** (Volker), LLR −1.99, W 4980 D 13724
+  L 5044 (089's view). The fix stays (bug fix rule) and is merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-089 115312549 → 0.5.0-092 114943814 nodes.
+
+## 0.5.0-093 — quiescence attack mask fix with a futility margin per captured piece
+
+Branch `qs-fix-092`, on 092 (Volker 2026-11-30 / 12-01): the exchange value precheck of the quiescence futility read
+`position.attackMask[opponent]`, which the search of the previous capture had overwritten; the fix keeps the
+opponent's attacks before the move loop. With the fix, the single safety margin 50 is replaced by one per captured
+piece, tuned on the fix: pawn 58, knight 54, bishop 58, rook 34, queen 58.
+- CLOP on Linux, 29+0.15, 30 engines, 5000 samples, each at 50 in the middle of 0..100, opening seed 112841: pawn 58.0,
+  knight 53.8, bishop 58.0, rook 33.6, queen 57.8.
+- **Bug fix SPRT, the buggy 092 against 093** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112881 (paused for Volker's tournament at 29249 games, then continued): **H1 accepted
+  for the buggy 092 after 29704 games**, W 6552 D 16758 L 6394 (092's view). By the bug fix rule the fix is blocked;
+  the work continues on the fixed version (branch kept).
+- EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-093 112836155 nodes.
+
+## 0.5.0-094 — the null move verification really searches without null moves
+
+Branch `nullmove-verify-flag`, on 092 (Volker 2026-12-02): `isVerifyingNullmove` was set before `negaMaxPreSearch`,
+whose `setFromParentNode` copied the parent's `false` over it, so the verification searched with null moves. The flag
+is now set inside `negaMaxPreSearch` after `setFromParentNode`.
+- **Bug fix SPRT, the old 092 as challenger against 094** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds
+  −2/+3, maxgames 50000, opening seed 112891: **H1 accepted for the old 092 after 30918 games**, W 6679 D 17718 L 6521
+  (092's view). By the bug fix rule the fix would be blocked; Volker 2026-12-04: merged into release0.5 anyway
+  ("ich will Verifikation", the verification is meant to cost something).
+- EPD wmtest depth 18: 0.5.0-092 114943814 → 0.5.0-094 116046796 nodes.
+
+## 0.5.0-095 — null move reduction without the eval margin share
+
+Branch `nullmove-no-eval-095`, on release0.5 4d918d3 (089 + 088 + 092), Volker 2026-12-01: R = (2847 + 307 · depth) /
+1024, the eval margin share of 089 removed.
+- **SPRT 095 against release0.5 4d918d3** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112901:
+  **stopped by Volker after 224 games** (he had taken the eval share for already rejected; it is part of 089, which
+  won its SPRT). Kept as `dead/nullmove-no-eval-095`.
+- EPD wmtest depth 18: release0.5 4d918d3 109623880 → 0.5.0-095 134756742 nodes.
+
+## 0.5.0-096 — tournament candidate
+
+Tag on release0.5 4dfd4f1 (Volker 2026-12-02): 089 (null move reduction tuned) + 088 (bishop before rook) + 092 (the
+null move verification restores the node state), built on Linux (clang 18) and put into ~/chess/release05/versions as
+Qapla_0.5.0-096 for the qcg tournament. No SPRT of its own; the parts were tested as listed above.
+- EPD wmtest depth 18: 109623880 nodes (Linux and Studio alike).
+
+## 0.5.0-097 — an imbalance table of its own for the endgame
+
+Branch `imbalance-eg-2`, on 096 (Volker 2026-12-01/02): the analysis of the Spike games (test/eval-weakness/
+piece-vs-pawns.py, part-03b, 191108 endgames) showed that Qapla rated the side with pawns for a minor piece too high
+in the endgame, by more the more pawns it had. The imbalance gets one coefficient table for the midgame and one for the
+endgame, mixed by the game phase; the endgame table started as a copy (node count identical to 096 with the tuning
+flag off and on). Tuned in the endgame table: the pawn coefficients of knight, bishop and rook.
+- CLOP round 1 on the Studio (each in 0..2x of its value) stopped by Volker at 875 samples: the ranges could move the
+  value of e.g. R+B+P against R+4P by at most about 25 cp.
+- CLOP round 2 on the Studio, 13.5+0.07, 12 engines, 5000 samples, all six starting at 100 in −100..300 (Volker),
+  opening seed 112921: own pawns with knight 125.1, bishop 53.4, rook 28.4; opponent pawns against knight 81.7,
+  bishop 126.4, rook 175.5 (before 86 / 9 / 60 and 23 / 51 / −18). R+B+P against R+4P now about +62 cp for the piece
+  side (before −1 cp).
+- **SPRT 097 against 096** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed
+  112931: **H1 accepted after 5776 games**, W 1324 D 3263 L 1189. Merged into release0.5.
+- EPD wmtest depth 18: 0.5.0-096 109623880 → 0.5.0-097 116813346 nodes.
+
+## 0.5.0-098 — quiescence: pawn captures without exchange value
+
+Branch `qs-fix-pawn-098`, on 093 (Volker 2026-12-03): after 093 lost, a pawn capture counts with the whole pawn in the
+quiescence futility, without an exchange value (the bug only ever made the futility prune less).
+- **Bug fix SPRT, the buggy 092 against 098** at 29+0.15 on Linux, 30 engines, bounds −2/+3, opening seed 112941:
+  **stopped by Volker after 1434 games**, LLR +1.37, W 346 D 805 L 284 (092's view). Kept as `dead/qs-fix-pawn-098`.
+- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-098 141603356 nodes.
+
+## 0.5.0-099 — quiescence: defenders used twice keep the full victim value
+
+Branch `qs-fix-overload-099`, on 093 (Volker 2026-12-02/03): the exchange computation collects the defenders it used;
+when a capture's exchange needs a defender that an earlier capture of the same node already used (overload), the
+capture keeps the full victim value in the quiescence futility.
+- **Bug fix SPRT, the buggy 092 against 099** at tournament depth, 29+0.15 on Linux, 30 engines, bounds −2/+3,
+  maxgames 50000, opening seed 112951: **H1 accepted for the buggy 092 after 11234 games**, W 2537 D 6306 L 2391
+  (092's view). The fix is blocked. Volker 2026-12-03: the bug stays, documented at the exchange precheck in
+  search/see.h; `qs-fix-092` (093) and `qs-fix-overload-099` kept as `dead/qs-fix-092` and `dead/qs-fix-overload-099`.
+- EPD wmtest depth 18: 0.5.0-093 112836155 → 0.5.0-099 120220298 nodes.
+
+## 0.5.0-100 — the endgame pawn coefficients in the midgame imbalance table as well
+
+Branch `imbalance-mg-same`, on 097 (Volker 2026-12-03: are two tables needed?): the midgame table gets the same pawn
+coefficients of knight, bishop and rook as the endgame table of 097 (125 / 53 / 28 and 82 / 126 / 176).
+- **SPRT 100 against 097** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, opening seed 112961:
+  **H0 accepted after 1542 games**, W 350 D 696 L 496. The two tables stay. Kept as `dead/imbalance-mg-same`.
+- EPD wmtest depth 18: 0.5.0-097 116813346 → 0.5.0-100 127700334 nodes.
+
+## 0.5.0-101 — endgame imbalance of knight, bishop and rook against each other, wide CLOP with a random opponent
+
+Branch `imbalance-eg-minor-101`, on release0.5 89cd626 (097 + 094). Method test (Volker 2026-12-04): the first CLOP of
+the six endgame coefficients (own BN/RN/RB, opponent BN/RN/RB) with ranges code value ±200 was stopped at ~3500 samples -
+no estimate moved more than ~2.4 cp from its start. Second CLOP on Linux: all six in −2000..2000, the fixed opponent
+playing with random values (−158/−544/−581, 33/−596/317) instead of the code values, 29+0.15, 30 engines, 5000 samples,
+seed 112991 (UCI limits widened to ±3000 for it): own BN −193, RN −126, RB −291; opponent BN −47, RN 46, RB −309
+(before 40 / 42 / 83 and 5 / −18 / −47). A control CLOP on the Studio with the opponent at 0 gave 0.5.0-102.
+- SPRT 101 against release0.5 at 29+0.15 on Linux (seed 113001): stopped after ~3960 games (LLR −0.15) as too slow; the
+  imbalance does not depend on the search depth, so the ini time control is the right one (Volker 2026-12-05).
+- **SPRT 101 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113021: **undecided after 20000 games**, LLR +0.85, W 5373 D 9317 L 5310. Kept as `dead/imbalance-eg-minor-101` (Volker 2026-12-05: imbalance tuning ends).
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-101 106572708 nodes.
+
+## 0.5.0-102 — endgame imbalance of knight, bishop and rook against each other, wide CLOP with the opponent at 0
+
+Branch `imbalance-eg-minor-102`, on release0.5 89cd626 (097 + 094). Control run to 0.5.0-101: CLOP on the Studio, all six
+coefficients in −2000..2000, the fixed opponent at 0 for all six, 13.5+0.07, 12 engines, 5000 samples, seed 112991:
+own BN −229, RN −113, RB 270; opponent BN −114, RN −339, RB −181 (before 40 / 42 / 83 and 5 / −18 / −47; 101 had
+−193 / −126 / −291 and −47 / 46 / −309).
+- **SPRT 102 against release0.5 89cd626** at 5+0.01 on the Studio, 12 engines, bounds −2/+3, maxgames 20000, opening
+  seed 113031: **no H1** - ended by Volker at 19187 games, where H1 was out of reach (LLR −1.29, W 4618 D 9908 L 4661).
+  Kept as `dead/imbalance-eg-minor-102` (Volker 2026-12-05: imbalance tuning ends).
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-102 112195776 nodes.
+
+## 0.5.0-103 — midgame imbalance of knight, bishop and rook against pawns from the CLOP
+
+Branch `imbalance-mg-pawns-103`, on release0.5 89cd626 (097 + 094). CLOP of the six midgame pawn coefficients on the
+Studio (2026-12-03/04), base 097, 13.5+0.07, 12 engines, 5000 samples, all starting at 50 in −150..250 (Volker; a first
+try at 100 in −100..300 stopped after 20 min), seed 112971: own NP 29.6, BP 14.8, RP 31.9; opponent NP 59.7, BP 19.7,
+RP 10.5 (before 86 / 9 / 60 and 23 / 51 / −18). Rounded to 30 / 15 / 32 and 60 / 20 / 10.
+- **SPRT 103 against release0.5** (binary of 3d853c5, plays as 89cd626) at 5+0.01 on the M4, 8 engines, bounds −2/+3,
+  maxgames 20000, opening seed 113041: **undecided after 20000 games**, LLR −1.17, W 4956 D 10052 L 4992. Kept as
+  `dead/imbalance-mg-pawns-103` (Volker 2026-12-05: imbalance tuning ends).
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-103 119354720 nodes.
+
+## 0.5.0-104 — endgame imbalance of knight, bishop and rook against each other at arbitrary ±300 (test)
+
+Branch `imbalance-eg-minor-chaos-104`, on release0.5 89cd626. Test (Volker 2026-12-05) whether the group carries
+strength at all, after 101 and 102 (two CLOP results 15-35 cp apart) gave no decision against the baseline: the six
+coefficients set to alternating ±300 (own BN −300, RN +300, RB +300; opponent BN +300, RN −300, RB −300).
+- **SPRT 104 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113051: **H0
+  accepted after 4018 games**, W 1004 D 1864 L 1150. Test only, not meant for merging.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-104 116587394 nodes.
+- Kept as `dead/imbalance-eg-minor-chaos-104` (Volker 2026-12-05: imbalance tuning ends).
+
+## 0.5.0-105 — endgame imbalance, opponent knight/bishop/rook from the CLOP with ten times the range
+
+Branch `imbalance-eg-opp-105`, on release0.5 (play as 89cd626). CLOP on the Studio (2026-12-05) of the three endgame
+opponent values only, own values at the code: −20000..20000 (UCI limits ±30000), opponent at the code values, 5+0.01
+(not scaled to the Studio), 12 engines, 4000 samples, seed 113061: opponent BN 70, RN 20, RB −199 (before 5 / −18 /
+−47).
+- **SPRT 105 against release0.5 89cd626** at 5+0.01 on the Studio (not scaled), 12 engines, bounds −2/+3, opening seed
+  113071: **H0 accepted after 12283 games**, W 2878 D 6402 L 3003.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-105 108014636 nodes.
+- Kept as `dead/imbalance-eg-opp-105` (Volker 2026-12-05: imbalance tuning ends).
+
+## 0.5.0-106 — endgame imbalance, opponent knight/bishop/rook from the repeated CLOP with ten times the range
+
+Branch `dead/imbalance-eg-opp-106`, on release0.5 (play as 89cd626). Repetition of the 0.5.0-105 CLOP on Linux with
+another seed (113081), otherwise identical (opponent values only, −20000..20000, 5+0.01, 30 engines, 4000 samples):
+opponent BN 148, RN −26, RB −11 (before 5 / −18 / −47; the Studio run gave 70 / 20 / −199).
+- **SPRT 106 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113091: **undecided after 20000 games**, LLR +0.36, W 5278 D 9482 L 5240. A confirmation run on the Studio (same
+  values, unscaled 5+0.01, seed 113101) was stopped at 2047 games (LLR −0.41) once H1 was out of reach on Linux.
+- EPD wmtest depth 18: release0.5 89cd626 118765927 → 0.5.0-106 116239482 nodes.
+- Kept as `dead/imbalance-eg-opp-106` (Volker 2026-12-05: imbalance tuning ends).
+
+## 0.5.0-107 — two passed pawns far apart in pawn endgames
+
+Branch `dead/pawn-separated-passers-107`, on release0.5 (play as 89cd626). Volker 2026-12-05 saw Qapla misjudge passed
+pawns on both wings. In pawn endgames (K+Ps against K+Ps) a bonus for the two outermost passed pawns of a side: 30 per
+file between them (minus one) times the progress of the less advanced one, plus 100 times that progress when it is not
+larger than the file distance (smaller, if the opponent is to move) - the lone king cannot reach both.
+- **SPRT 107 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, opening seed 113111: **H0
+  accepted after 17613 games**, W 4591 D 8304 L 4718. Moved to `dead/pawn-separated-passers-107`.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-107 119119742 nodes.
+
+## 0.5.0-108 — outside passed pawn, tables taken over
+
+Branch `dead/pawn-outside-passer-108`, on release0.5 (play as 89cd626). A passed pawn far from the opponent king gets
+material factor × file factor × rank factor, midgame and endgame alike (factors 0,0,0,1,2,3,5,8 by opponent material
+points / files to the opponent king, 0,1,1,2,2,4,6,6 by rank); also with pieces on the board.
+- **SPRT 108 against release0.5 89cd626** at 2.3+0.01 on the Studio, 12 engines, bounds −2/+3, opening seed 113121:
+  undecided at 20000 games (LLR +2.01), continued towards 30000 and stopped by Volker at 29156 games, LLR −1.12,
+  W 7795 D 13541 L 7820: **no H1**. The continuation was a mistake - H1 was hardly reachable and the reformulated,
+  tuned form (0.5.0-110) already ran. Moved to `dead/pawn-outside-passer-108`.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-108 115111242 nodes.
+
+## 0.5.0-109 — outside passed pawn as splines, endgame only (CLOP base)
+
+Branch `pawn-outside-passer-spline-109`, on release0.5. Volker's reformulation of 108: material factor out, endgame
+only (the game phase takes its role), file value × rank value / 16, both monotone splines through 0 and two points;
+the file value at 7 files is fixed at 40 so that file and rank cannot scale against each other. Start values fitted
+to 108 with a knight on the board (largest deviation ~18 cp): file 10 at 4 files, rank 32 / 96 at index 4 / 6.
+No SPRT of its own; the CLOP ran on it.
+- CLOP on Linux, 5+0.01, 30 engines, 3000 samples, seed 113131, file P4 0..40, rank P4 0..160, rank P6 0..400:
+  file P4 10.5, rank P4 26.7, rank P6 168.7.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-109 118021429 nodes.
+
+## 0.5.0-110 — outside passed pawn as splines with the CLOP values
+
+Branch `pawn-outside-passer-110`, on 0.5.0-109: file 0 / 10 / 40 at 0 / 4 / 7 files, rank 0 / 27 / 169 at index
+0 / 4 / 6 (CLOP on 109), endgame only.
+- **SPRT 110 against release0.5 89cd626** at 5+0.01 on Linux, 30 engines, bounds −2/+3, maxgames 20000, opening seed
+  113141: **undecided after 20000 games**, LLR −0.41, W 5724 D 8552 L 5724.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-110 116022448 nodes.
+
+## 0.5.0-111 — correction history by pawn structure
+
+Branch `correction-history`, on release0.5 (play as 89cd626). Volker 2026-12-05, idea 19: a table per search thread
+(2 × 16384 int16, by side to move and the low bits of the pawn hash, cleared for a new game) learns at the end of every
+node the difference between the best value and the corrected static eval (bonus = difference × depth / 8, limited to
+±256; entry += bonus − entry × |bonus| / 1024), not in check, not after a capture or promotion as best move, not for
+mate values and only when the bound allows it. The static eval of the search (before a TT value replaces it) and the
+stand-pat value of quiescence get entry / 16 added - so forward futility, the null move condition, improving and stand
+pat work with the corrected value. chGrain (16) and chDepthDivisor (8) are tunable in SearchConfig::optimizeCorrectionHistory.
+- **SPRT 111 against release0.5 89cd626** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3,
+  opening seed 113151: **H1 accepted after 988 games**, W 299 D 532 L 157.
+- **Second SPRT of the same pairing, bounds 23/28** (Volker), Studio, 13.5+0.07, 12 engines, seed 113161:
+  **H1 accepted after 1693 games**, W 491 D 922 L 280 (2026-12-06 00:06).
+- Tournament candidate: release0.5 with 111 tagged as 0.5.0-112 for the big qcg tournament on Linux (Volker).
+- Merged into release0.5 (Volker 2026-12-05); release0.5 now 113052993 nodes.
+- EPD wmtest depth 18: release0.5 118765927 → 0.5.0-111 113052993 nodes.
+
+## 0.5.0-112 — tournament candidate: release0.5 with the correction history
+
+Tag on release0.5 6a2cea3 (play as 0.5.0-111 merged, d867426). Built on Linux with NATIVE=1 and copied to
+~/chess/release05/versions/Qapla_0.5.0-112 for the big qcg tournament (Volker). EPD wmtest depth 18: 113052993.
+
+## 0.5.0-113 — correction history by material signature
+
+Branch `correction-history-material`, on 0.5.0-112. Idea 19, second index: a second correction table by side to move
+and the hashed material signature (24 bits), with its own grain chMatGrain (16) and depth divisor chMatDepthDivisor (8).
+Both tables learn the same difference between search result and corrected static eval; the correction is the sum.
+- EPD wmtest depth 18: with the material update disabled 113052993 (identical to 112), active 123340983.
+- **SPRT 113 against 0.5.0-112** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113181:
+  **H1 accepted after 3170 games**, W 827 D 1658 L 685 (2026-12-06 00:12 – 02:39).
+
+## 0.5.0-114 — correction history by previous move
+
+Branch `correction-history-continuation`, on 0.5.0-112 (without 113). Idea 19, third index: a second correction table by
+side to move and moving piece + target square of the previous move, with its own grain chContGrain (16) and depth
+divisor chContDepthDivisor (8). Both tables learn the same difference; the correction is the sum.
+- EPD wmtest depth 18: with the continuation update disabled 113052993 (identical to 112), active 114629159.
+- **SPRT 114 against 0.5.0-112** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113191:
+  **H1 accepted after 2080 games**, W 540 D 1133 L 407 (2026-12-06 00:15 – 03:43).
+
+## 0.5.0-115 — correction history with pawn, material and previous move tables
+
+Branch `correction-history-combined`, on 0.5.0-113. 113 plus the previous move table of 114 (chContGrain 16,
+chContDepthDivisor 8); all three tables learn the same difference, the correction is the sum.
+- EPD wmtest depth 18: 123715372 (113: 123340983).
+- **SPRT 115 against 0.5.0-113** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113211:
+  **H1 accepted after 4589 games**, W 1154 D 2423 L 1012 (2026-12-06 03:45 – 11:18).
+- The bonus cap of every table (former fixed limit / 4 = 256) became a tunable value on this branch (chBonusLimit,
+  chMatBonusLimit, chContBonusLimit); node count identical, 123715372.
+- Merged into release0.5 (22c862d, 2026-12-06); release0.5 now 123715372 nodes.
+
+## 0.5.0-116 — pawn correction table with its CLOP values
+
+Branch `correction-history-pawn-values`, on 0.5.0-115 (release0.5 22c862d). chGrain 16 → 20, chDepthDivisor 8 → 10:
+the two-value CLOP of the pawn table on 112 at tournament depth (Linux, 29+0.15, stopped for Volker's tournament at
+1825/2000 samples, estimate 20.4 / 10.4), rounded. Bonus cap unchanged at 256.
+- EPD wmtest depth 18: 113781515 (115: 123715372).
+- **SPRT 116 against 0.5.0-115** at tournament depth, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, seed 113241:
+  **H0 accepted after 11537 games**, W 2682 D 6048 L 2807 (2026-12-06 12:20 – 2026-12-07 07:28; stopped by mistake
+  at 20:42 and resumed from the state file at 20:44). In the new form these values are 51 cp / 13 cp / 82.
+  Moved to `dead/correction-history-pawn-values-116`.
+
+## 0.5.0-117 — material correction table with its CLOP values
+
+Branch `correction-history-material-values`, on 0.5.0-115 (release0.5). chMatGrain 16 → 40, chMatDepthDivisor 8 → 14,
+chMatBonusLimit 256 → 544: three-value CLOP of the material table on 113 at tournament depth (Studio, 13.5+0.07, 3000
+samples, estimate 39.8 / 13.6 / 544), rounded; carried over to 115.
+- EPD wmtest depth 18: 115018980 (115: 123715372).
+- **SPRT 117 against 0.5.0-115** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113251:
+  **no decision after 20000 games**, LLR 0.07, W 4681 D 10660 L 4659 (2026-12-06 17:14 – 2026-12-07 08:33; stopped by
+  mistake at 20:42 and resumed from the state file at 20:44). In the new form these values are 26 cp / 14 cp / 30.
+
+## 0.5.0-118 — previous move correction table with own values
+
+Branch `correction-history-cont-values`, on release0.5 (play of 115, new form). chContMaxCorrection 64 → 50 cp,
+chContMaxStep 16 → 13 cp, chContLearnRate 128 → 80 - the values of the pawn table CLOP, in place of the copied ones.
+- EPD wmtest depth 18: 115395337 (115: 123715372).
+- **SPRT with reversed proof direction**: challenger 0.5.0-115 (copied values) against 118, tournament depth 29+0.15
+  on Linux, 30 engines, bounds −2/+3, seed 113281: **no decision after 20000 games**, LLR 0.04, W 4739 D 10543 L 4718
+  (copied values' view; 2026-12-06 21:12 – 2026-12-07 10:22).
+
+## 0.5.0-119 — correction history: one set of values, own step 15 cp and learn rate 100
+
+Branch `correction-history-step-rate`, on release0.5 (the three tables share one set of values, play of 115).
+chMaxStep 16 → 15 cp, chLearnRate 128 → 100, chMaxCorrection unchanged 64 cp - for all three tables.
+- EPD wmtest depth 18: 113206248 (115: 123715372).
+- SPRT with reversed proof direction: challenger 0.5.0-115 against 119, tournament depth 13.5+0.07 on the Studio,
+  12 engines, bounds −2/+3, seed 113291: stopped on Volker's word after 275 games (LLR 0.06) for the weighted form.
+
+## 0.5.0-120 — correction tables weighted, all three weights 500 of 1000
+
+Branch `correction-history-weights-500`, on the weighted form (correction-history-weights 5c5eef2, itself on 119:
+chPawnWeight, chMaterialWeight, chMoveWeight out of a fixed 1000, 1000 each = plain sum, node count identical to 119).
+All three weights 500; largest correction 64 cp, step 15 cp, learn rate 100 unchanged.
+- EPD wmtest depth 18: 106222216 (119: 113206248).
+- **SPRT 120 against 0.5.0-119** at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113321:
+  **H0 accepted after 5358 games**, W 1181 D 2866 L 1311 (2026-12-07 11:58 – 16:07). Moved to
+  `dead/correction-history-weights-500-120`.
+
+## 0.5.0-121 — correction tables weighted 500, largest correction 100 cp
+
+Branch `correction-history-weights-500-mc100`, on 120. chMaxCorrection 64 → 100 cp; weights 500, step 15 cp, learn
+rate 100 unchanged.
+- EPD wmtest depth 18: 113689766 (120: 106222216).
+- **SPRT 121 against 0.5.0-119** at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113341: **H0 accepted
+  after 8282 games**, W 1847 D 4462 L 1973 (2026-12-07 16:07 – 22:27). Moved to
+  `dead/correction-history-weights-500-mc100-121`.
+
+## 0.5.0-122 — correction history with own values
+
+Branch `correction-history-own-values`, from the weighted form (correction-history-weights). Table weights 654 / 565 /
+614 of 1000 (pawn / material / previous move; CLOP on the 119 form at 29+0.15, 3000 samples, opponent the plain sum),
+largest correction 92 cp (CLOP on 120 at 19.5+0.1 on the M4, value at 1100 of 2000 samples), step 15 cp, learn rate 100.
+No number taken from Stockfish.
+- EPD wmtest depth 18: 113104288 (115: 123715372).
+- SPRT with reversed proof direction: challenger 0.5.0-115 (release0.5) against 122, tournament depth 29+0.15 on Linux,
+  30 engines, bounds −2/+3, seed 113351: **stopped at 17490 games, 50.0 %**, LLR −0.25, W 4112 D 9272 L 4106
+  (115's view; 2026-12-07 21:07 – 2026-12-08 08:38). Volker: no decision is reachable before 20000 games; the copied
+  values are not better - take 122.
+- **Merged into release0.5** (ac4df89, 2026-12-08). Tournament candidate: ~/chess/release05/versions/Qapla_0.5.0-122
+  (Linux, NATIVE=1). Tuning of the correction history closed.
+
+## 0.5.0-123 — correction history, second set of own values
+
+Branch `correction-history-own-values-b`, from the weighted form. Table weights 750 / 600 / 700 of 1000, largest
+correction 80 cp, step 18 cp, learn rate 120 (Volker).
+- EPD wmtest depth 18: 116825774.
+- SPRT with reversed proof direction: challenger 0.5.0-115 against 123, 13.5+0.07 on the Studio, 12 engines, bounds
+  −2/+3, seed 113361: **stopped at 9091 games, 50.0 %**, LLR −0.08, W 2130 D 4835 L 2126 (115's view) - together with
+  122, when Volker closed the tuning.
+
+## 0.5.0-124 — ProbCut
+
+Branch `probcut`, on release0.5 (122). In non-PV inner nodes from depth 5 on, not in check: a capture whose SEE reaches
+beta + margin − corrected static eval is searched by the quiescence and, if it holds, 4 plies shallower than the node,
+both with a null window at beta + margin; if both hold, the node is cut. Margin 150 cp (own value, probCutMargin).
+- EPD wmtest depth 18: 118433843 (122: 113104288); switched off identical to 122.
+- SPRT 124 against 0.5.0-122 at tournament depth, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, seed 113371:
+  **stopped undecided after 2810 games**, LLR −0.61, W 634 D 1516 L 660 (2026-12-08 08:43 – 10:53) - no real chance of
+  H1 any more (Volker's condition); replaced by the CLOP of the margin.
+
+
+## 0.5.0-125 — ProbCut with the tuned margin 210 cp
+
+Branch `probcut-125`, on release0.5 (122): the code of 124 with probCutMargin 210 cp.
+- CLOP (Studio, 13.5+0.07, 12 engines, base 124, opponent 150, range 50..400 cp, seed 113381): stopped at 1003 of 2000
+  samples, estimate 205 (205..219 for the last three hours) - taken as 210.
+- EPD wmtest depth 18: 114047661 (122: 113104288).
+- SPRT 125 against 0.5.0-122, 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 113391: **stopped undecided
+  after 10410 games**, LLR −1.40, W 2380 D 5594 L 2434 (2026-12-08 14:01 – 21:50) - no real chance of H1 any more,
+  stopped by Volker.
+- Result (Volker 12:25): ProbCut stays in release0.5 as commented-out code with both SPRT results (d8a3300), no dead/
+  branch; EPD afterwards 113104288, as 122.
+
+## 0.5.0-126 — Nalimov tablebases
+
+Committed on the Studio (Nalimov session), pushed from the M4: clean-room access code with the UCI options NalimovPath
+and NalimovCache, probed in the search. Node count unchanged, 113104288 (no tables set).
+
+## 0.5.0-127 — king distances to a passed pawn by rank
+
+Branch `dead/passer-king-distance`, on Qapla HCE 1.0 (release0.5). Endgame only: the distance of each king to the
+square in front of a passed pawn, weighted by the pawn's rank - opponent king bonus 0/0/0/2/12/21/33/33 cp, own king
+malus 0/0/0/2/8/12/20/20 cp per square (ranks 1-8). Replaces the bonus/malus for kings closer than 4 squares. Idea and
+weights from Spike, converted from its internal units to cp (Volker 2026-12-09, after the position
+rn6/P4ppk/1B2p2p/3p4/8/3P4/5PPP/R5K1 b - - 0 1).
+- EPD wmtest depth 18: 121606399 (1.0: 113104288).
+- SPRT 127 against Qapla HCE 1.0, 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 113401: **H0 accepted after
+  12510 games**, LLR −2.98, W 3396 D 5581 L 3533 (2026-12-09 12:43 – 15:38).
+
+## 0.5.0-128 — passed pawn attacked, defended or neither; bonus for a defended passer
+
+Branch `dead/passer-defended`, on Qapla HCE 1.0 (release0.5). Proposed by Volker after the position
+rn6/P4ppk/1B2p2p/3p4/8/3P4/5PPP/R5K1 b - - 0 1. The attacked bit of the passed pawn threat table (from rank 4 on) now
+means "the opponent has the upper hand on the pawn's square", a new bit "defended" the reverse, neither when nobody
+covers it or both equally. Only a square covered by both sides is resolved further, by masks only: own pawn, then
+minor piece, then rook, then king - the first kind only one side has decides; the queen is left out. A defended
+passer gets rank value x ppThreatDefendBonus / 100 whether it is blocked or not (it ties the blockader down); the
+first form, a defended factor on the free squares ahead, was dropped before any run because it gave a blocked passer
+nothing.
+- CLOP (Linux, 5+0.01, 30 engines, base 1.0, 5000 samples x 4 games, seed/srand 113421): attack 6.8 (start 5,
+  1..15), defend bonus 55.1 (30, 5..100), support 29.5 (30, 15..50), not blocked 15.9 (20, 10..35), rank 19.7 (22,
+  15..30); advance stays 5. Taken as 7/55/29/16/20 (defended bonus R4..R7 5/10/21/43 cp).
+- EPD wmtest depth 18: 115146367 (1.0: 113104288).
+- SPRT 128 against Qapla HCE 1.0, 5+0.01 on Linux, 30 engines, bounds −2/+3, srand 113431: undecided at 20000
+  games (LLR −1.92), continued to maxgames 30000: **H0 accepted after 22855 games**, LLR −2.95, W 6254 D 10223
+  L 6378 (2026-12-09 22:31 – 2026-12-10 00:55).
+
+## 0.5.0-129 — null move only from eval >= beta - x * depth - y * improving + z
+
+Branch `dead/nullmove-margin`, on Qapla HCE 1.0 (release0.5). Proposed by Volker: the null move condition eval >= beta
+gets a margin that shrinks with the depth and when the position is improving (start values 5 / 20 / 130 cp, Stockfish's
+form, values of our own). Neutral at 0 / 0 / 0 (EPD 113104288 identical, also with optimizeNullmove = true).
+- CLOP (M4, 19.5+0.1, 8 engines, base 1.0, opponent the same binary at 0 / 0 / 0, 4 games a sample, seed/srand 113441):
+  stopped at sample 1855 of 2000 (no more movement): depth 5.00 (start 5, 1..9), improving 19.57 (20, 4..36), constant
+  74.1 (130, 30..230). Taken as 5 / 20 / 75: margin 70 cp at depth 1, below zero from depth 15.
+- EPD wmtest depth 18: 129714685 (1.0: 113104288).
+- SPRT 129 against Qapla HCE 1.0, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, srand 113452: **H0 accepted after
+  9488 games**, LLR −2.95, W 2152 D 5059 L 2277 (2026-12-10 21:11 – 2026-12-11 12:58).
+
+## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
+
+Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
+(UCI_Chess960, X-FEN and Shredder-FEN) and the parallel search - functionally complete for a hand crafted
+evaluation engine.
+- **1.0** (tag on release0.5): EPD wmtest depth 18 113104288, as 122.
+- **1.0-time** (tag on branch time-stretch): 1.0 plus the move time factors by how expected the position is (074, CLOP
+  values new game 173, expected 116, known 129, unexpected 164, settable by UCI) with their distance to 1 stretched by
+  the time per move: s = 1 + log2(T / 275 ms) + 2 · (increment share − 0.39), 0..5, factor between a third and three
+  times. EPD 113104288 (search unchanged).
+- Test (Volker): both in the Linux tournament; if 1.0-time is not worse there, a longer tournament with fewer
+  opponents, then delivery tests on Linux, Windows and macOS. Binaries on Linux: ~/chess/release05/versions/
+  Qapla_HCE_1.0 and Qapla_HCE_1.0-time (Release, x86-64-v2 as 122).
+- 2026-12-09 (Volker: 1.0 had not played anywhere yet): both tags moved to the commits with the Chess960 fix ad756fd
+  (clear() rebuilds the castling rights mask) and ProbCut commented out - 1.0 = 5dbd2df on release0.5, 1.0-time =
+  7d298fc on time-stretch; standard chess unchanged (EPD 113104288). Linux binaries rebuilt from the moved tags.
+
+## 1.0-005 — value 0 only for the draw by rule (bug fix, stopped)
+
+On 1.0-004. Volker's rule: no evaluation is 0, 0 stands for the repetition draw only, and that draw does not belong
+into the TT. (a) `CorrectionHistory::correct` returns ±1 (side of the uncorrected eval) instead of 0. (b) A node whose
+result is 0 is neither stored in the TT nor teaches the correction history.
+- EPD wmtest depth 18: 130440297 → 135192533, different.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 51207, the unchanged 1.0-004 as challenger against the
+  fix (bug fix rule): **stopped undecided by Volker after 15335 games**, LLR +2.61, W 4190 D 7095 L 4047 for 1.0-004
+  (2026-12-13 13:29 – 17:05). Reason: two more false zeros found - insufficient material and stalemate score 0 - and
+  (b) treated them as draws by rule as well. Followed by 1.0-006.
+
+## 1.0-006 — stalemate and insufficient material DRAW_VALUE, 0 never stored (bug fix, H0 for the fix)
+
+On 1.0-005. Stalemate and insufficient material score `DRAW_VALUE` instead of 0; the pv store and the root store skip
+a value 0 like the search node of 1.0-005; debug asserts `!= 0` in `Eval::eval` and `TT::setEntry`.
+- EPD wmtest depth 18: 135192533 → 135174129, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 73841, 1.0-004 as challenger against the fix:
+  **H1 accepted for 1.0-004 after 6763 games** (2026-12-13 17:29 – 19:04).
+- Cause found with Volker afterwards: the skips were a misreading of "0 does not enter the TT". Only the position of
+  the repetition or the fifty move rule itself must store nothing, and it never did (it returns in
+  `nonSearchingCutoff`). A node above that finds the draw has a searched result 0; since 1.0-005 such nodes stored no
+  entry at all, best move included. Followed by 1.0-007.
+
+## 1.0-007 — a searched 0 is stored and cuts off, only the draw by rule position itself stores nothing (bug fix, kept)
+
+On 1.0-006, replaces its store skips (Volker): the position where the repetition or the fifty move rule happens gets
+its 0 in `nonSearchingCutoff` and stores nothing, as before; a node above that finds the draw has a searched result 0,
+stores it like any value and the TT cutoff uses it (the exception for 0 in `probeTT` is gone); the correction history
+learns from it again. Kept from 005/006: the corrected eval is never 0, stalemate and insufficient material score
+`DRAW_VALUE`, assert in `Eval::eval`. Net change against 1.0-004: exactly these false zeros plus the cutoff on 0.
+- EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
+  **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
+- SPRT on the M4 at tournament depth 19.5+0.1, 8 engines, bounds −2/+3, srand 62287, 1.0-004 as challenger against
+  the fix: **H0 accepted for 1.0-004 after 13048 games**, LLR −2.96, W 3000 D 6925 L 3123 for 1.0-004
+  (2026-12-13 21:30 – 2026-12-14 19:05). The fix stays.
+
+## 1.0-008 — root: only the first move gets a pv window at every depth; same-position replacement rule (stopped)
+
+On 1.0-007. At every root depth only the first root move is searched with a pv window (before: all root moves at
+depth <= 1). A new result for the same position replaces the stored one when it is exact and the old one is not, or
+when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; otherwise it is discarded.
+- EPD wmtest depth 18: 133394104 → 138479314, different.
+- SPRT on the Studio at 202.3+0.68 (Linux 5 min + 1 s), 12 engines, Hash 32, bounds 0/+10, srand 90431, against
+  1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
+  (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
+  position is searched twice) does not address the question; the long time control analysis restarts.
+
+## 1.0-009 — correction history: no pawn correction without pawns, no learning at the winning bonus (bug fix, kept)
+
+On release1.0 (1.0-008 reverted). Without pawns the pawn hash is the same for every position, so its correction entry
+mixed all pawnless endgames; a value from the winning bonus on is a known win, not an evaluation error (`correct()`
+already left such values alone). Found in KRKR 4k3/7r/8/8/8/8/R7/4K3 w: depth 5 +55 before, 1 after.
+- EPD wmtest depth 18: 133394104, identical - the set has no position where the fix acts.
+- SPRT on the Studio at tournament depth 13.5+0.07, 12 engines, bounds −2/+3, srand 27193, the unfixed
+  1.0-008-22-g9316172 as challenger against the fix (bug fix rule): **decision: the fix stays.** 17129 games, LLR
+  +0.14, W 3941 D 9267 L 3921 for 1.0-008-22 (2026-12-15 ~10:00 – 23:00).

@@ -10,7 +10,7 @@ EXTRA_DEFINES ?=
 # Version: development builds carry the git description, the shipped build
 # (ReleasePGO) carries the plain release number. Bump QAPLA_RELEASE by hand
 # at a release. Overridable: make QAPLA_VERSION=0.4.0 Release
-QAPLA_RELEASE  := 0.4.0
+QAPLA_RELEASE  := 1.0
 QAPLA_VERSION  ?= $(shell git describe --tags --always 2>/dev/null || echo unknown)
 VERSION_DEFINE := -DQAPLA_VERSION=\"$(QAPLA_VERSION)\"
 
@@ -39,8 +39,8 @@ PGO_PROFDIR := $(shell cygpath -m '$(abspath $(BUILD_BASE)/pgo)')
 PGO_DATA    := $(PGO_PROFDIR)/qapla.profdata
 
 # Source discovery (exclude build dir)
-SRC_CPP := $(shell C:/msys64/usr/bin/find . -type f -name "*.cpp" ! -path "$(BUILD_BASE)/*" | C:/msys64/usr/bin/sed 's|^\./||')
-SRC_C   := $(shell C:/msys64/usr/bin/find . -type f -name "*.c"   ! -path "$(BUILD_BASE)/*" | C:/msys64/usr/bin/sed 's|^\./||')
+SRC_CPP := $(shell C:/msys64/usr/bin/find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | C:/msys64/usr/bin/sed 's|^\./||')
+SRC_C   := $(shell C:/msys64/usr/bin/find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | C:/msys64/usr/bin/sed 's|^\./||')
 SRC     := $(SRC_CPP) $(SRC_C)
 
 OBJ_CPP := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRC_CPP))
@@ -138,8 +138,8 @@ PGO_PROFDIR := $(abspath $(BUILD_BASE)/pgo)
 PGO_DATA    := $(PGO_PROFDIR)/qapla.profdata
 
 # Source discovery (exclude build dir)
-SRC_CPP := $(shell find . -type f -name "*.cpp" ! -path "$(BUILD_BASE)/*" | sed 's|^\./||')
-SRC_C   := $(shell find . -type f -name "*.c"   ! -path "$(BUILD_BASE)/*" | sed 's|^\./||')
+SRC_CPP := $(shell find . -type f -name "*.cpp" ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | sed 's|^\./||')
+SRC_C   := $(shell find . -type f -name "*.c"   ! -path "./$(BUILD_BASE)/*" ! -path "*/.venv/*" ! -path "./tmp/*" | sed 's|^\./||')
 SRC     := $(SRC_CPP) $(SRC_C)
 
 OBJ_CPP := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRC_CPP))

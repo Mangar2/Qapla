@@ -21,8 +21,8 @@
 #include "pst.h" 
 
 using namespace QaplaBasics;
-using ChessEval::UciParameterProvider;
-using ChessEval::UciParam;
+using QaplaBasics::UciParameterProvider;
+using QaplaBasics::UciParam;
 
 PST::PSTArray PST::_pst;
 PST::InitStatics PST::_staticConstructor;

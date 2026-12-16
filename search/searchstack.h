@@ -34,36 +34,27 @@ namespace QaplaSearch {
 		SearchStack(TT* tt) 
 			: ttPtr(tt) 
 		{
-			nodePtr.fill(0);
 			for (uint32_t ply = 0; ply < _stack.size(); ply++) {
 				_stack[ply].ply = ply;
-				nodePtr[ply] = &_stack[ply];
 				_stack[ply].setTT(tt);
 			}
-			referenceCount = 1;
 		}
 
-		SearchStack(const SearchStack& searchStack)
-			: SearchStack(searchStack.getTT())
-		{
-			nodePtr.fill(0);
-		}
-
-		~SearchStack() {
-		}
+		SearchStack(const SearchStack&) = delete;
+		SearchStack& operator=(const SearchStack&) = delete;
 
 		void clear() {
 			for (uint32_t ply = 0; ply < _stack.size(); ply++) {
-				_stack[ply].clearMoveProvider();
+				_stack[ply].clearMoveOrdering();
 			}
 		}
 
-		inline const SearchNode& operator[](uint32_t index) const { return *nodePtr[index]; }
-		inline  SearchNode& operator[](uint32_t index) { return *nodePtr[index]; }
+		inline const SearchNode& operator[](uint32_t index) const { return _stack[index]; }
+		inline  SearchNode& operator[](uint32_t index) { return _stack[index]; }
 		TT* getTT() const { return ttPtr; }
 
-		void initSearchAtRoot(MoveGenerator& board, value_t alpha, value_t beta, int32_t searchDepth) {
-			_stack[0].initSearchAtRoot(board, alpha, beta, searchDepth);
+		void initSearchAtRoot(MoveGenerator& board, value_t alpha, value_t beta, int32_t searchDepth, ChessEval::PawnTT* pawnTT) {
+			_stack[0].initSearchAtRoot(board, alpha, beta, searchDepth, pawnTT);
 		}
 
 		Move getMoveFromPVMovesStore(SearchNode::pvIndex_t ply) {
@@ -85,22 +76,43 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Copy killer moves from one ply to another
+		 * Fetches what a thread joining the move loop of the node at ply reads from the
+		 * owner's stack and cannot derive itself: the moves from fromPly to ply that lead to
+		 * the node, to be replayed with replayLine, and of the node what a child reads from
+		 * its parent, see SearchNode::copyForHandover, the eval of ply - 1 for the child's
+		 * isImproving and the root depth. No lock: the owner stays in the node while helpers
+		 * work there.
+		 * @param fromPly ply this stack stands at, its nodes up to there are its own
+		 * @param line receives the moves of the plies fromPly + 1 to ply
 		 */
-		void copyKillers(SearchStack& foreignStack, ply_t fromPly) {
-			for (ply_t ply = fromPly; ply < _stack.size(); ply++) {
-				_stack[ply].moveProvider.setKillerMove(foreignStack[ply].moveProvider);
-				if (_stack[ply].getKillerMove()[0] == Move::EMPTY_MOVE) {
-					break;
-				}
+		void fetchForHandover(const SearchStack& from, ply_t fromPly, ply_t ply, Move* line) {
+			for (ply_t index = fromPly + 1; index <= ply; index++) {
+				line[index] = from._stack[index].previousMove;
+			}
+			_stack[ply].copyForHandover(from._stack[ply]);
+			if (ply > fromPly + 1) _stack[ply - 1].adjustedEval = from._stack[ply - 1].adjustedEval;
+			if (fromPly == 0) _stack[0].remainingDepth = from._stack[0].remainingDepth;
+		}
+
+		/**
+		 * Plays the line fetched by fetchForHandover, position must stand at fromPly. Sets
+		 * the hashes on the way, the repetition check below reads them.
+		 */
+		void replayLine(MoveGenerator& position, const Move* line, ply_t fromPly, ply_t ply) {
+			if (fromPly == 0) _stack[0].positionHash = position.computeBoardHash();
+			for (ply_t index = fromPly + 1; index <= ply; index++) {
+				_stack[index].doMove(position, line[index]);
+				_stack[index].positionHash = position.computeBoardHash();
 			}
 		}
 
-		void initForParallelSearch(SearchStack& foreignStack, ply_t ply) {
-			for (ply_t index = 0; index <= ply; index++) {
-				nodePtr[index] = foreignStack.nodePtr[index];
+		/**
+		 * Takes the line back, position stands at fromPly afterwards
+		 */
+		void undoLine(MoveGenerator& position, ply_t fromPly, ply_t ply) {
+			for (ply_t index = ply; index > fromPly; index--) {
+				_stack[index].undoMove(position);
 			}
-			copyKillers(foreignStack, ply + 1);
 		}
 
 		/**
@@ -111,7 +123,7 @@ namespace QaplaSearch {
 			ply_t minPly = ply - board.getHalfmovesWithoutPawnMoveOrCapture();
 			if (minPly < 0) { minPly = 0; }
 			for (ply_t checkPly = ply - 4; checkPly >= minPly; checkPly -= 2) {
-				if (nodePtr[checkPly]->positionHash == nodePtr[ply]->positionHash) {
+				if (_stack[checkPly].positionHash == _stack[ply].positionHash) {
 					drawByRepetition = true;
 					break;
 				}
@@ -142,9 +154,7 @@ namespace QaplaSearch {
 	private:
 		TT* ttPtr;
 		// We sometimes access the next ply thus we need to have one spare to write data in 
-		array<SearchNode*, SearchConfig::MAX_SEARCH_DEPTH + 1> nodePtr;
 		array<SearchNode, SearchConfig::MAX_SEARCH_DEPTH + 1> _stack;
-		uint32_t referenceCount;
 	};
 
 }

@@ -41,7 +41,12 @@ namespace QaplaBasics {
 	const value_t NON_MATE_VALUE_LIMIT = MAX_VALUE - 5000;
 	const value_t WINNING_BONUS = 10000;
 
-	// the draw value is reseved and signales a forced draw (stalemate, repetition)
+	// Value 0 is produced only by the two draws by rule, the repetition and the fifty move rule. The position where
+	// one of them happens gets its 0 in nonSearchingCutoff and returns before anything is stored: that 0 depends on
+	// the path to the position, not on the position. A node above it that finds the draw to be its best result has
+	// searched for it - its 0 is a real result, it is stored and cuts off like any other value. Every other value - an
+	// evaluation, a stalemate, insufficient material, a tablebase draw - is never 0 and uses DRAW_VALUE for a draw, so
+	// that a 0 always says: a draw by rule lies below. Asserted in Eval::eval.
 	const value_t DRAW_VALUE = 1;
 
 	template <Piece COLOR> value_t whiteValue(value_t value) {

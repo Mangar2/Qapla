@@ -1,5 +1,85 @@
 # Qapla2 — Project Instructions
 
+## Building
+
+The release build used throughout the test phase is, on **every** platform:
+
+```
+make Release -j
+```
+
+Not `make BUILD_TYPE=Release -j` — the `Release` target sets `BUILD_TYPE` itself. The
+binary lands in `build/Release/Qapla.exe` (`build/Release/Qapla` on Linux/macOS) and that
+is the path the EPD, SPRT and CLOP runs below refer to.
+
+## The test tools and where they live
+
+Two programs drive the tests: **qet**, the qapla-engine-tester, and **qcg**, the Qapla Chess
+GUI. They always sit in the same directory, and that directory depends on the platform:
+
+| platform | qet | qcg |
+|---|---|---|
+| Windows | `c:\development\bin\qet.exe` | `c:\development\bin\qcg.exe` |
+| Linux, macOS | `~/bin/qet` | `~/bin/qcg` |
+
+The command lines further down spell the Windows paths. On Linux and macOS substitute both
+sides: the tool becomes `~/bin/qet`, and the engine `cmd=` becomes the path to
+`build/Release/Qapla` in the working copy. Everything else — the ini files, the relative paths
+inside them, the state files — is the same on all three systems.
+
+## Everything a test produces stays inside the repository
+
+**Logs, state files, pgn files, builds, baseline binaries, scratch files — all of it lives under
+the repository directory.** Nothing in `/tmp`, nothing in a home directory, nothing beside the
+repo. If I cannot find an artefact by looking inside the working copy, it is in the wrong place.
+
+The places that already exist and are the ones to use:
+
+| what | where |
+|---|---|
+| SPRT state, pgn and run logs | `test/log/` |
+| EPD reports | `test/epd/log/` |
+| CLOP logs | `test/clop/log/` |
+| builds | `build/<BUILD_TYPE>/` |
+| binaries kept for comparison, e.g. a baseline | `new-versions/` |
+
+`.gitignore` keeps them out of commits; staying in the repo is about being findable, not about
+being versioned.
+
+**One working copy, one build directory.** Do not create git worktrees to build several versions
+side by side. Builds are cheap and sequential: build a version, copy its binary to `new-versions/`
+under a name that says which version it is, then build the next. Two runs that need two binaries at
+once get two files there, not two checkouts. A second checkout hides the build from me — the
+`build/` directory of the working copy stops being the version that was last tested.
+
+## Concurrency of test runs
+
+**30 in total, never more — and that is a budget for the whole machine, not per run.** Two runs
+side by side get `--concurrency=15` each, not 30 each.
+
+`nproc` is not the number to size this by: it counts SMT threads, and the box here has 16 physical
+cores behind its 32 threads. The ini files set 30 for the case that one run has the machine to
+itself; override it on the command line as soon as something else is running at the same time.
+
+The two free threads are not spare capacity, they are for qapla-engine-tester itself. It is lean,
+but it drives every engine process, writes the pgn and keeps the state file — a run that claims
+every thread starves its own driver.
+
+## Waiting for Volker is a decision too
+
+**Leaving a machine idle until Volker decides is a decision like any other and goes through the
+explicit-decision skill.** It needs a reason that can be stated: which open question only Volker can
+answer, why no run is useful without that answer, and what the waiting costs. "Volker has not said
+anything yet" is not such a reason; neither is carrying an instruction that was given for one
+situation ("start nothing after these two SPRTs") over to the next.
+
+**Waiting time is a real loss.** Every hour a machine stands idle is an hour of games that is gone
+for good — on Linux at 5+0.01 that is around 10000 games. So before leaving a machine idle, look for
+the most useful run that does not depend on the open answer: the SPRT that belongs to a finished
+CLOP, a run that measures something the decision will need anyway, a pending confirmation. Only when
+no such run exists is waiting the right decision, and the reason is written into
+`plan/decisions.md` and stated in the report.
+
 ## Mandatory: node-count comparison run for behaviour-neutral engine changes
 
 Any change to the engine that is **not supposed to change how it plays** (refactorings,
@@ -11,7 +91,7 @@ c:\development\bin\qet.exe --settingsfile=test/epd/epd-wmtest-depth.ini --engine
 ```
 
 Run it from the repository root (the paths in the ini are relative to it). Rebuild
-(`make BUILD_TYPE=Release -j`) between the two runs.
+(`make Release -j`) between the two runs.
 
 **Do not set `rapid=true`** (neither in the ini nor on the command line). Rapid mode drops
 all engine `info` lines to gain speed, and the node counts come from exactly those lines —
@@ -35,7 +115,46 @@ Acceptance criteria:
   though play is unchanged. Note that runtime is noisier than node counts — repeat the run
   before concluding that a difference is real.
 
+**That runtime criterion holds only while the node counts are identical.** The ini runs the 100
+positions at concurrency 10, so the reported time is a makespan and not a sum: it depends on how
+the per position costs happen to divide among ten workers. Once the counts differ, the packets
+differ too, and the wall clock can fall while the total computing time rises — this has happened
+here, by a tenth, in a version that was in fact a shade slower per node. To compare speed across
+different searches, measure nodes per second one position at a time, single threaded.
+
 Report both numbers (baseline vs. new) when presenting such a change.
+
+### The node count answers one question: identical or not
+
+**Identical, or not identical. There is no "barely different" and no "very different".** A
+difference below 50 % carries no information about size at all, and must never appear as one —
+not in the version log, not in a code comment, not in an answer to me.
+
+Why the size means nothing: it takes one position to move the whole figure. A minimal change can
+make a threat visible exactly at the last searched ply. From there the node fails high or fails
+low where it did not before, and an entirely different set of nodes gets searched — two to five
+times as many for that one position is ordinary. `wmtest` is not balanced either, it holds cheap
+and expensive positions, and the same event in an expensive one dominates the total on its own.
+
+It cancels just as easily. Several positions can run completely differently and their surpluses and
+deficits can nearly balance, leaving a total that looks almost unchanged. So a small difference does
+not even mean that few positions changed — it means nothing at all.
+
+Twenty-five nodes and three percent are therefore the same statement: **the change is reached**.
+"Only 25 nodes" is not evidence that a change is harmless; several changes in this project that
+looked inert by that measure were rejected by their SPRT.
+
+Exact identity is the one figure that does carry weight, because cancelling out to the very node is
+not something that happens by accident.
+
+So write "identical" or "different", and give the two counts. Do not write "−2.85 %", "only 25
+nodes of difference", "barely changed", "a large change". Only a difference of the order of 50 % or
+more says something in its own right, namely that the search effort itself moved.
+
+And identical is a statement about *this* test set at *this* depth, never about the code being
+dead. The ini runs depth 18 for that reason: a change that was invisible at depth 14 here turned
+out to be reached at 16, and 18 costs only a few seconds more. If identity still matters for a
+conclusion, rerun deeper before drawing it.
 
 When a change *is* meant to alter play, the node count is expected to differ — then the run
 serves as proof that the new code is actually wired in and reached.
@@ -53,7 +172,8 @@ success rate.
    so the engine reports `Qapla 0.4.0-028` and the tag is visible in the test output. A
    build made before the tag shows `<tag>-<n>-g<hash>` instead — no code edit needed, only
    the right order. The version is a compile flag, not a make dependency: after tagging use
-   `make BUILD_TYPE=Release clean` first, otherwise the old string stays in the binary.
+   `make BUILD_TYPE=Release clean` first (the `clean` target needs `BUILD_TYPE`
+   spelled out), otherwise the old string stays in the binary.
    Verify with `printf 'uci\nquit\n' | ./build/Release/Qapla.exe | grep "^id name"`.
 4. Run the EPD test once: the node count must differ, otherwise the change is not active.
 5. Run (from the repo root, own state file per experiment):
@@ -80,6 +200,92 @@ the thousands say nothing, do not read a tendency into them.
 qet signals the result via its exit code: 14 = H1 accepted, 15 = H0 accepted, 16 = undecided
 within maxgames. A non-zero exit code here is a result, not an error.
 
+### Short time control or tournament depth: depends on the search depth
+
+**What the code of a change depends on the search depth is tested at tournament depth; everything
+else at the 5+0.01 of the ini.** Check it in the code, do not guess, and do not copy the setting of
+the last run. The dependency counts both ways:
+
+- **directly:** the depth (or ply, or the remaining time) is part of the formula. Example: the null
+  move reduction R = (2847 + 307 · depth + …) / 1024 — at a short time control the large depths never
+  occur and a CLOP sets the coefficients for the wrong depths.
+- **indirectly:** the code reads something whose state is built up by the search and therefore
+  depends on how deep it searches. Example: the history tables — every update is computed from the
+  depth (`computeChange(depth + 1)` in `search/butterfly-boards.h`), and how full the tables get, and
+  so how good they are, depends on the size of the search. 0.5.0-036 won its SPRT at 2+0.004 and was
+  worth nothing at tournament depth (2000 games: −3 ± 10 Elo).
+
+Tournament depth costs about seven times the games per hour (Linux: ~0.4 against ~2.9 games/s).
+
+The reference is the qcg tournament on Linux, which plays 15 games in parallel; an engine there
+searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
+
+| machine | engines in parallel | time control |
+|---|---|---|
+| Linux, the tournament | 15 | 20+0.1 |
+| Linux | 30 | 29+0.15 |
+| Studio | 12 | 13.5+0.07 |
+| M4 (fanless, throttles under sustained load) | 8 | 19.5+0.1 |
+
+Give it as `--each tc=...` before the `--engine` blocks, as described above.
+
+**The short time control is scaled per machine in the same way.** The ini's 5+0.01 is meant for Linux
+with 30 engines; the other machines search more nodes per second per engine and need a shorter time
+for the same depth, by the factor of the table above:
+
+| machine | engines in parallel | short time control |
+|---|---|---|
+| Linux | 30 | 5+0.01 |
+| Studio | 12 | 2.1+0.01 |
+| M4 | 8 | 3.2+0.01 |
+
+qet takes the increment in steps of 10 ms (2.3+0.005 becomes 2.3+0.01), so the scaling goes into the base time:
+5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, M4 0.67),
+minus the 0.4 s of the increment.
+
+Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
+SPRT — otherwise play at different depths, and a difference between them cannot be told apart from
+the difference in depth.
+
+### An SPRT has exactly one output
+
+**H0 accepted, H1 accepted, or undecided. Nothing else.**
+
+And "accepted" means less than it sounds like. An SPRT weighs exactly two candidate values against
+each other, the ones given as `eloh0` and `eloh1`. "H0 accepted" says: of those two, H0 is the more
+likely one — the data favour it over H1 at the chosen alpha and beta. It does **not** say the true
+value is `eloh0`, nor that it lies below `eloh0`, and it says nothing whatsoever about any value
+that was not one of the two.
+
+So the run yields no Elo figure, and the score at the stopping point is not one either. A run stops
+the moment the LLR reaches a bound, and that is what stopped it, so the score is biased by the very
+mechanism that ended the run. Reading a magnitude out of it invents a number the run never measured,
+and two such numbers from two runs can be neither compared nor added.
+
+Two consequences follow from it being a comparison of two candidates. The bounds must be genuinely
+different values — a test that weighs a candidate against itself has nothing to weigh. And the
+closer the two sit, the more games are needed, because the test has to tell two nearly identical
+candidates apart: bounds far apart decide quickly, narrow bounds can run for tens of thousands of
+games without deciding. Narrow is not the careful choice, it is the expensive one.
+
+This binds everything written down, not just the summary line: **version log entries, code comments
+and answers to me.** Write "H0 accepted after 6532 games, bounds −2/+3". Do not write "costs 7 Elo".
+The game count is a fact about the run and may be reported; it says how quickly the two candidates
+separated, not how large the effect is.
+
+### When an Elo figure is wanted after all
+
+Usually it is not. We are looking for *better*, and that is exactly the question an SPRT answers.
+Ask for a magnitude only when something actually depends on it.
+
+When it does, the way to get one is a **tournament**, never an SPRT. Engine A against engine B, run
+until the error bound qet reports next to the Elo difference has fallen below the target — under
+±5 Elo, say. That yields a figure *and* its uncertainty, which is what an Elo number has to carry
+to mean anything.
+
+The figure is always written with that uncertainty. Without one it claims a precision it does not
+have.
+
 H1 accepted → the change stays. H0 accepted → move the commit to a branch `dead/<change>`
 as documentation of what was already tried and revert it on the working branch.
 
@@ -90,10 +296,23 @@ has to prove itself in a final run against the version the item started from.
 
 Every single run accepts at alpha = 0.05, so over a series the chance that one of the survivors is
 worth nothing is no longer small — and a run stops at the moment it reaches its bound, which
-favours whatever was fluctuating upwards. The individual gains must not be added up either; the
-closing run is the only honest number for the item as a whole.
+favours whatever was fluctuating upwards. Nor can the single runs be added up — they are
+decisions, not amounts. The closing run is the only statement that covers the item as a whole.
 
 If it fails, the series produced nothing, whatever the single runs said.
+
+### Evaluations are not tested versions
+
+The items in `test/todo.md` are **evaluations**, a different procedure from trying out a version.
+Their code is complete and committed before the first run, every variant switched off. Each item
+is switched on in the working copy, measured (EPD, CLOP, SPRT against that committed baseline),
+and switched off again — afterwards `git diff` is empty. No commit, no tag, no `dead/` branch,
+no version log entry; the result, including exactly what was switched on and any tuned values, is
+recorded in the „Erledigt“ section of `test/todo.md`. The rules above on what an SPRT does and
+does not say apply unchanged.
+
+Nothing an evaluation finds stays active, H1 included. Turning results into a version comes
+afterwards, as a tested version by the procedure above.
 
 ## The version log
 
@@ -110,20 +329,30 @@ revert, check that the entry is still in the file.
 
 Values are tuned with a CLOP run, then confirmed by an SPRT like any other change.
 
-**Search and eval parameters are exposed differently and need different builds.** Read the
-section that matches what is being tuned and do not mix the two — the eval flow with a
-`ReleaseOpt` build, or the search flow with a per-file define, both go wrong silently.
+**Search and eval parameters are exposed differently.** Both flows build the normal `Release`
+binary and differ only in what makes the options appear: a group flag for search values, a
+per-file define for eval values. Read the section that matches what is being tuned and do not mix
+the two — the wrong switch simply exposes nothing, or exposes hundreds of options that have
+nothing to do with the run.
+
+`ReleaseOpt` is used by neither flow. It only sets `PARAM_OPTIMIZE` globally, and it does not
+compile: `PARAM_OPTIMIZE` turns `MaterialBalance::PAWN_VALUE_EG` into a runtime variable, which
+`basics/tablebase-value.h` uses to initialise the `constexpr TB_CURSED_BONUS`.
 
 ### Search parameters only
 
+**`ReleaseOpt` has nothing to do with search parameters.** It only sets `PARAM_OPTIMIZE`, which is
+the eval switch. `tunable<>` does not read that define — the group flag alone decides whether the
+UCI option exists — so a search parameter run uses the normal `Release` build.
+
 1. Set the group flag of the parameters to be tuned to true — do not commit that — and build
-   `make ReleaseOpt -j`. Check the options are there:
-   `printf 'uci\nquit\n' | ./build/ReleaseOpt/Qapla.exe | grep "^option name"`.
+   `make Release -j`. Check the options are there:
+   `printf 'uci\nquit\n' | ./build/Release/Qapla.exe | grep "^option name"`.
 2. Run (engine as parameter, the ini defines none — a command line `--engine` adds an engine
    instead of replacing one):
 
 ```powershell
-c:\development\bin\qet.exe --settingsfile=test/clop/clop-standard.ini --engine name=Qapla cmd=c:/development/qapla2/build/ReleaseOpt/Qapla.exe --clop samples=<N> --clopvalue name=<UciOption> min=<min> max=<max> [--clopvalue ...]
+c:\development\bin\qet.exe --settingsfile=test/clop/clop-standard.ini --engine name=Qapla cmd=c:/development/qapla2/build/Release/Qapla.exe --clop samples=<N> --clopvalue name=<UciOption> min=<min> max=<max> [--clopvalue ...]
 ```
 
 3. Round the estimates, put them in as the new defaults, set the group flag back to false,
@@ -152,12 +381,11 @@ Instead add the define of the affected file only, above its `#ifdef PARAM_OPTIMI
 #define PARAM_OPTIMIZE_KING_ATTACK
 ```
 
-and build the normal `make BUILD_TYPE=Release -j`. Only that file's parameters become UCI
+and build the normal `make Release -j`. Only that file's parameters become UCI
 options, the rest of the eval keeps its compile time constants.
 
-Steps 2 and 3 of the search flow apply unchanged, only the path differs: the engine is
-`build/Release/Qapla.exe`, not `build/ReleaseOpt/Qapla.exe`. Remove the define again when the
-run is done — it must never be committed.
+Steps 2 and 3 of the search flow apply unchanged. Remove the define again when the run is done —
+it must never be committed.
 
 ### Applies to both
 
@@ -178,16 +406,11 @@ CLOP cannot move only clutters the option list.
 Samples: ~2000 for a single parameter, ~5000 from five parameters upwards. Each sample costs
 `gamespersample` games — 5000 samples took ~3.2 hours here.
 
-**The current value must sit exactly in the middle between `min` and `max`.** Only one of the
-two bounds is a free choice, the other one follows from it: with a current value of 17 and
-`min=0`, `max` is necessarily 34. A range that is not centred on the current value biases the
-run towards one direction and makes the result unusable.
-
 CLOP estimates a value the more precisely the narrower the interval it has to explore. Pick the
 width from the change to be expected: wide for a value that was never tuned, narrow when
 re-optimizing a value that is already good.
 
-The UCI option must accept that whole range (0 to 34 in the example above). If its own limits
+The UCI option must accept that whole range. If its own limits
 are narrower, widen the limits of the UCI parameter and rebuild — otherwise CLOP proposes
 values the engine never actually plays with.
 
@@ -211,6 +434,11 @@ tune them. Choosing "reasonable looking" new values and tuning from there mixes 
 have to be measured separately — afterwards nobody can say whether a gain came from the new shape
 or from the new values.
 
+When the new form cannot reproduce the old values exactly — a monotone spline with a few control
+points through a table of eight values, say — its defaults are fitted **as close as possible** to
+the old values, and the tuning run starts from there. The node count is then not identical; state
+the largest deviation from the old values with the change.
+
 If two of the new coefficients coincide at that starting point and a third one therefore has no
 effect, that is not a reason to move them apart by hand. Tune the two that do have an effect
 first, then the third one against the values they reached.
@@ -231,7 +459,18 @@ by default. Set one to true only for a tuning run. Node count must be identical 
 states as long as all values are at their defaults.
 
 `MIN` and `MAX` are the limits reported to the UCI interface and thus the range a CLOP run can
-explore — see the range rule in the CLOP section above.
+explore — see the CLOP section above.
 
 Do not add search parameters via the eval-style `UciParameterProvider` classes; those stay
 for eval only.
+
+## ToDo
+
+If I ask you to work on ToDo
+- They are comments in the code
+- After doing them remove the ToDo comment and replace it by the result, usually the decision of an
+  SPRT — see the rule on what an SPRT does and does not say
+- If successful, create a new commit with a new version tag
+- Once the last ToDo is done, see, if there is still something to checkin, if so do so.
+- Finally push all to github.
+
