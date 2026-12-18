@@ -113,7 +113,7 @@ namespace QaplaSearch {
 			TTEntry& secondary = getEntry(index + 1);
 
 			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight
-			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 0, 0, 3>();
+			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>();
 			if (mode != 0) {
 				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
 					alpha, beta, nullmoveThreat);
@@ -177,7 +177,7 @@ namespace QaplaSearch {
 			if (same != nullptr) {
 				const bool newExact = positionValue > alpha && positionValue < beta;
 				if (newExact || same->isEntryFromFormerSearch(_ageIndicator)
-					|| computedDepth >= same->getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 8>()) {
+					|| computedDepth >= same->getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 64>()) {
 					store(*same);
 				}
 				else if (!move.isEmpty()) {
@@ -219,7 +219,7 @@ namespace QaplaSearch {
 		 * Only with the weight based replacement (ttMode 1 to 3); the rule of ttMode 0 knows only the writing.
 		 */
 		void touch(uint32_t index) {
-			if (tunable<SearchConfig::optimizeTT, "ttMode", 0, 0, 3>() != 0) {
+			if (tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>() != 0) {
 				_tt[index].updateEntryAgeIndicator(_ageIndicator);
 			}
 		}
