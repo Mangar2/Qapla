@@ -428,15 +428,30 @@ tunable.
 When an existing expression has the wrong shape, reformulate it. Do not put a parameter into the
 old form.
 
+**First decide which of two things the change is: a reformulation or a redesign.** They start from
+different values.
+
+- A **reformulation** re-expresses behaviour that is meant to stay, only in a shape that can be
+  tuned. The question it answers is whether the same idea can be tuned better.
+- A **redesign** rebuilds a mechanism because a measurement showed it acts in the wrong place, at
+  the wrong depth or in the wrong direction. The question it answers is whether the mechanism
+  works better where the measurement says it falls short.
+
+**A redesign does not start at the old values.** Reproducing them would rebuild exactly the
+behaviour the redesign exists to change, and a tuning run started there has to travel the whole
+way back. A redesign starts at values taken from the measured target, with their source named, and
+its ranges reach both the target and the old behaviour. Before it is built, one sentence states
+which measured gap it closes and that the start values move it in that direction. The node count
+differs, as intended.
+
 **A reformulation starts at the values it replaces.** The new coefficients get the defaults that
 reproduce the old expression exactly, proven by an identical node count, and only then does a run
-tune them. Choosing "reasonable looking" new values and tuning from there mixes two changes that
-have to be measured separately — afterwards nobody can say whether a gain came from the new shape
-or from the new values.
+tune them. Choosing other new values and tuning from there mixes two changes that have to be
+measured separately — afterwards nobody can say whether a gain came from the new shape or from the
+new values.
 
-When the new form cannot reproduce the old values exactly — a monotone spline with a few control
-points through a table of eight values, say — its defaults are fitted **as close as possible** to
-the old values, and the tuning run starts from there. The node count is then not identical; state
+When the new form cannot reproduce the old values exactly, its defaults are fitted **as close as
+possible** to the old values, and the tuning run starts from there. The node count is then not identical; state
 the largest deviation from the old values with the change.
 
 If two of the new coefficients coincide at that starting point and a third one therefore has no

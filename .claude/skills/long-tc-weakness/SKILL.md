@@ -27,6 +27,23 @@ Sub-questions of the Linux 5 min + 1.1 s tournament:
 
 Keep this file short: only facts that bear on the question. Elo always with ±.
 
+## Status (read first): the weakness is fixed in 1.0-003/004 - do not reverse the fix
+
+- **Fixed.** 1.0-004 on Linux (2026-12-15, 3345 games at 5 min + 1 s): +87 ±4 at 20 s + 0.1 s, +77 ±9 at 5 min,
+  change over the field −10 ±10 (0.5.0-001: −59 ±17). Against the old Qapla 0.4.0-091 +252 at 20 s, +278 at 5 min.
+  Focus group −49 ±23 (HCE 1.0 −76 ±25) - the difference to HCE 1.0 is not established.
+- **What fixed it** (1.0-003, untuned "shots in the dark", judged only as a whole; 1.0-004 adds the eval of tuner
+  run D):
+  - 132: LMR depth curve 32 / 55 → 23 / 26 at depth 15 / 30 - late moves at large depth reduced far less (cut node,
+    move 16, depth 30: 9.4 instead of 19.2 plies).
+  - 129: null move only from eval >= beta − x·depth − y·improving + z.
+  - 135: history updates capped at depth 10.
+  - 138: null move verification fix.
+- **Never propose reversing these.** The flat or falling reduction of late moves at levels 17-22 in the edge counts
+  (section "The same at four times the time control") is 132 working, not a gap to close.
+- The release 1.1 work (`plan/release-1.1-node-factor.md`) is about the node factor per iteration, not about this
+  weakness. A finding there is not a fix for a weakness that no longer exists.
+
 ## Speed between the machines
 
 - **Studio vs Linux:** Studio ≈ 1.8 × Linux nps per engine (Volker). Studio 10 min + 5 s is therefore
@@ -436,3 +453,117 @@ Studio, 202.3+0.68, 1 thread, 32 MB (`tmp/analysis/qvv/`, `svv/` there; scripts 
   ≥ 1.5 × median 7.8 % / 7.2 %, ≥ 2 × median 1.4 % / 1.4 %. Qapla does not explode more often than Stockfish; its
   ordinary step is larger. Stockfish's iteration depth is not Qapla's, so the medians compare growth per iteration,
   not strength per depth.
+
+## Branching per remaining depth: Stockfish rises with depth, Qapla does not (2026-12-15)
+
+Measured on the tree runs of 2026-12-14 (Studio, 100 games each against Viridithas at 6.7+0.03, `treeq2` and
+`treesf3`), `tmp/long-tc/estat/rdbranch.py`: every call of the main search (quiescence left out) counts in the class
+of its remaining depth at entry; per finished iteration the counts of the previous one are subtracted; summed over all
+steps with N(d-1) >= 100000, d <= 50. The figure is N(r)/N(r+1), a ratio of levels (a reduced child lands two or more
+levels lower), not children per node.
+
+| r | 2 | 3 | 4 | 5 | 6-8 | 9-12 | 13-16 | 17-19 |
+|---|---|---|---|---|---|---|---|---|
+| Qapla | 1.54 | 1.32 | **2.10** | 1.31 | 1.37-1.44 | 1.41-1.47 | 1.29-1.36 | 1.21-1.25 |
+| Stockfish | 1.10 | 1.18 | 1.26 | 1.27 | 1.21-1.23 | 1.23-1.28 | 1.30-1.37 | 1.34-1.37 |
+
+Volker: Stockfish does it right - the larger the remaining depth, the higher the branching. Qapla branches most at
+small and middle remaining depth, where most nodes are, and has a spike at r = 4: some mechanism puts many nodes
+exactly on remaining depth 4.
+
+Topic 1 of the release 1.1 list (reducing checks) was ranked first by the share of nodes below unreduced checks. Its
+extreme value (offset 0, divisor 133) saved only 8 % of the nodes at depth 19 on the wmtest positions
+(`fixed-growth.py`). A share of nodes says nothing about the lever; rank topics by measured branching, not by shares.
+
+## Edges of the tree, Qapla against Stockfish (2026-12-15)
+
+Every main search call counted by kind, parent level p (Qapla depth + 1 = Stockfish depth) and depth drop (parent -
+child, capped 7): Qapla diag/release1.1 f78ebbd (`SearchEdges`), Stockfish `tmp/long-tc/state/sf-edges-patch.py` on
+sf-tree3; both 100 games against Viridithas on the M4 at 9.7+0.04 (`run-tree-bench.sh`, dirs `treeq-edges2`,
+`treesf-edges`), evaluated by `tmp/long-tc/estat/edges.py`.
+
+Children per node searched at full depth or extended (drop 0 + drop 1):
+
+| p | 8 | 10 | 12 | 14 | 16 |
+|---|---|---|---|---|---|
+| Qapla | 0.98 | 1.03 | 1.07 | 1.07 | 1.01 |
+| of it later quiet moves with reduction 0 | 0.40 | 0.41 | 0.45 | 0.46 | 0.46 |
+| Stockfish | 0.51 | 0.53 | 0.62 | 0.68 | 0.74 |
+
+Qapla's later checks (0.07-0.09 per node) and later non-losing captures (0.02-0.07) are small; the unreduced later
+quiet moves (moves 2 to about 5, where the base table gives a numerator below the divisor) are the bulk. Stockfish
+reduces nearly every later move, and the more the deeper: per node at drop >= 7, p 12 / 16: Stockfish 0.80 / 1.22,
+Qapla 0.42 / 0.14. Re-searches after a reduced search are rare in both (Qapla 0.006 per node).
+
+Experiment lmrMinQuiet = 1 (every later quiet move reduced by at least one ply, diag 6e9a9c0; fixed wmtest positions):
+nodes x0.84 at depth 8-10, x0.78 at 13-15, x0.72-0.75 at 17-19 - the saving grows with depth, the growth per
+iteration falls by about 1.5 % per ply. lmrMinQuiet = 2: x0.67 at depth 8, x0.64 at 10-12, x0.57-0.59 at 14-16, x0.51 at 18-19 (about 2.5 % less growth per ply). Neither closes the gap alone.
+
+## Later moves by move number, Qapla against Stockfish (2026-12-15)
+
+Same bench, Qapla diag caf8d8e, Stockfish `sf-edges2-patch.py`, `tmp/long-tc/estat/movebands.py`. Mean depth drop of
+later moves (1 = full depth, so reduction = drop - 1), parent levels 8-11 / 12-16:
+
+| move | 2 | 3 | 4 | 5 | 6-8 | 9-15 | 16+ |
+|---|---|---|---|---|---|---|---|
+| Qapla | 1.0 / 1.0 | 1.0 / 1.0 | 1.2 / 1.1 | 1.2 / 1.2 | 2.5 / 2.3 | 4.8 / 4.6 | 5.7 / 5.4 |
+| Stockfish | 2.9 / 2.6 | 3.9 / 3.6 | 4.5 / 4.3 | 4.9 / 4.7 | 5.3 / 5.1 | 5.7 / 5.6 | 5.8 / 5.8 |
+
+Searches per node per band are about the same in both engines. Qapla searches moves 2 and 3 always at full depth
+(99-100 %), 4 and 5 at 77-86 %; Stockfish searches move 2 at full depth in 33-41 %, moves 3-5 in 11-25 %. The node
+factor gap is the reduction of moves 2 to 8, not the number of moves searched and not the late moves.
+
+## Later moves by node type (2026-12-15, Volker asked for the LMR view per node type)
+
+Qapla diag 949862e, Stockfish `sf-edges3-patch.py`, `tmp/long-tc/estat/movetypes.py`. Mean depth drop (1 + reduction;
+below 1 = searched deeper), parent levels 8-11 (12-16 alike):
+
+| type | engine | 2 | 3 | 4 | 5 | 6-8 | 9-15 | 16+ | share of later moves |
+|---|---|---|---|---|---|---|---|---|---|
+| PV | Qapla | 1.0 | 1.0 | 1.2 | 1.1 | 1.3 | 2.6 | 3.1 | 8 % |
+| PV | Stockfish | 0.2 | 0.2 | 0.2 | 0.3 | 0.4 | 0.7 | 1.1 | 7 % |
+| cut | Qapla | 1.0 | 1.0 | 1.3 | 1.6 | 2.9 | 5.2 | 5.5 | 24 % |
+| cut | Stockfish | 4.5 | 5.4 | 5.9 | 6.2 | 6.4 | 6.6 | 6.8 | 35 % |
+| all | Qapla | 1.0 | 1.0 | 1.2 | 1.2 | 2.5 | 5.0 | 6.1 | 68 % |
+| all | Stockfish | 2.4 | 3.5 | 4.3 | 4.7 | 5.2 | 5.7 | 6.0 | 58 % |
+
+Stockfish's reduction depends strongly on the node type: in cut nodes even move 2 loses about 3.5 plies; in PV nodes
+later moves are searched about one ply deeper than normal and hardly reduced. Qapla reduces moves 2 to 5 practically
+not at all in any node type and reduces late PV moves more than Stockfish.
+
+## Move count pruning by node type (2026-12-15)
+
+Qapla diag 934854b, Stockfish `sf-mcp-patch.py`, `movetypes.py` (dirs `treeq-edges5`, `treesf-edges4`). Share of all
+move loop nodes (cut nodes that fail high early included) in which move count pruning has started by move 4-5 / by
+6-8 / by 16+:
+
+| level | type | Qapla | Stockfish |
+|---|---|---|---|
+| 2-4 | PV | 0 / 0 / 9 % | 14 / 39 / 59 % |
+| 2-4 | cut | 0 / 5 / 13 % | 8 / 15 / 24 % |
+| 2-4 | all | 0 / 2 / 24 % | 18 / 41 / 65 % |
+| 5-7 | PV | 0 / 0 / 0 % | 0 / 0 / 27 % |
+| 5-7 | cut | 0 / 0 / 8 % | 0 / 0 / 10 % |
+| 5-7 | all | 0 / 0 / 25 % | 0 / 0 / 45 % |
+| 8-11 | all | 0 / 0 / 9 % | 0 / 0 / 10 % |
+
+Stockfish's move count pruning depends on move count and depth only, starts from move 4 at levels 2-4 and in PV nodes
+too, and fades out above level 8. Qapla's is coupled to the reduction (lmr > depth), so it never starts before move
+9 at any level, never in PV nodes above level 4, and reaches about the same share as Stockfish only at levels 8-11.
+
+## The same at four times the time control (2026-12-15 evening)
+
+Same builds and bench at 38.8+0.16 (dirs `treeq-edges5-tc4`, `treesf-edges4-tc4`), levels now up to 22. Patterns
+unchanged at levels 2-16; at levels 17-22, mean drop for moves 2 / 3 / 6-8 / 9-15 / 16+:
+
+| type | Qapla | Stockfish |
+|---|---|---|
+| cut | 1.0 / 1.0 / 2.8 / 5.0 / 5.4 | 4.2 / 5.3 / 6.6 / 6.9 / 7.0 |
+| all | 1.0 / 1.0 / 2.5 / 4.9 / 6.0 | 2.7 / 4.0 / 5.6 / 6.1 / 6.5 |
+| PV | 1.0 / 1.0 / 1.3 / 2.5 / 2.8 | 0.2 / 0.5 / 1.6 / 2.7 / 3.3 |
+
+Stockfish's reduction of later moves keeps rising with the remaining depth (all nodes move 3: 3.0 / 3.6 / 4.0 at
+levels 5-7 / 8-11 / 17-22, PV nodes too); Qapla's stays flat and at levels 17-22 even falls below its value at 12-16
+(cut nodes, moves 6-8: 3.0 -> 2.8, 9-15: 5.6 -> 5.0, 16+: 6.2 -> 5.4). Move count pruning: the same picture as at
+the bench time control in both engines. The flat late move reduction at large depth is the
+intended effect of 132 (see Status) - not a topic. Median growth per iteration on these games: Qapla 1.43 (1.45 at 9.7 s).
