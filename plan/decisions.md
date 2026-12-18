@@ -900,3 +900,61 @@ Volker: test the fix on the Studio. The correction history learns with a step th
 is the challenger against the fix, bounds −2/+3, maxgames 50000, srand 27193 (new). EPD wmtest depth 18 identical
 (133394104 both), the set has no position where the fix acts; active in KRKR 4k3/7r/8/8/8/8/R7/4K3 w (depth 5: +55
 before, 1 after).
+
+## 2026-12-15 ~19:55 – M4: edge counts at four times the bench time control while topic 1 of the new list waits
+
+Open: whether step 1 of the new topic 1 (reduction of moves 2 to 8 per node type) starts - Volker's answer. Idle
+since 17:45. A run that does not depend on it: the LMR and move count pruning view by move number and node type was
+measured only at 9.7+0.04; the long time control weakness is about larger depth. Repeating it at 38.8+0.16 (four
+times, about two plies deeper) shows whether the gap of moves 2 to 8 stays, grows or closes with depth - needed for
+the topic whatever is decided. Known: both diag builds count identically (Qapla 934854b, Stockfish sf-mcp-patch).
+Unknown: the result. Cost: about 25 minutes per engine, 6 games in parallel on the M4.
+
+## 2026-12-15 ~21:00 – M4 stays idle: step 1 of the new topic 1 is Volker's answer
+
+The edge counts at four times the bench time control are done (skill long-tc-weakness, 797fa6e): the gap of moves 2
+to 8 holds and widens with depth. Open: whether step 1 of topic 1 (reduction of moves 2 to 8 per node type) starts -
+it changes the engine, so it waits for Volker (no start while a question is open). Checked for a run that does not
+depend on it: the depth question is answered; the baseline for step 1 (node counts of release1.1 on the fixed
+wmtest positions up to depth 19) already exists from the lmrMinQuiet experiment; the two offered views (conditional
+move count pruning, capture reduction) are small topics (4 of the list) and also unanswered. Cost: about 8 engine
+hours per hour on the M4; step 1 can start minutes after the answer.
+
+## 2026-12-16 ~06:30 – M4 idle until the MCP CLOP on the Studio ends (~14:00)
+
+qapla-86's multi-thread SPRT on the M4 was stopped by Volker; the M4 is free. The next run of the release 1.1 work
+is the SPRT of the CLOP values of the move count pruning spline against 63d4c9b - it needs the CLOP result. The only
+run that does not need it, an SPRT of the separation with its start values (3bad5d8 against 63d4c9b), has been
+offered to Volker since 22:55 and is unanswered; it is not part of the procedure (a reformulation that cannot
+reproduce the old values starts tuning from fitted defaults), so it is not started without his answer. Cost: about 8
+engine hours per hour on the M4 for about 7.5 hours.
+
+## 2026-12-16 ~16:40 – Studio and M4 idle after the H0 of 1.1-001
+
+1.1-001 (move count pruning separated from LMR, CLOP values) got H0 against 63d4c9b and is reverted. Open: what the
+loss comes from - the separation itself (fitted start values plus the lower bound 1 of the reduced depth) or the CLOP
+values. Proposed to Volker: SPRT of the start values (3bad5d8) on the Studio and of the lower bound alone on the M4,
+each against 63d4c9b. The next step of the topic he directs (separate, then tune) is his to choose after an H0; any
+other run would be my choice of a new direction. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-18 02:25 — M4 idle until Volker sets the next step of the branching analysis
+
+- Known: the per step tables (game positions and WM test, target / base / c53, with and without tt cutoffs, to
+  depth 35) are complete except the base without tt cutoffs, which runs on the Studio (done about 05:00). Volker
+  asked on 17.12. to decide together what is measured next ("Du weißt doch gar nicht, was wir jetzt sinnvoll laufen
+  lassen sollten") and stopped a run I had started on my own.
+- Unknown: which measurement follows the tables; only Volker can set it.
+- Not useful without the answer: a third position set (both sets already agree), variant runs (stopped by Volker),
+  splitting the Studio run (finishes at the same time).
+- Cost: about 3 hours of M4 time overnight.
+
+## 2026-12-18 17:17 — Studio and M4 idle until Volker reviews the tt replacement draft
+
+- Known: both cheap runs Volker asked for are done (c53 4 MB old rule against depth rule: depth rule 0.71 of the
+  nodes; target early exits after a hit counted). The next job he set is a test version with a new replacement
+  strategy; the draft `plan/release-1.1-tt-replacement.md` waits for his review (rule: draft -> Volker -> code).
+- Unknown: whether the draft holds (quiescence entries, weight, bucket variants A/B/C), which branch the code goes
+  to, the hash size of the tournaments.
+- Not useful without the answer: every variant run needs the new code; runs of the base were ruled out by Volker
+  ("warum immer noch die Basis nutzen?"); repeating c53 measurements adds nothing.
+- Cost: about 12 engine hours per hour on the Studio, 8 on the M4.

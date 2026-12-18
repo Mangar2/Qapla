@@ -2980,3 +2980,41 @@ when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; ot
   1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
   (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
   position is searched twice) does not address the question; the long time control analysis restarts.
+
+## 1.1-001 — move count pruning separated from the late move reduction (reverted)
+
+Release 1.1, on 63d4c9b (Volker: separate move count pruning and LMR first, then tune the move count pruning).
+Before, a quiet move was skipped once its reduction exceeded the remaining depth (`lmr > depth`), so the pruning never
+started before move 9 and never in PV nodes above remaining depth 3. Now a quiet later move without check is skipped
+once `movesTried` reaches a threshold over the remaining depth - a monotone spline through depth 1 / 3 / 6 / 10 / 16
+in 1/16 moves - plus `mcpImprovingAdd` in an improving node; it reads neither the reduction nor the node type. The
+reduced search keeps at least depth 1, so a move the pruning keeps does not drop into the quiescence.
+- Start values fitted to where the coupled rule started in all nodes (176 / 208 / 320 / 480 / 720, improving 32);
+  EPD wmtest depth 18 133394104 → 122867495. A first form A + B · depth² was dropped unrun (Stockfish's form).
+- CLOP (Studio, 13.5+0.07, 12 engines, 5000 samples): 209.5 / 186.7 / 392.9 / 745.3 / 552.9, improving 63.8. Depth
+  16 set to 745 (the value of depth 10) instead of 553 - a threshold falling with depth would prune more where the
+  search is deepest. EPD 134721083.
+- **SPRT 1.1-001 against 63d4c9b** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  71933: **H0 accepted after 3427 games**, W 718 D 1862 L 847 (2026-12-16 13:59 – 16:35). Moved to
+  `dead/mcp-separated`, reverted on release1.1.
+
+## 1.1-002 — move count pruning redesigned: thresholds from a principle, improving bonus in proportion (postponed)
+
+Release 1.1, c315db3 on 63d4c9b, tuned values tagged 1.1-002. Redesign instead of 1.1-001's fit to the old values
+(Volker): a quiet later move without check is skipped once `movesTried` reaches a threshold over the remaining depth,
+a monotone spline through depth 1 / 3 / 6 / 10 / 16 in 1/16 moves, multiplied by (1024 + `mcpImprovingBonus`) / 1024
+in an improving node. Start values from the principle - a handful of moves next to the leaves, growing faster than
+the depth, beyond the number of legal moves from a middle depth on, twice the moves when improving: 4 / 10 / 24 /
+56 / 128 moves, bonus 1024. EPD wmtest depth 18 with the start values 126582351.
+- CLOP (Studio, 13.5+0.07, 12 engines, 5000 samples, 2026-12-17 05:52 – 21:08): 146.5 / 176.8 / 360.5 / 774.5 /
+  1372.9, bonus 1032.3; set to 146 / 177 / 361 / 774 / 1373 and 1032 (9 / 11 / 23 / 48 / 86 moves, twice when
+  improving). Checked against the idea: monotone, faster than the depth, beyond the legal moves from depth 10 on;
+  nothing adjusted. EPD 133542725 (different from the start values: active).
+- **SPRT 1.1-002 against 63d4c9b** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  52817: **H0 accepted after 2076 games**, LLR −2.95, W 432 D 1080 L 564 (2026-12-17 21:19 – 2026-12-18 01:37,
+  paused 22:33 – 01:19 for the branching measurements). Kept on release1.1 nevertheless, as agreed before the run
+  (Volker): the redesign counts only together with the planned change of the reduction of moves 2 to 8.
+- Postponed on 2026-12-18 (Volker): release 1.1 now works on the transposition table, the reduction of moves 2 to 8
+  is not next, and the version is weaker than its base. The three commits (redesign, tuned values, comment) were
+  taken off release1.1 and kept on the branch `parked/mcp-redesign-1.1-002` - not discarded, set aside.
+

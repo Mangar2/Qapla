@@ -399,3 +399,6 @@ qapla.nnue
 
 # the machines and the account this installation uses, never in the repository
 src/pipeline/local.toml
+
+# Temporary files of experiments and tools, never committed
+/tmp/
