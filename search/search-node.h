@@ -339,6 +339,7 @@ namespace QaplaSearch {
 			ttPv = isPVNode;
 			if (ttIndex == TT::INVALID_INDEX) return false;
 
+			ttPtr->touch(ttIndex);
 			const TTEntry entry = ttPtr->getEntry(ttIndex);
 			// The node is or ever was on the PV; the bit is sticky in the tt
 			ttPv = isPVNode || entry.isPV();

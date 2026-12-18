@@ -147,6 +147,10 @@ namespace QaplaSearch {
 		// Set to true to make the aspiration window size settable by UCI, see tunable.h
 		static constexpr bool optimizeAspiration = false;
 
+		// Set to true to make the transposition table replacement and the quiescence entries settable by UCI,
+		// see tunable.h and TTEntry::weight
+		static constexpr bool optimizeTT = false;
+
 		/**
 		 * Extra draft a tablebase answer is stored with. The answer does not depend on
 		 * the depth it was found at, so the entry may outlive the subtree that produced

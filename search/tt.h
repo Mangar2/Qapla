@@ -30,6 +30,8 @@
 #include <type_traits>
 #include <cassert>
 #include "ttentry.h"
+#include "search-config.h"
+#include "tunable.h"
 // #include "FileClass.h"
 
 using namespace std;
@@ -110,6 +112,13 @@ namespace QaplaSearch {
 			TTEntry& primary = getEntry(index);
 			TTEntry& secondary = getEntry(index + 1);
 
+			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight
+			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 0, 0, 3>();
+			if (mode != 0) {
+				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
+					alpha, beta, nullmoveThreat);
+			}
+
 			if (primary.isEmpty())
 			{
 				_numEntries++;
@@ -140,6 +149,80 @@ namespace QaplaSearch {
 			return index;
 		}
 
+
+		/**
+		 * Replacement by the weight of the entries (TTEntry::weight).
+		 * The same position in the bucket is overwritten if the new value is exact, the old entry is from an earlier
+		 * search, or the new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
+		 * A new position:
+		 * 1: two-tier - the new entry takes the first slot if it weighs at least as much as the entry there, which
+		 *    then moves to the second slot; otherwise the new entry goes to the second slot.
+		 * 2: both slots equal - the new entry always replaces the lighter one.
+		 * 3: both slots equal - the new entry replaces the lighter one only if it weighs at least as much.
+		 */
+		uint32_t setEntryByWeight(int32_t mode, uint32_t index,
+			hash_t hashKey, bool isPV, int32_t computedDepth, ply_t ply, Move move,
+			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
+		{
+			TTEntry& primary = getEntry(index);
+			TTEntry& secondary = getEntry(index + 1);
+			const auto store = [&](TTEntry& entry) {
+				if (entry.isEmpty() || entry.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
+				entry.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue,
+					alpha, beta, nullmoveThreat);
+			};
+
+			// The same position
+			TTEntry* same = primary.hasHash(hashKey) ? &primary : secondary.hasHash(hashKey) ? &secondary : nullptr;
+			if (same != nullptr) {
+				const bool newExact = positionValue > alpha && positionValue < beta;
+				if (newExact || same->isEntryFromFormerSearch(_ageIndicator)
+					|| computedDepth >= same->getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 8>()) {
+					store(*same);
+				}
+				else if (!move.isEmpty()) {
+					same->setMove(move);
+				}
+				return uint32_t(same - &_tt[0]);
+			}
+
+			// A new position
+			if (primary.isEmpty()) { store(primary); return index; }
+			if (secondary.isEmpty() && mode != 1) { store(secondary); return index + 1; }
+
+			const uint32_t precision = positionValue <= alpha ? TTEntry::LESSER_OR_EQUAL
+				: positionValue >= beta ? TTEntry::GREATER_OR_EQUAL : TTEntry::EXACT;
+			const int32_t newWeight = TTEntry::weight(computedDepth, !move.isEmpty(), isPV, precision, 0);
+			const int32_t primaryWeight = primary.weight(_ageIndicator);
+
+			if (mode == 1) {
+				if (newWeight >= primaryWeight) {
+					secondary = primary;
+					store(primary);
+					return index;
+				}
+				store(secondary);
+				return index + 1;
+			}
+
+			const int32_t secondaryWeight = secondary.weight(_ageIndicator);
+			TTEntry& lighter = secondaryWeight < primaryWeight ? secondary : primary;
+			if (mode == 2 || newWeight >= std::min(primaryWeight, secondaryWeight)) {
+				store(lighter);
+				return uint32_t(&lighter - &_tt[0]);
+			}
+			return INVALID_INDEX;
+		}
+
+		/**
+		 * Marks an entry found by a probe as used in the current search, so that its age counts from its last use.
+		 * Only with the weight based replacement (ttMode 1 to 3); the rule of ttMode 0 knows only the writing.
+		 */
+		void touch(uint32_t index) {
+			if (tunable<SearchConfig::optimizeTT, "ttMode", 0, 0, 3>() != 0) {
+				_tt[index].updateEntryAgeIndicator(_ageIndicator);
+			}
+		}
 
 		/**
 		 * Prefetches the cache line holding the entry pair of a hash key. The key is
