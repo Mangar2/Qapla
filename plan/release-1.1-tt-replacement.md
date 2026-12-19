@@ -81,3 +81,24 @@ thinking time), and at the short time control.
 - Which search is measured: the version will be the base search of release1.1 (the move count pruning redesign is
   parked); c53 exists only as options on `exp/sf-branching`. Proposal: measure the base, which is what the version
   is, and c53 as a second, narrower tree.
+
+## Results so far (19.12.)
+
+Two measurements, both on the base search of release1.1, Hash 32 unless stated, paired, 95 % range of the mean:
+single positions (20 or 40 WM positions, `go depth 32`, empty table) and game-like sequences (20 or 40 WM positions,
+the old rule played 30 moves from each, every variant replays them with the table kept between the moves; sum of the
+nodes of the 31 searches; `game-seq.py`, `gs-eval.py`). The sequences are far tighter (about ±5 % instead of ±25 %).
+
+| question | measurement | result |
+|---|---|---|
+| bucket layout | single positions, 20 | A 0.730, **B 0.557**, C 0.616 of the old rule |
+| B over the load | single positions, 40 | 4 MB 0.681 (0.543-0.855), 32 MB 0.679 (0.531-0.869), 512 MB 0.855 (0.593-1.232) |
+| B in games | sequences, depth 24 / 28 | 0.989 (0.934-1.047) / 0.700 (0.649-0.755, 39) of the old rule |
+| C against B | sequences | depth 28: 0.921 (0.878-0.965, 40); depth 24: 0.927 (0.860-1.000); 4 MB depth 26: 0.878 (0.827-0.931) |
+| weights | single positions / sequences | pv 0 worse (1.28), 32 / 128 / 384 alike; move, bound type, same position margin: start values best or alike; pv 128 in sequences 0.994 (0.929-1.064) |
+| age | sequences, depth 28 | 8 plies off for the previous search 1.017 (0.947-1.092) of Volker's rule (previous search counts fully, older is always replaced) |
+| quiescence entries | single positions / sequences | B with them 1.34 of B; never displacing main search entries 1.02 (single) and 1.105 (1.036-1.178, sequences) |
+| four entries per bucket | sequences, depth 28 | 1.027 (0.968-1.090) of two |
+
+Versions: 1.1-003 = B (SPRT H1 at 3.2+0.01 and at 13.5+0.07 against the base; 3 min + 1.5 s on Linux running).
+1.1-004 = C (SPRT against 1.1-003 at 3.2+0.01 undecided after 20000 games, LLR −1.66; at 13.5+0.07 running).
