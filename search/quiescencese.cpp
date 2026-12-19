@@ -155,7 +155,7 @@ value_t Quiescence::search(bool isPvNode,
 	auto [ttEval, ttValue, ttPrecision, ttMove] = probeTT(position, alpha, beta, ply);
 	const value_t alphaAtStart = alpha;
 	// Stores the result like the main search does, with depth -1 (see TTEntry::setInfo)
-	const bool storeTT = tunable<SearchConfig::optimizeTT, "ttQsStore", 0, 0, 1>() != 0;
+	const bool storeTT = tunable<SearchConfig::optimizeTT, "ttQsStore", 0, 0, 2>() != 0;
 	const auto storeResult = [&](Move bestMove, value_t eval, value_t value) {
 		if (storeTT) {
 			_tt->setEntry(position.computeBoardHash(), isPvNode, -1, ply, bestMove, eval, value, alphaAtStart, beta, 0);

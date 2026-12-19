@@ -112,7 +112,9 @@ namespace QaplaSearch {
 			TTEntry& primary = getEntry(index);
 			TTEntry& secondary = getEntry(index + 1);
 
-			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight
+			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight.
+			// 2 (1.1-003) against 0: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1 accepted after
+			// 8980 games, bounds -2/+3 each.
 			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>();
 			if (mode != 0) {
 				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
@@ -189,6 +191,18 @@ namespace QaplaSearch {
 			// A new position
 			if (primary.isEmpty()) { store(primary); return index; }
 			if (secondary.isEmpty() && mode != 1) { store(secondary); return index + 1; }
+
+			// ttQsStore 2: a quiescence entry (depth -1) takes only a slot that holds no entry of the main search
+			// worth keeping - another quiescence entry or one not used in this or the previous search
+			if (computedDepth < 0 && tunable<SearchConfig::optimizeTT, "ttQsStore", 0, 0, 2>() == 2) {
+				const auto free = [&](const TTEntry& entry) {
+					return entry.getComputedDepth() < 0 || entry.relativeAge(_ageIndicator) >= 2;
+				};
+				TTEntry* target = free(secondary) ? &secondary : free(primary) ? &primary : nullptr;
+				if (target == nullptr) return INVALID_INDEX;
+				store(*target);
+				return uint32_t(target - &_tt[0]);
+			}
 
 			const uint32_t precision = positionValue <= alpha ? TTEntry::LESSER_OR_EQUAL
 				: positionValue >= beta ? TTEntry::GREATER_OR_EQUAL : TTEntry::EXACT;
