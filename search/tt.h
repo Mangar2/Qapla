@@ -80,7 +80,14 @@ namespace QaplaSearch {
 		 * Computes the hash index of a hash key 
 		 */
 		int32_t	computeEntryIndex(hash_t hashKey) const {
-			return int32_t(hashKey % _tt.size()) & ~1;
+			return int32_t(hashKey % _tt.size()) & ~(bucketSize() - 1);
+		}
+
+		/**
+		 * Number of entries in a bucket: 2, or 4 with ttBucket 4 (measurement switch, weight based replacement only)
+		 */
+		static constexpr int32_t bucketSize() {
+			return tunable<SearchConfig::optimizeTT, "ttBucket", 2, 2, 4>() >= 4 ? 4 : 2;
 		}
 
 		/**
@@ -116,6 +123,10 @@ namespace QaplaSearch {
 			// 2 (1.1-003) against 0: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1 accepted after
 			// 8980 games, bounds -2/+3 each.
 			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 3, 0, 3>();
+			if (bucketSize() == 4) {
+				return setEntryBucket4(mode == 3, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
+					alpha, beta, nullmoveThreat);
+			}
 			if (mode != 0) {
 				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
 					alpha, beta, nullmoveThreat);
@@ -151,6 +162,49 @@ namespace QaplaSearch {
 			return index;
 		}
 
+
+		/**
+		 * Bucket of four entries (ttBucket 4): the same rules as ttMode 2 and 3 over all four slots - the same position
+		 * as in setEntryByWeight, a new one into an empty slot, else it replaces the lightest slot (onlyIfHeavier:
+		 * only if it weighs at least as much).
+		 */
+		uint32_t setEntryBucket4(bool onlyIfHeavier, uint32_t index,
+			hash_t hashKey, bool isPV, int32_t computedDepth, ply_t ply, Move move,
+			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
+		{
+			const auto store = [&](uint32_t i) {
+				TTEntry& entry = getEntry(i);
+				if (entry.isEmpty() || entry.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
+				entry.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue,
+					alpha, beta, nullmoveThreat);
+				return i;
+			};
+			for (uint32_t i = index; i < index + 4; i++) {
+				TTEntry& same = getEntry(i);
+				if (!same.hasHash(hashKey)) continue;
+				const bool newExact = positionValue > alpha && positionValue < beta;
+				if (newExact || same.isEntryFromFormerSearch(_ageIndicator)
+					|| computedDepth >= same.getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 64>()) {
+					return store(i);
+				}
+				if (!move.isEmpty()) same.setMove(move);
+				return i;
+			}
+			for (uint32_t i = index; i < index + 4; i++) {
+				if (getEntry(i).isEmpty()) return store(i);
+			}
+			uint32_t lightest = index;
+			int32_t lightestWeight = getEntry(index).weight(_ageIndicator);
+			for (uint32_t i = index + 1; i < index + 4; i++) {
+				const int32_t w = getEntry(i).weight(_ageIndicator);
+				if (w < lightestWeight) { lightest = i; lightestWeight = w; }
+			}
+			const uint32_t precision = positionValue <= alpha ? TTEntry::LESSER_OR_EQUAL
+				: positionValue >= beta ? TTEntry::GREATER_OR_EQUAL : TTEntry::EXACT;
+			const int32_t newWeight = TTEntry::weight(computedDepth, !move.isEmpty(), isPV, precision, 0);
+			if (!onlyIfHeavier || newWeight >= lightestWeight) return store(lightest);
+			return INVALID_INDEX;
+		}
 
 		/**
 		 * Replacement by the weight of the entries (TTEntry::weight).
@@ -260,6 +314,10 @@ namespace QaplaSearch {
 			}
 			else if (_tt[index + 1].hasHash(hashKey)) {
 				result = index + 1;
+			}
+			else if (bucketSize() == 4) {
+				if (_tt[index + 2].hasHash(hashKey)) result = index + 2;
+				else if (_tt[index + 3].hasHash(hashKey)) result = index + 3;
 			}
 			return result;
 		}
