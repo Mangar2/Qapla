@@ -958,3 +958,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Not useful without the answer: every variant run needs the new code; runs of the base were ruled out by Volker
   ("warum immer noch die Basis nutzen?"); repeating c53 measurements adds nothing.
 - Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-19 18:20 — M4 idle until the SPRT of 1.1-004 decides
+
+- Known: every measurable knob of the tt replacement is measured (layout, weights, age, quiescence entries, bucket
+  size, all loads from 512 MB to 4 MB); C (1.1-004) uses fewer nodes than B at every overloaded load and as many at
+  512 MB. The SPRT 1.1-004 against 1.1-003 at 13.5+0.07 runs on the Studio (LLR about −0.5 after 10400 games), the
+  long SPRT of 1.1-003 on Linux.
+- Unknown: whether C's smaller tree turns into strength; the next tt step depends on that.
+- Not useful meanwhile: more weight variants (none had an effect), a second SPRT of 1.1-004 on the M4 at the same
+  depth (duplicates the Studio), a long time control SPRT on the M4 (about 1000 games a day, cannot decide).
+- Cost: about 8 engine hours per hour on the M4 until the Studio SPRT ends (at the latest 20.12. 01:35).
