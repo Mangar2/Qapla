@@ -3018,3 +3018,27 @@ the depth, beyond the number of legal moves from a middle depth on, twice the mo
   is not next, and the version is weaker than its base. The three commits (redesign, tuned values, comment) were
   taken off release1.1 and kept on the branch `parked/mcp-redesign-1.1-002` - not discarded, set aside.
 
+
+## 1.1-003 — transposition table: both slots of a bucket equal, the lighter entry is replaced (kept)
+
+Release 1.1, on the base without 1.1-002. Measured gap (`plan/release-1.1-tt-analysis.md`): once the table is
+overloaded, the old rule (a new entry with a move always takes the primary slot, the displaced one goes to an
+always-replace slot) loses the entries of the topmost nodes and the tree grows. New: every entry has a weight - 16 per
+ply of depth, +32 for pv entries; a new position replaces the lighter of the two slots; the same position is
+overwritten if the new value is exact, the old one is from an earlier search, or the new depth is at most 4 plies
+smaller; an entry used (read or written) neither in this nor in the previous search counts as empty (Volker). The
+quiescence stores nothing. Code behind switches (`optimizeTT`), all off: EPD identical (133394104); 1.1-003 EPD
+135712055 (active).
+- Preselection (base, WM positions, depth 32, nodes against the old rule, paired, 95 % range of the mean): bucket
+  layouts A 0.730, B 0.557, C 0.616 (20 positions); B over the loads with 40 positions: 4 MB 0.681 (0.543-0.855),
+  32 MB 0.679 (0.531-0.869), 512 MB 0.855 (0.593-1.232). Weights pv 0 / 32 / 128 / 384, move -64 / 0 / 256, bound
+  type -48 / 0 / +48, same position margin 0 / 4 / 8 / 64: the start values were best or not distinguishable.
+  Quiescence entries added nodes (B with them 1.34, without displacing 1.02 of B).
+- Game-like sequences (20 WM positions, 31 searches each, table kept between the moves, 32 MB): depth 24 B 0.989
+  (0.934-1.047) of the old rule; depth 28 (about 35 M nodes per move) **B 0.675 (0.627-0.727)**. Age: 8 plies off
+  for entries of the previous search 1.017 (0.947-1.092) of Volker's rule - no lever.
+- **SPRT 1.1-003 against the base** at 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 38261: **H1 accepted after
+  7076 games**, LLR 2.95, W 1958 D 3310 L 1808 (2026-12-19 00:35 – 02:12).
+- **SPRT 1.1-003 against the base** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  70913: **H1 accepted after 8980 games**, LLR 2.96, W 2118 D 4889 L 1973 (2026-12-19 00:33 – 07:27).
+- SPRT at 3 min + 1.5 s on Linux, 30 engines (Volker): running.
