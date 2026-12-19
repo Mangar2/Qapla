@@ -115,7 +115,7 @@ namespace QaplaSearch {
 			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight.
 			// 2 (1.1-003) against 0: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1 accepted after
 			// 8980 games, bounds -2/+3 each.
-			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>();
+			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 3, 0, 3>();
 			if (mode != 0) {
 				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
 					alpha, beta, nullmoveThreat);
@@ -233,7 +233,7 @@ namespace QaplaSearch {
 		 * Only with the weight based replacement (ttMode 1 to 3); the rule of ttMode 0 knows only the writing.
 		 */
 		void touch(uint32_t index) {
-			if (tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>() != 0) {
+			if (tunable<SearchConfig::optimizeTT, "ttMode", 3, 0, 3>() != 0) {
 				_tt[index].updateEntryAgeIndicator(_ageIndicator);
 			}
 		}
