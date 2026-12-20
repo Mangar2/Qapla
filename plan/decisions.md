@@ -969,3 +969,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Not useful meanwhile: more weight variants (none had an effect), a second SPRT of 1.1-004 on the M4 at the same
   depth (duplicates the Studio), a long time control SPRT on the M4 (about 1000 games a day, cannot decide).
 - Cost: about 8 engine hours per hour on the M4 until the Studio SPRT ends (at the latest 20.12. 01:35).
+
+## 2026-12-20 02:50 — Linux and Studio idle until Volker sets the next topic of release 1.1
+
+- Known: the tt topic is closed with 1.1-003 (H1 at 3.2+0.01, 13.5+0.07 and 3 min + 1.5 s); 1.1-004 reverted. Every
+  replacement knob is measured; the M4 measures whether C costs time per node (explains 1.1-004 only).
+- Unknown: the next topic of release 1.1 - the branching work (narrower tree, c53's options) or something else;
+  Volker sets the topics.
+- Not useful without the answer: more tt variants (none showed an effect), repeating SPRTs of decided versions.
+- Cost: about 30 engine hours per hour on Linux and 12 on the Studio overnight.
