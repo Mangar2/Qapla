@@ -3041,4 +3041,5 @@ quiescence stores nothing. Code behind switches (`optimizeTT`), all off: EPD ide
   7076 games**, LLR 2.95, W 1958 D 3310 L 1808 (2026-12-19 00:35 – 02:12).
 - **SPRT 1.1-003 against the base** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
   70913: **H1 accepted after 8980 games**, LLR 2.96, W 2118 D 4889 L 1973 (2026-12-19 00:33 – 07:27).
-- SPRT at 3 min + 1.5 s on Linux, 30 engines (Volker): running.
+- **SPRT 1.1-003 against the base** at 3 min + 1.5 s on Linux, 30 engines (Volker), bounds −2/+3, srand 91447:
+  **H1 accepted after 3781 games**, LLR 2.97, W 875 D 2164 L 742 (2026-12-19 06:57 – 2026-12-20 01:20).
