@@ -3043,3 +3043,19 @@ quiescence stores nothing. Code behind switches (`optimizeTT`), all off: EPD ide
   70913: **H1 accepted after 8980 games**, LLR 2.96, W 2118 D 4889 L 1973 (2026-12-19 00:33 – 07:27).
 - **SPRT 1.1-003 against the base** at 3 min + 1.5 s on Linux, 30 engines (Volker), bounds −2/+3, srand 91447:
   **H1 accepted after 3781 games**, LLR 2.97, W 875 D 2164 L 742 (2026-12-19 06:57 – 2026-12-20 01:20).
+
+## 1.1-004 — transposition table: the lighter slot is replaced only by an entry at least as heavy (reverted)
+
+Release 1.1, on 1.1-003. One change: a new position takes the lighter of the two slots only if it weighs at least
+as much (layout C), otherwise it is dropped. Basis: game-like sequences (table kept between the moves, sum of the
+nodes of 31 searches, paired against 1.1-003's rule): depth 28 / 32 MB 0.921 (0.878-0.965, 40 sequences), depth 24
+0.927 (0.860-1.000), 4 MB depth 26 0.878 (0.827-0.931), 512 MB depth 28 1.009 (0.954-1.068). EPD 138611652.
+- SPRT 1.1-004 against 1.1-003 at 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 64519: **undecided after 20000
+  games**, LLR −1.66, W 5290 D 9359 L 5351.
+- SPRT at 13.5+0.07 on the Studio, 12 engines, srand 27751: stopped without a decision after 13155 games, LLR −0.34,
+  W 2999 D 7154 L 3002 (32 MB is not overloaded at this time control, the run could not see the effect).
+- SPRT at 13.5+0.07 with Hash 1 for both (overloaded table), srand 55183: stopped without a decision after 8012 games,
+  LLR −2.29, W 1795 D 4331 L 1891.
+- SPRT at 3 min + 1.5 s on Linux, 30 engines, srand 18839: stopped after 245 games (Volker: the Studio runs all point
+  the same way, four days of Linux are not worth it).
+Fewer nodes per depth did not turn into strength. Moved to `dead/tt-replace-only-heavier`, reverted on release1.1.
