@@ -101,4 +101,11 @@ nodes of the 31 searches; `game-seq.py`, `gs-eval.py`). The sequences are far ti
 | four entries per bucket | sequences, depth 28 | 1.027 (0.968-1.090) of two |
 
 Versions: 1.1-003 = B (SPRT H1 at 3.2+0.01 and at 13.5+0.07 against the base; 3 min + 1.5 s on Linux running).
-1.1-004 = C (SPRT against 1.1-003 at 3.2+0.01 undecided after 20000 games, LLR −1.66; at 13.5+0.07 running).
+1.1-004 = C: no SPRT showed a gain (3.2+0.01 undecided after 20000 games, LLR −1.66; 13.5+0.07 stopped at LLR −0.34;
+13.5+0.07 with Hash 1 stopped at LLR −2.29; 3 min + 1.5 s stopped after 245 games); reverted.
+
+Time instead of nodes (sequences, depth 28, 32 MB, B and C of a sequence run right after each other, 20 sequences):
+C / B nodes 0.929 (0.875-0.987), time 0.851 (0.746-0.971). C is not slower per node. So C reaches the same depth
+with fewer nodes and less time and still does not play stronger: for the replacement rule, fewer nodes per depth do
+not predict strength. Probably C changes what the search finds, not only how fast - dropping new entries loses
+fresh information. A replacement variant has to go to games; the node measurement only preselects.
