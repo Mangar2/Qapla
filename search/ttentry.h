@@ -26,7 +26,7 @@
  * Depth, Nullmove thread, presions flags and age are packed in a 16 bit integer:
  * msb AAAAPPNDDDDDDDDD lsb
  * Where
- * - D is the calculated depth
+ * - D is the calculated depth + 1: the quiescence stores depth -1, the main search 0 and up
  * - N is the nullmove thread flags
  * - P are the precision flags
  * - A is the age indicator
@@ -35,6 +35,7 @@
 #pragma once
 
 #include <assert.h>
+#include <algorithm>
 #include "../basics/hashconstants.h"
 #include "../basics/move.h"
 #include "../basics/evalvalue.h"
@@ -55,7 +56,7 @@ namespace QaplaSearch {
 		 */
 		void initialize(
 			int32_t ageIndicator, bool isPV, hash_t hashKey, 
-			uint32_t computedDepth, ply_t ply, Move move, 
+			int32_t computedDepth, ply_t ply, Move move, 
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, uint32_t nullmoveThreat)
 		{
 			setInfo(computedDepth, ageIndicator, nullmoveThreat);
@@ -95,10 +96,11 @@ namespace QaplaSearch {
 		/**
 		 * Sets the computed Depth, the entry age and the nullmove thread flag
 		 */
-		void setInfo(uint32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
+		void setInfo(int32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
 			_info &= PRECISION_MASK;
-			if (computedDepth > MAX_DEPTH) computedDepth = MAX_DEPTH;
-			_info += computedDepth;
+			// Stored with an offset of one, so that the quiescence depth -1 fits into the unsigned field
+			const int32_t storedDepth = std::clamp(computedDepth + 1, 0, int32_t(MAX_DEPTH));
+			_info += uint16_t(storedDepth);
 			_info += nullmoveThreat << NULLMOVE_THREAT_SHIFT;
 			setEntryAgeIndicator(entryAge);
 		}
@@ -201,7 +203,7 @@ namespace QaplaSearch {
 		}
 
 		constexpr ply_t getComputedDepth() const {
-			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT);
+			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT) - 1;
 		}
 
 		constexpr bool isNullmoveThreadPosition() const { 
@@ -219,7 +221,7 @@ namespace QaplaSearch {
 		 * Check, if the value stored MUST be used always
 		 */
 		constexpr bool isMaxDephtEntry() const {
-			return getComputedDepth() == MAX_DEPTH;
+			return ((_info & DEPTH_MASK) >> DEPTH_SHIFT) == MAX_DEPTH;
 		}
 
 		/**

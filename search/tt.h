@@ -128,6 +128,10 @@ namespace QaplaSearch {
 
 			TTEntry* same = first.hasHash(hashKey) ? &first : second.hasHash(hashKey) ? &second : nullptr;
 			if (same != nullptr) {
+				// A quiescence entry (depth -1) never overwrites an entry of the main search, not even its move
+				if (computedDepth < 0 && same->getComputedDepth() >= 0) {
+					return uint32_t(same - &_tt[0]);
+				}
 				const bool newExact = positionValue > alpha && positionValue < beta;
 				if (newExact || same->isEntryFromFormerSearch(_ageIndicator)
 					|| computedDepth >= same->getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 64>()) {
