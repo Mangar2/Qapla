@@ -233,7 +233,7 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Value of keeping an entry, used by the weight based replacement (TT::setEntry, ttMode 1 to 3).
+		 * Value of keeping an entry, used by the weight based replacement (TT::setEntry, every ReplaceMode but oldRule).
 		 * In 1/16 plies: the depth counts 16 per ply, every other influence has its own coefficient.
 		 */
 		static int32_t weight(int32_t depth, bool hasMove, bool isPV, uint32_t precision, int32_t relativeAge) {

@@ -93,6 +93,29 @@ namespace QaplaSearch {
 		}
 
 		/**
+		 * Replacement rule for a new position, UCI option ttMode (the numbers are the option values)
+		 */
+		enum class ReplaceMode : int32_t {
+			// a primary slot replaced by depth and move, the displaced entry goes to an always replaced secondary slot
+			oldRule = 0,
+			// the new entry takes the first slot if it weighs at least as much as the entry there, which then moves
+			// to the second slot; otherwise the new entry goes to the second slot
+			twoTier = 1,
+			// both slots equal, the new entry always replaces the lighter one
+			lighter = 2,
+			// both slots equal, the new entry replaces the lighter one only if it weighs at least as much
+			lighterIfHeavier = 3
+		};
+
+		/**
+		 * The replacement rule in use
+		 */
+		static ReplaceMode replaceMode() {
+			return ReplaceMode(tunable<SearchConfig::optimizeTT, "ttMode", int32_t(ReplaceMode::lighter),
+				int32_t(ReplaceMode::oldRule), int32_t(ReplaceMode::lighterIfHeavier)>());
+		}
+
+		/**
 		 * Sets a hash entry either to the primary entry (if better) or to 
 		 * the secondary always replace entry
 		 *
@@ -112,14 +135,14 @@ namespace QaplaSearch {
 			TTEntry& primary = getEntry(index);
 			TTEntry& secondary = getEntry(index + 1);
 
-			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight.
-			// 2 (1.1-003) against 0: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1 accepted after
-			// 8980 games, SPRT 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
-			// 3 (1.1-004) against 2: SPRT 3.2+0.01 undecided after 20000 games (LLR -1.66); 13.5+0.07 stopped
-			// undecided after 13155 games (LLR -0.34), with Hash 1 for both after 8012 games (LLR -2.29); no gain despite
-			// fewer nodes per depth when overloaded. Kept on dead/tt-replace-only-heavier.
-			const auto mode = tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>();
-			if (mode != 0) {
+			// oldRule: the rule below; the others: replacement by the weight of the entries, see setEntryByWeight.
+			// lighter (1.1-003) against oldRule: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1
+			// accepted after 8980 games, SPRT 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
+			// lighterIfHeavier (1.1-004) against lighter: SPRT 3.2+0.01 undecided after 20000 games (LLR -1.66);
+			// 13.5+0.07 stopped undecided after 13155 games (LLR -0.34), with Hash 1 for both after 8012 games
+			// (LLR -2.29); no gain despite fewer nodes per depth when overloaded. Kept on dead/tt-replace-only-heavier.
+			const ReplaceMode mode = replaceMode();
+			if (mode != ReplaceMode::oldRule) {
 				return setEntryByWeight(mode, index, hashKey, isPV, computedDepth, ply, move, eval, positionValue,
 					alpha, beta, nullmoveThreat);
 			}
@@ -159,25 +182,24 @@ namespace QaplaSearch {
 		 * Replacement by the weight of the entries (TTEntry::weight).
 		 * The same position in the bucket is overwritten if the new value is exact, the old entry is from an earlier
 		 * search, or the new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
-		 * A new position:
-		 * 1: two-tier - the new entry takes the first slot if it weighs at least as much as the entry there, which
-		 *    then moves to the second slot; otherwise the new entry goes to the second slot.
-		 * 2: both slots equal - the new entry always replaces the lighter one.
-		 * 3: both slots equal - the new entry replaces the lighter one only if it weighs at least as much.
+		 * A new position: see ReplaceMode.
 		 */
-		uint32_t setEntryByWeight(int32_t mode, uint32_t index,
+		uint32_t setEntryByWeight(ReplaceMode mode, uint32_t index,
 			hash_t hashKey, bool isPV, int32_t computedDepth, ply_t ply, Move move,
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
 		{
 			TTEntry& primary = getEntry(index);
 			TTEntry& secondary = getEntry(index + 1);
+			// Writes the new entry into the given slot; a slot that was empty or held an entry of an earlier search
+			// counts as one more entry of the current search (_numEntries, used for hashfull)
 			const auto store = [&](TTEntry& entry) {
 				if (entry.isEmpty() || entry.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
 				entry.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue,
 					alpha, beta, nullmoveThreat);
 			};
 
-			// The same position
+			// We overwrite same-key entries, if the new value is exact, the old entry is from an earlier search, 
+			// or the new depth is at least the old depth minus ttSameKeyMargin
 			TTEntry* same = primary.hasHash(hashKey) ? &primary : secondary.hasHash(hashKey) ? &secondary : nullptr;
 			if (same != nullptr) {
 				const bool newExact = positionValue > alpha && positionValue < beta;
@@ -193,7 +215,7 @@ namespace QaplaSearch {
 
 			// A new position
 			if (primary.isEmpty()) { store(primary); return index; }
-			if (secondary.isEmpty() && mode != 1) { store(secondary); return index + 1; }
+			if (secondary.isEmpty() && mode != ReplaceMode::twoTier) { store(secondary); return index + 1; }
 
 			// ttQsStore 2: a quiescence entry (depth -1) takes only a slot that holds no entry of the main search
 			// worth keeping - another quiescence entry or one not used in this or the previous search
@@ -212,7 +234,7 @@ namespace QaplaSearch {
 			const int32_t newWeight = TTEntry::weight(computedDepth, !move.isEmpty(), isPV, precision, 0);
 			const int32_t primaryWeight = primary.weight(_ageIndicator);
 
-			if (mode == 1) {
+			if (mode == ReplaceMode::twoTier) {
 				if (newWeight >= primaryWeight) {
 					secondary = primary;
 					store(primary);
@@ -224,7 +246,7 @@ namespace QaplaSearch {
 
 			const int32_t secondaryWeight = secondary.weight(_ageIndicator);
 			TTEntry& lighter = secondaryWeight < primaryWeight ? secondary : primary;
-			if (mode == 2 || newWeight >= std::min(primaryWeight, secondaryWeight)) {
+			if (mode == ReplaceMode::lighter || newWeight >= std::min(primaryWeight, secondaryWeight)) {
 				store(lighter);
 				return uint32_t(&lighter - &_tt[0]);
 			}
@@ -233,10 +255,10 @@ namespace QaplaSearch {
 
 		/**
 		 * Marks an entry found by a probe as used in the current search, so that its age counts from its last use.
-		 * Only with the weight based replacement (ttMode 1 to 3); the rule of ttMode 0 knows only the writing.
+		 * Only with the weight based replacement; the old rule knows only the writing.
 		 */
 		void touch(uint32_t index) {
-			if (tunable<SearchConfig::optimizeTT, "ttMode", 2, 0, 3>() != 0) {
+			if (replaceMode() != ReplaceMode::oldRule) {
 				_tt[index].updateEntryAgeIndicator(_ageIndicator);
 			}
 		}
