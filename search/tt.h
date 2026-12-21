@@ -17,9 +17,7 @@
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
  * Implements a transposition table for chess
- * Each bucket holds two entries. A new position is always stored: it takes an empty entry, else it replaces the
- * entry with the lower weight (TTEntry::weight). So the heavier entry is kept and the other one is always replaced;
- * which of the two entries has which role is not fixed.
+ * Each bucket holds two entries, see setEntry.
  */
 
 #pragma once
@@ -96,7 +94,7 @@ namespace QaplaSearch {
 		 * Stores an entry in the bucket of the hash key. Both slots of a bucket are equal.
 		 * The same position is overwritten if the new value is exact, the old entry is from an earlier search, or the
 		 * new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
-		 * A new position is always stored: it takes an empty slot, else it replaces the lighter entry (TTEntry::weight).
+		 * A new position is always stored, the heavier entry of the bucket is kept.
 		 * SPRT against the former rule (a primary slot by depth and move, the displaced entry into an always replaced
 		 * secondary slot), 1.1-003: 3.2+0.01 H1 accepted after 7076 games, 13.5+0.07 H1 accepted after 8980 games,
 		 * 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
@@ -127,8 +125,6 @@ namespace QaplaSearch {
 				return uint32_t(&entry - &_tt[0]);
 			};
 
-			// We overwrite same-key entries, if the new value is exact, the old entry is from an earlier search, 
-			// or the new depth is at least the old depth minus ttSameKeyMargin
 			TTEntry* same = first.hasHash(hashKey) ? &first : second.hasHash(hashKey) ? &second : nullptr;
 			if (same != nullptr) {
 				const bool newExact = positionValue > alpha && positionValue < beta;
@@ -142,12 +138,10 @@ namespace QaplaSearch {
 				return uint32_t(same - &_tt[0]);
 			}
 
-			// A new position is always stored. It replaces the lighter entry (an entry used neither in this nor in the
-			// previous search weighs least, see TTEntry::weight), so the heavier one is kept and the other entry is
-			// always replaced - which of the two entries has which role is not fixed.
-			if (first.isEmpty()) return store(first);
-			if (second.isEmpty()) return store(second);
-			return store(second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first);
+			TTEntry& emptyOrLighter = first.isEmpty() ? first
+				: second.isEmpty() ? second
+				: second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first;
+			return store(emptyOrLighter);
 		}
 
 		/**
