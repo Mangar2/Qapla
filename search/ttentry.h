@@ -26,7 +26,7 @@
  * Depth, Nullmove thread, presions flags and age are packed in a 16 bit integer:
  * msb AAAAPPNDDDDDDDDD lsb
  * Where
- * - D is the calculated depth + 1: the quiescence stores depth -1, the main search 0 and up
+ * - D is the calculated depth
  * - N is the nullmove thread flags
  * - P are the precision flags
  * - A is the age indicator
@@ -55,7 +55,7 @@ namespace QaplaSearch {
 		 */
 		void initialize(
 			int32_t ageIndicator, bool isPV, hash_t hashKey, 
-			int32_t computedDepth, ply_t ply, Move move, 
+			uint32_t computedDepth, ply_t ply, Move move, 
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, uint32_t nullmoveThreat)
 		{
 			setInfo(computedDepth, ageIndicator, nullmoveThreat);
@@ -95,13 +95,10 @@ namespace QaplaSearch {
 		/**
 		 * Sets the computed Depth, the entry age and the nullmove thread flag
 		 */
-		void setInfo(int32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
+		void setInfo(uint32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
 			_info &= PRECISION_MASK;
-			// Stored with an offset of one, so that the quiescence depth -1 fits into the unsigned field
-			int32_t storedDepth = computedDepth + 1;
-			if (storedDepth > MAX_DEPTH) storedDepth = MAX_DEPTH;
-			if (storedDepth < 0) storedDepth = 0;
-			_info += uint16_t(storedDepth);
+			if (computedDepth > MAX_DEPTH) computedDepth = MAX_DEPTH;
+			_info += computedDepth;
 			_info += nullmoveThreat << NULLMOVE_THREAT_SHIFT;
 			setEntryAgeIndicator(entryAge);
 		}
@@ -204,7 +201,7 @@ namespace QaplaSearch {
 		}
 
 		constexpr ply_t getComputedDepth() const {
-			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT) - 1;
+			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT);
 		}
 
 		constexpr bool isNullmoveThreadPosition() const { 
@@ -222,7 +219,7 @@ namespace QaplaSearch {
 		 * Check, if the value stored MUST be used always
 		 */
 		constexpr bool isMaxDephtEntry() const {
-			return ((_info & DEPTH_MASK) >> DEPTH_SHIFT) == MAX_DEPTH;
+			return getComputedDepth() == MAX_DEPTH;
 		}
 
 		/**
@@ -233,8 +230,7 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Value of keeping an entry, used by the weight based replacement
-		 * (TT::setEntry, every TT::ReplaceMode but primaryAndAlwaysReplace).
+		 * Value of keeping an entry, the lighter entry of a bucket is replaced (TT::setEntry).
 		 * In 1/16 plies: the depth counts 16 per ply, every other influence has its own coefficient.
 		 */
 		static int32_t weight(int32_t depth, bool hasMove, bool isPV, uint32_t precision, int32_t relativeAge) {
@@ -267,46 +263,6 @@ namespace QaplaSearch {
 		bool isEntryFromFormerSearch(int32_t ageIndicator) const {
 			return ageIndicator != getAgeIndicator();
 		}
-
-		/**
-		 * checks if the new entry is more valuable to store than the current entry
-		 * Tested, but not good: overwrite less, if no hash move is provided
-		 */
-		bool isNewBetterForPrimary(int32_t ageIndicator, bool sameHash, ply_t computedDepth, Move move, bool isNewPV) const {
-			// We always store entries calculated by pv nodes
-			if (isNewPV) {
-				if (!isExact()) return true;
-				if (!sameHash) return true;
-				if (computedDepth >= getComputedDepth()) return true;
-				// Try to not replace a pv entry for a position if it is computed shallower
-				return false;
-			} 			
-			// A new search for the same position will always overwrite the old search result
-			if (sameHash) return true;
-			// We never overwrite pv entries without fail high/fail low with a new non-pv entry
-			if (isExact()) return false;
-			// Former search entries are always overwritten
-			if (isEntryFromFormerSearch(ageIndicator)) return true;
-			// We always keep positions with a best move - having best moves gives a big advantage
-			if (!move.isEmpty()) return true;
-			int16_t newWeight = computedDepth; 
-			int16_t oldWeight = getComputedDepth() + !getMove().isEmpty() * 2;
-			return newWeight >= oldWeight;
-		}
-
-		/**
-		 * Checks if the new entry is valuable enough to replace the current always-replace entry.
-		 * Note: This is not a pure always-replace policy—some weak entries are preserved.
-		 */
-		constexpr bool isNewBetterForSecondary(
-			[[maybe_unused]] int32_t ageIndicator, 
-			[[maybe_unused]] bool sameHash, 
-			[[maybe_unused]] ply_t computedDepth, 
-			[[maybe_unused]] Move move, 
-			[[maybe_unused]] bool isNewPV) const {
-			return true; // Always replace secondary entries
-		}
-
 
 		/**
 		 * Gets the position value and adjusts mate values according

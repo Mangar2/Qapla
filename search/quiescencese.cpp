@@ -114,8 +114,7 @@ std::tuple<value_t, value_t, uint32_t, Move> Quiescence::probeTT(MoveGenerator& 
 		_tt->touch(ttIndex);
 		TTEntry entry = _tt->getEntry(ttIndex);
 		const auto eval = entry.getEval();
-		// Remaining depth -1: the quiescence accepts every entry, its own ones included (stored with depth -1)
-		const auto bestValue = entry.getTTCutoffValue(alpha, beta, -1, ply);
+		const auto bestValue = entry.getTTCutoffValue(alpha, beta, 0, ply);
 		const auto move = entry.getMove();
 		const auto precision = entry.getComputedPrecision();
 		return std::make_tuple(eval, bestValue, precision, move);
@@ -153,14 +152,8 @@ value_t Quiescence::search(bool isPvNode,
 	computingInfo._nodesSearched++;
 	WhatIf::whatIf.moveSelected(position, computingInfo, lastMove, ply, true);
 	auto [ttEval, ttValue, ttPrecision, ttMove] = probeTT(position, alpha, beta, ply);
-	const value_t alphaAtStart = alpha;
-	// Stores the result like the main search does, with depth -1 (see TTEntry::setInfo)
-	const bool storeTT = tunable<SearchConfig::optimizeTT, "ttQsStore", 0, 0, 2>() != 0;
-	const auto storeResult = [&](Move bestMove, value_t eval, value_t value) {
-		if (storeTT) {
-			_tt->setEntry(position.computeBoardHash(), isPvNode, -1, ply, bestMove, eval, value, alphaAtStart, beta, 0);
-		}
-	};
+	// Tested 1.1, storing the quiescence results with depth -1 (as the main search, any replacement): more nodes
+	// to the same depth in the preselection, never in a game test.
 	
 	// Tested 0.5.0-007, guarding this and the cutoff in SearchNode::probeTT with
 	// abs(value) < MIN_MATE_VALUE: SPRT h0 = -6, h1 = -1, H0 accepted.
@@ -174,7 +167,6 @@ value_t Quiescence::search(bool isPvNode,
 		// Stand pat is not an option in check. The minimal value is both the start value and the
 		// mate value the node returns when the evade list stays empty.
 		auto bestValue = -MAX_VALUE + ply;
-		Move bestMove;
 
 		// Good captures by weight first, then every other evade in generation order. The tt
 		// move is not tried first - it never was: the old staged selection started behind the
@@ -208,7 +200,6 @@ value_t Quiescence::search(bool isPvNode,
 
 			if (valueOfNextPlySearch > bestValue) {
 				bestValue = valueOfNextPlySearch;
-				bestMove = move;
 				if (bestValue >= beta) {
 					break;
 				}
@@ -216,21 +207,18 @@ value_t Quiescence::search(bool isPvNode,
 			}
 		}
 		WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, bestValue, ply);
-		storeResult(bestMove, NO_VALUE, bestValue);
 		return bestValue;
 	}
 
 
 	// 2. Compute stand-pat value
 	value_t bestValue, standPatValue;
-	const value_t staticEval = ttEval != NO_VALUE ? ttEval : Eval::eval(position, _pawnTT, ply, alpha);
-	bestValue = standPatValue = _correctionHistory->correct(staticEval, position, lastMove);
-	Move bestMove;
+	bestValue = standPatValue = _correctionHistory->correct(ttEval != NO_VALUE ? ttEval : Eval::eval(position, _pawnTT, ply, alpha),
+		position, lastMove);
 
 	// 3. Beta cut-off: If the stand-pat value is already above beta, we can return it immediately.
 	if (standPatValue >= beta) {
 		WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, standPatValue, ply);
-		storeResult(Move::EMPTY_MOVE, staticEval, standPatValue);
 		return standPatValue;
 	}
 
@@ -302,7 +290,6 @@ value_t Quiescence::search(bool isPvNode,
 		// 10. Use the search - value to update the search window, including beta-cutoff.
 		if (valueOfNextPlySearch > bestValue) {
 			bestValue = valueOfNextPlySearch;
-			bestMove = move;
 			if (bestValue >= beta) {
 				break;
 			}
@@ -311,7 +298,6 @@ value_t Quiescence::search(bool isPvNode,
 	}
 
 	WhatIf::whatIf.moveSearched(position, computingInfo, lastMove, alpha, beta, bestValue, standPatValue, ply);
-	storeResult(bestMove, staticEval, bestValue);
 	return bestValue;
 }
 
