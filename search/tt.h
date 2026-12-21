@@ -17,9 +17,8 @@
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
  * Implements a transposition table for chess
- * Each entry consists of two elements:
- * The first element stores the "best search" usually with the largest search depth.
- * The second element stores the most actual element and overwrites always.
+ * Each bucket holds two entries of equal rank. A new position takes an empty entry, else it replaces the entry
+ * with the lower weight (TTEntry::weight); there is no always replaced entry.
  */
 
 #pragma once
@@ -116,8 +115,8 @@ namespace QaplaSearch {
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
 		{
 			const uint32_t index = computeEntryIndex(hashKey);
-			TTEntry& primary = getEntry(index);
-			TTEntry& secondary = getEntry(index + 1);
+			TTEntry& first = getEntry(index);
+			TTEntry& second = getEntry(index + 1);
 			// Writes the new entry into the given slot; a slot that was empty or held an entry of an earlier search
 			// counts as one more entry of the current search (_numEntries, used for hashfull)
 			const auto store = [&](TTEntry& entry) {
@@ -129,7 +128,7 @@ namespace QaplaSearch {
 
 			// We overwrite same-key entries, if the new value is exact, the old entry is from an earlier search, 
 			// or the new depth is at least the old depth minus ttSameKeyMargin
-			TTEntry* same = primary.hasHash(hashKey) ? &primary : secondary.hasHash(hashKey) ? &secondary : nullptr;
+			TTEntry* same = first.hasHash(hashKey) ? &first : second.hasHash(hashKey) ? &second : nullptr;
 			if (same != nullptr) {
 				const bool newExact = positionValue > alpha && positionValue < beta;
 				if (newExact || same->isEntryFromFormerSearch(_ageIndicator)
@@ -142,10 +141,11 @@ namespace QaplaSearch {
 				return uint32_t(same - &_tt[0]);
 			}
 
-			// A new position
-			if (primary.isEmpty()) return store(primary);
-			if (secondary.isEmpty()) return store(secondary);
-			return store(secondary.weight(_ageIndicator) < primary.weight(_ageIndicator) ? secondary : primary);
+			// A new position: both entries are equal, the lighter one is replaced (an entry used neither in this nor in
+			// the previous search weighs least, see TTEntry::weight)
+			if (first.isEmpty()) return store(first);
+			if (second.isEmpty()) return store(second);
+			return store(second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first);
 		}
 
 		/**
