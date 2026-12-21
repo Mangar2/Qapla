@@ -121,7 +121,7 @@ namespace QaplaSearch {
 
 			// 0: the rule below; 1 to 3: replacement by the weight of the entries, see setEntryByWeight.
 			// 2 (1.1-003) against 0: SPRT 3.2+0.01 H1 accepted after 7076 games, SPRT 13.5+0.07 H1 accepted after
-			// 8980 games, bounds -2/+3 each.
+			// 8980 games, SPRT 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
 			// 3 (1.1-004) against 2: SPRT 3.2+0.01 undecided after 20000 games (LLR -1.66); 13.5+0.07 stopped
 			// undecided after 13155 games (LLR -0.34), with Hash 1 for both after 8012 games (LLR -2.29); no gain despite
 			// fewer nodes per depth when overloaded. Kept on dead/tt-replace-only-heavier.
