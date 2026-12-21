@@ -139,10 +139,17 @@ namespace QaplaSearch {
 				return uint32_t(same - &_tt[0]);
 			}
 
-			TTEntry& alwaysReplace = first.isEmpty() ? first
-				: second.isEmpty() ? second
-				: second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first;
-			return store(alwaysReplace);
+			if (first.isEmpty()) {
+				return store(first);
+			}
+			if (second.isEmpty()) {
+				return store(second);
+			}
+			// If both slots are occupied, replace the one with the lower weight (less valuable)
+			if (first.weight(_ageIndicator) <= second.weight(_ageIndicator)) {
+				return store(first); 
+			}
+			return store(second);
 		}
 
 		/**
