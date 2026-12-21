@@ -226,6 +226,7 @@ searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
 | Linux | 30 | 29+0.15 |
 | Studio | 12 | 13.5+0.07 |
 | M4 (fanless, throttles under sustained load) | 8 | 19.5+0.1 |
+| Mac mini M6 | 10 | 8.9+0.05 |
 
 Give it as `--each tc=...` before the `--engine` blocks, as described above.
 
@@ -238,9 +239,10 @@ for the same depth, by the factor of the table above:
 | Linux | 30 | 5+0.01 |
 | Studio | 12 | 2.1+0.01 |
 | M4 | 8 | 3.2+0.01 |
+| Mac mini M6 | 10 | 1.3+0.01 |
 
 qet takes the increment in steps of 10 ms (2.3+0.005 becomes 2.3+0.01), so the scaling goes into the base time:
-5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, M4 0.67),
+5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, M4 0.67, Mac mini 0.31),
 minus the 0.4 s of the increment.
 
 Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
