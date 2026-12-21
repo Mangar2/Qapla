@@ -17,8 +17,9 @@
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
  * Implements a transposition table for chess
- * Each bucket holds two entries of equal rank. A new position takes an empty entry, else it replaces the entry
- * with the lower weight (TTEntry::weight); there is no always replaced entry.
+ * Each bucket holds two entries. A new position is always stored: it takes an empty entry, else it replaces the
+ * entry with the lower weight (TTEntry::weight). So the heavier entry is kept and the other one is always replaced;
+ * which of the two entries has which role is not fixed.
  */
 
 #pragma once
@@ -95,7 +96,7 @@ namespace QaplaSearch {
 		 * Stores an entry in the bucket of the hash key. Both slots of a bucket are equal.
 		 * The same position is overwritten if the new value is exact, the old entry is from an earlier search, or the
 		 * new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
-		 * A new position takes an empty slot, else it replaces the lighter entry (TTEntry::weight).
+		 * A new position is always stored: it takes an empty slot, else it replaces the lighter entry (TTEntry::weight).
 		 * SPRT against the former rule (a primary slot by depth and move, the displaced entry into an always replaced
 		 * secondary slot), 1.1-003: 3.2+0.01 H1 accepted after 7076 games, 13.5+0.07 H1 accepted after 8980 games,
 		 * 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
@@ -141,8 +142,9 @@ namespace QaplaSearch {
 				return uint32_t(same - &_tt[0]);
 			}
 
-			// A new position: both entries are equal, the lighter one is replaced (an entry used neither in this nor in
-			// the previous search weighs least, see TTEntry::weight)
+			// A new position is always stored. It replaces the lighter entry (an entry used neither in this nor in the
+			// previous search weighs least, see TTEntry::weight), so the heavier one is kept and the other entry is
+			// always replaced - which of the two entries has which role is not fixed.
 			if (first.isEmpty()) return store(first);
 			if (second.isEmpty()) return store(second);
 			return store(second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first);
