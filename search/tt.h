@@ -94,7 +94,8 @@ namespace QaplaSearch {
 		 * Stores an entry in the bucket of the hash key. Both slots of a bucket are equal.
 		 * The same position is overwritten if the new value is exact, the old entry is from an earlier search, or the
 		 * new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
-		 * A new position is always stored, the heavier entry of the bucket is kept.
+		 * A new position: the heavier entry of the bucket is kept, the lighter one is always replaced. Logically identical
+ * to the heavier entry in the first slot and an always replace second slot, only without moving entries.
 		 * SPRT against the former rule (a primary slot by depth and move, the displaced entry into an always replaced
 		 * secondary slot), 1.1-003: 3.2+0.01 H1 accepted after 7076 games, 13.5+0.07 H1 accepted after 8980 games,
 		 * 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
@@ -138,10 +139,10 @@ namespace QaplaSearch {
 				return uint32_t(same - &_tt[0]);
 			}
 
-			TTEntry& emptyOrLighter = first.isEmpty() ? first
+			TTEntry& alwaysReplace = first.isEmpty() ? first
 				: second.isEmpty() ? second
 				: second.weight(_ageIndicator) < first.weight(_ageIndicator) ? second : first;
-			return store(emptyOrLighter);
+			return store(alwaysReplace);
 		}
 
 		/**
