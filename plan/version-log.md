@@ -3071,3 +3071,16 @@ quiescence probes with remaining depth −1. EPD wmtest depth 18: 131450394 (1.1
 - SPRT 1.1-005 against 1.1-003 at tournament depth on the Mac mini M6, 11.2+0.05, 10 engines, bounds −2/+3,
   srand 60337: **H1 accepted after 18242 games**, LLR 2.95, W 4260 D 9874 L 4108 (2026-12-21 18:41 – 2026-12-22
   08:02).
+
+## 1.1-006 — node types fixed: reduced LMR child cut, null move child all, singular verification of a PV node all (kept)
+
+Release 1.1, on 1.1-005 plus the refactoring that makes the node type a parameter of every search call (07b5e4c,
+node count identical to 1.1-005). Bug fix of the node types (Knuth/Moore, as the target assigns them): a reduced
+later move is expected to be refuted, its child is a cut node whatever the parent is (before: the opposite of the
+parent, so the reduced moves of a cut node led to all nodes); the child of the null move is an all node (before:
+the opposite of the parent); the singular verification of a PV node is an all node (before: cut; tried alone as
+0.5.0-068, H0). The null move verification keeps the node's own type. EPD wmtest depth 18: 129188936 (1.1-005:
+131450394). The refactoring costs 1.0 % speed (Studio, 50 positions depth 19, one thread, 4 rounds all 0.8-1.3 %).
+- Bug fix SPRT, the buggy version (07b5e4c, old types) as challenger against 1.1-006 at tournament depth on the Mac
+  mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 41729: **H0 accepted after 7889 games**, LLR −2.95, W 1778
+  D 4206 L 1905 for the buggy version (2026-12-22 12:54 – 18:39). The fix stays.
