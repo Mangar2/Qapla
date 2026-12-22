@@ -384,8 +384,9 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 	childNode.doMove(position, Move::NULL_MOVE);
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
+	// The null move is expected to fail high here, so its child is expected to fail low: an all node
 	node.bestValue = -searchChild<SearchRegion::INNER>(
-		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1, node.oppositeNodeType());
+		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1, NodeType::ALL);
 
 	WhatIf::whatIf.moveSearched(position, _computingInfo, stack, Move::NULL_MOVE, depth - R - 1, ply, node.bestValue, "null");
 	childNode.undoMove(position);
@@ -842,9 +843,12 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	_continuationHistory->setRows(stack, ply, node.continuationRows);
 
 	// 5. Singular extension for the tt move, computed for PV and non PV nodes, see se()
-	// The verification searches the node itself with a zero window; in a PV node it is a cut node
+	// The verification searches the node itself without the tt move and expects every other move to stay below the
+	// singular beta: in a PV node an all node, a non PV node keeps its type.
+	// Tested 0.5.0-068 as a change (before the node types were set by the caller): H0 accepted, bounds -2/+3,
+	// 10852 games.
 	const auto seExtension = se<TYPE>(position, stack, alpha, beta, depth, ply,
-		TYPE == SearchRegion::PV ? NodeType::CUT : nodeType);
+		TYPE == SearchRegion::PV ? NodeType::ALL : nodeType);
 
 	// se() cuts the node, if it finds a second move above beta, see multi cut in se().
 	// Must be before setFromParentNode, as that resets the cutoff
@@ -1050,8 +1054,9 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
+			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, node.oppositeNodeType());
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, NodeType::CUT);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
