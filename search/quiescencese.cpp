@@ -156,6 +156,7 @@ value_t Quiescence::search(bool isPvNode,
 	const value_t alphaAtStart = alpha;
 	// Stores the result with depth -1 and without a move: the quiescence does not try the tt move first (rejected
 	// in 0.4.0-057 and 0.5.0-021), and its captures must not replace the move of a main search entry
+	// 1.1-005 against 1.1-003: SPRT 11.2+0.05 (tournament depth) H1 accepted after 18242 games, bounds -2/+3.
 	const auto storeResult = [&](value_t eval, value_t value) {
 		_tt->setEntry(position.computeBoardHash(), isPvNode, -1, ply, Move::EMPTY_MOVE, eval, value, alphaAtStart, beta, 0);
 	};
