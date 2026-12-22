@@ -3059,3 +3059,15 @@ nodes of 31 searches, paired against 1.1-003's rule): depth 28 / 32 MB 0.921 (0.
 - SPRT at 3 min + 1.5 s on Linux, 30 engines, srand 18839: stopped after 245 games (Volker: the Studio runs all point
   the same way, four days of Linux are not worth it).
 Fewer nodes per depth did not turn into strength. Moved to `dead/tt-replace-only-heavier`, reverted on release1.1.
+
+## 1.1-005 — quiescence stores its results in the transposition table, depth −1, without a move (kept)
+
+Release 1.1, on 1.1-003 (after the cleanup that removed the replacement variants, same behaviour). The quiescence
+stores its result at its three exits (stand pat cutoff, end of the capture loop, check evasion) with depth −1 and
+without a move: it does not try the tt move first (rejected in 0.4.0-057 and 0.5.0-021), and its captures must not
+replace the move of a main search entry. A quiescence entry never overwrites a main search entry of the same
+position, not even its move. The depth is stored with an offset of one so that −1 fits into the unsigned field; the
+quiescence probes with remaining depth −1. EPD wmtest depth 18: 131450394 (1.1-003: 135712055).
+- SPRT 1.1-005 against 1.1-003 at tournament depth on the Mac mini M6, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 60337: **H1 accepted after 18242 games**, LLR 2.95, W 4260 D 9874 L 4108 (2026-12-21 18:41 – 2026-12-22
+  08:02).
