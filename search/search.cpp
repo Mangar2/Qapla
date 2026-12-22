@@ -395,9 +395,26 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// A cutoff is verified by a search of the node itself from a minimum depth on
 	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 10, 0, 20>()) {
 		position.computeAttackMasksForBothColors();
-		// The verification searches this node again and overwrites its state, see VerificationSnapshot
+		// The verification searches this node again at the depth of the null move search and overwrites its state, see
+		// VerificationSnapshot. It runs the move loop of negaMax - pruned, reduced, with its tt entry - but none of the
+		// node checks before it: they were made for this node already, and the null move must not be tried again, the
+		// side to move has to play a real move first. Below that move null moves are allowed again (0.5.0-094 searched
+		// the whole subtree without them, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
+		// Before 1.1-007 it was a loop of its own with every move at full depth and no tt entry, so its subtree filled the
+		// tt with values a normal search of the same positions would not find.
 		const auto snapshot = node.saveBeforeVerification();
-		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply, node.getNodeType());
+		const ply_t verifyDepth = depth - R - 1;
+		node.setFromParentNode(position, stack[ply - 1], node.alpha, node.beta, verifyDepth, node.getNodeType());
+		// setFromParentNode clears the eval of the node; it is the same position, and the move loop needs it
+		node.adjustedEval = snapshot.adjustedEval;
+		node.isImproving = snapshot.isImproving;
+		node.probeTT(false, node.alpha, node.beta, verifyDepth, ply);
+		computeMoves(position, node);
+		node.computeCheckGivingSquares(position);
+		node.computeOpponentAttackMask(position);
+		moveLoop<SearchRegion::INNER, false>(position, stack, node, verifyDepth, 0, ply, Move::EMPTY_MOVE, false, 0);
+		storeMoveLoopResult(position, stack, node, verifyDepth, ply, false);
+		const value_t verify = node.bestValue;
 		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
 	}
@@ -588,32 +605,38 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
-value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
-	NodeType nodeType) {
-	SearchNode& node = stack[ply];
-	SearchNode& childNode = stack[ply + 1];
-	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, nodeType);
-	// The verification of a null move cutoff searches the node's own moves, so the side to move has to play a real move
-	// first. Below that move null moves are allowed again: the verification must not search its whole subtree without
-	// them (0.5.0-094 did, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
-	// Must be after setFromParentNode
-	node.probeTT(false, alpha, beta, depth, ply);
-	computeMoves(position, node);
-	Move curMove;
-	while (!(curMove = selectNextMove(position, stack, node)).isEmpty()) {
-
-		childNode.doMove(position, curMove);
-		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, ply + 1,
-			node.oppositeNodeType());
-		node.setSearchResult(result, childNode, curMove);
-		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, depth - 1, ply, result, "PRE");
-		childNode.undoMove(position);
-
-		if (node.isFailHigh()) break;
+/**
+ * Stores what the move loop of a node found: the tt entry, the correction history, the killer and the history tables.
+ * Not if the search is aborted, as then bestValue and bestMove may be wrong. Every cutoff has returned before the move
+ * loop and the first move is always searched (pruning needs a bestValue), so the move loop leaves a real value.
+ * bestMove stays empty on a fail low. Used by negaMax and by the null move verification.
+ */
+void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, SearchNode& node, ply_t depth, ply_t ply,
+	bool isPV) {
+	if (isSearchStopped()) return;
+	assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
+	// The node owns the hash of its own position: it was stored on entry, and by the
+	// time the ply terminates every move tried below has been taken back.
+	assert(node.positionHash == position.computeBoardHash());
+	node.setTTEntry(node.positionHash, isPV);
+	updateCorrectionHistory(position, node, depth);
+	if (!node.bestMove.isEmpty()) {
+		node.killerMove.setKiller(node.bestMove);
+		// The best move of a node in check is an evasion: it says little about the quiet moves of the
+		// positions without check, so it does not enter the history tables (Volker 2026-11-19, 0.5.0-046)
+		// SPRT 0.5.0-046 against 038 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 13967 games
+		if (!node.sideToMoveIsInCheck) {
+			_butterflyBoard->newBestMove(node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+		}
+		// Quiet moves only: a capture would only take the place of a quiet answer, the
+		// capture stages order captures
+		if (!node.bestMove.isCaptureOrPromote()) {
+			_continuationHistory->setMove(stack, ply, node.bestMove);
+		}
 	}
-
-	// Attack masks are lazily computed. Dont forget to recreate them, if you search again
-	return node.bestValue;
 }
 
 /**
@@ -887,33 +910,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	moveLoop<TYPE, false>(position, stack, node, depth, seExtension, ply, Move::EMPTY_MOVE, false, 0);
 
 	// 6. Update tt and killer, but not if search is aborted as then bestValue and bestMove may be wrong.
-	// Every cutoff has returned above and the first move is always searched (pruning needs a
-	// bestValue), so the move loop leaves a real value. bestMove stays empty on a fail low.
-	if (!isSearchStopped()) {
-		assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
-		// The node owns the hash of its own position: it was stored on entry, and by the
-		// time the ply terminates every move tried below has been taken back.
-		assert(node.positionHash == position.computeBoardHash());
-		node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
-		updateCorrectionHistory(position, node, depth);
-		if (!node.bestMove.isEmpty()) {
-			node.killerMove.setKiller(node.bestMove);
-			// The best move of a node in check is an evasion: it says little about the quiet moves of the
-			// positions without check, so it does not enter the history tables (Volker 2026-11-19, 0.5.0-046)
-			// SPRT 0.5.0-046 against 038 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 13967 games
-			if (!node.sideToMoveIsInCheck) {
-				_butterflyBoard->newBestMove(node.bestMove, depth,
-					node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
-				_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
-					node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
-			}
-			// Quiet moves only: a capture would only take the place of a quiet answer, the
-			// capture stages order captures
-			if (!node.bestMove.isCaptureOrPromote()) {
-				_continuationHistory->setMove(stack, ply, node.bestMove);
-			}
-		}
-	}
+	storeMoveLoopResult(position, stack, node, depth, ply, TYPE == SearchRegion::PV);
 	// Inform the user about advances in search
 	if (TYPE != SearchRegion::NEAR_LEAF && _isMaster) {
 		_computingInfo.setHashFullInPermill(node.getHashFillRateInPermill());

@@ -390,8 +390,6 @@ namespace QaplaSearch {
 				negaMax<SearchRegion::NEAR_LEAF>(position, stack, alpha, beta, childDepth, childPly, childType);
 		}
 
-		value_t negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
-			NodeType nodeType);
 
 		/**
 		 * True, if the search is to stop: the clock says so, or a split point this thread
@@ -407,6 +405,9 @@ namespace QaplaSearch {
 		 * helper joins with helpAtSplitPoint.
 		 * @param firstMove a move already taken from the list, to be searched first
 		 */
+		void storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, SearchNode& node, ply_t depth, ply_t ply,
+			bool isPV);
+
 		template <SearchRegion TYPE, bool SPLIT>
 		void moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& splitNode,
 			ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture,
