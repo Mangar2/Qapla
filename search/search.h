@@ -51,6 +51,7 @@ namespace QaplaSearch {
 	class SearchThreads;
 
 	class Search {
+		using NodeType = SearchNode::NodeType;
 	public:
 		Search() : _clockManager(0) {
 			_pawnTT.setSizeInKilobytes(1024);
@@ -342,7 +343,8 @@ namespace QaplaSearch {
 		 * caller must return its bestValue instead of searching the node.
 		 */
 		template <SearchRegion TYPE>
-		ply_t se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
+		ply_t se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+			NodeType nodeType);
 
 		/**
 	 	 * @brief   
@@ -370,7 +372,8 @@ namespace QaplaSearch {
 		 * Do a full search using the negaMax algorithm
 		 */
 		template <SearchRegion TYPE>
-		value_t negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
+		value_t negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+			NodeType nodeType);
 
 		/**
 		 * Searches a child node, picking the region it belongs to: a child with more than one
@@ -380,14 +383,15 @@ namespace QaplaSearch {
 		 */
 		template <SearchRegion TYPE>
 		inline value_t searchChild(MoveGenerator& position, SearchStack& stack,
-			value_t alpha, value_t beta, ply_t childDepth, ply_t childPly)
+			value_t alpha, value_t beta, ply_t childDepth, ply_t childPly, NodeType childType)
 		{
 			return TYPE != SearchRegion::NEAR_LEAF && childDepth > 1 ?
-				negaMax<SearchRegion::INNER>(position, stack, alpha, beta, childDepth, childPly) :
-				negaMax<SearchRegion::NEAR_LEAF>(position, stack, alpha, beta, childDepth, childPly);
+				negaMax<SearchRegion::INNER>(position, stack, alpha, beta, childDepth, childPly, childType) :
+				negaMax<SearchRegion::NEAR_LEAF>(position, stack, alpha, beta, childDepth, childPly, childType);
 		}
 
-		value_t negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
+		value_t negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+			NodeType nodeType);
 
 		/**
 		 * True, if the search is to stop: the clock says so, or a split point this thread

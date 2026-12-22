@@ -104,6 +104,13 @@ namespace QaplaSearch {
 
 	struct SearchNode {
 
+		/**
+		 * Node type, set by the caller of the search of the node
+		 */
+		enum class NodeType {
+			PV, CUT, ALL, COUNT
+		};
+
 		enum class SearchFinding {
 			PV, NULL_WINDOW, PV_LMR, NORMAL, LMR, NULLMOVE, VERIFY, IID, SE,
 			AMOUNT
@@ -146,7 +153,7 @@ namespace QaplaSearch {
 		/**
 		 * Sets all variables from previous ply
 		 */
-		void setFromParentNode(MoveGenerator& position, const SearchNode& parentNode, value_t alpha, value_t beta, ply_t depth, bool isPVNode) {
+		void setFromParentNode(MoveGenerator& position, const SearchNode& parentNode, value_t alpha, value_t beta, ply_t depth, NodeType nodeType) {
 			pv.setEmpty(ply);
 			pv.setEmpty(ply + 1);
 			bestMove.setEmpty();
@@ -160,7 +167,7 @@ namespace QaplaSearch {
 			remainingDepthAtPlyStart = depth;
 			setWindowAtPlyStart(alpha, beta);
 			movesTried = 0;
-			_nodeType = childNodeType(parentNode._nodeType, isPVNode);
+			_nodeType = nodeType;
 			noNullmove = parentNode.previousMove.isNullMove() || previousMove.isNullMove();
 		}
 
@@ -196,10 +203,6 @@ namespace QaplaSearch {
 		 * Bug fix SPRT, the buggy 089 against 0.5.0-092 at 13.5+0.07 (Studio): stopped undecided after 23748 games,
 		 * bounds -2/+3, LLR -1.99; the fix stays.
 		 */
-		enum class NodeType {
-			PV, CUT, ALL, COUNT
-		};
-
 		struct VerificationSnapshot {
 			value_t eval;
 			value_t adjustedEval;
@@ -676,14 +679,13 @@ namespace QaplaSearch {
 		NodeType getNodeType() const { return _nodeType; }
 
 		/**
-		 * The type a child node gets from its parent. Available before setFromParentNode has run,
-		 * which is what the code above the move loop needs. The non PV child of a PV node is a cut
-		 * node (Knuth/Moore): the later moves of a PV node are expected to be
-		 * refuted. Up to 0.5.0-066 it was typed as an all node, which swapped cut and all nodes in
+		 * The opposite type (Knuth/Moore): the child of a cut node is an all node, the child of an all node a cut
+		 * node, the non PV child of a PV node a cut node - the later moves of a PV node are expected to be refuted.
+		 * Up to 0.5.0-066 the non PV child of a PV node was typed as an all node, which swapped cut and all nodes in
 		 * every subtree below (measured: the "cut" nodes failed high in 50 %, the "all" nodes in 72 %).
 		 */
-		static constexpr NodeType childNodeType(NodeType parentType, bool isPVNode) {
-			return isPVNode ? NodeType::PV : parentType == NodeType::CUT ? NodeType::ALL : NodeType::CUT;
+		NodeType oppositeNodeType() const {
+			return isCutNode() ? NodeType::ALL : NodeType::CUT;
 		}
 
 		/**

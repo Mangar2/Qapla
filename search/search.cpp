@@ -385,7 +385,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	childNode.doMove(position, Move::NULL_MOVE);
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
 	node.bestValue = -searchChild<SearchRegion::INNER>(
-		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1);
+		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1, node.oppositeNodeType());
 
 	WhatIf::whatIf.moveSearched(position, _computingInfo, stack, Move::NULL_MOVE, depth - R - 1, ply, node.bestValue, "null");
 	childNode.undoMove(position);
@@ -396,7 +396,7 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		position.computeAttackMasksForBothColors();
 		// The verification searches this node again and overwrites its state, see VerificationSnapshot
 		const auto snapshot = node.saveBeforeVerification();
-		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
+		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply, node.getNodeType());
 		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
 	}
@@ -587,10 +587,11 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
-value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
+value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+	NodeType nodeType) {
 	SearchNode& node = stack[ply];
 	SearchNode& childNode = stack[ply + 1];
-	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, false);
+	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, nodeType);
 	// The verification of a null move cutoff searches the node's own moves, so the side to move has to play a real move
 	// first. Below that move null moves are allowed again: the verification must not search its whole subtree without
 	// them (0.5.0-094 did, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
@@ -601,7 +602,8 @@ value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, va
 	while (!(curMove = selectNextMove(position, stack, node)).isEmpty()) {
 
 		childNode.doMove(position, curMove);
-		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, ply + 1);
+		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, ply + 1,
+			node.oppositeNodeType());
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, depth - 1, ply, result, "PRE");
 		childNode.undoMove(position);
@@ -631,7 +633,7 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 		if (!node.getTTMove().isEmpty()) return 0;
 		if (node.hasPVMove()) return 0;
 		// Every node is reduced: PV, cut and all nodes. Up to 0.5.0-066 the node types were swapped (see
-		// childNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
+		// SearchNode::oppositeNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
 		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only
 		// lost: 0.5.0-070, H0 after 2503 games, with node count +57 %. In Qapla the reduction in all nodes saves
 		// most, as every move of an all node is searched.
@@ -645,7 +647,8 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 }
 
 template <Search::SearchRegion TYPE>
-ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
+ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+	NodeType nodeType) {
 	// Near leaf nodes are searched with a depth below the minimal depth required below
 	if constexpr (TYPE == SearchRegion::NEAR_LEAF) return 0;
 	constexpr bool IS_PV = TYPE == SearchRegion::PV;
@@ -667,7 +670,7 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 	// Limit maximal extension depth
 	if (ply + depth > std::min(stack[0].remainingDepth * 2, int(SearchConfig::MAX_SEARCH_DEPTH))) return 0;
 
-	node.setFromParentNode(position, parentNode, alpha, beta, depth, false);
+	node.setFromParentNode(position, parentNode, alpha, beta, depth, nodeType);
 	
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
@@ -716,7 +719,8 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 		if (curMove == ttMove) continue;
 
 		childNode.doMove(position, curMove);
-		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1);
+		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1,
+			node.oppositeNodeType());
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, seDepth - 1, ply, result, "SE");
 		childNode.undoMove(position);
@@ -791,7 +795,9 @@ bool Search::nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, Sea
  * Negamax algorithm for plys 1..n
  */
 template <Search::SearchRegion TYPE>
-value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
+value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+	NodeType nodeType) {
+	assert((TYPE == SearchRegion::PV) == (nodeType == NodeType::PV));
 
 	SearchNode& node = stack[ply];
 	node.pv.setEmpty(ply);
@@ -836,7 +842,9 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	_continuationHistory->setRows(stack, ply, node.continuationRows);
 
 	// 5. Singular extension for the tt move, computed for PV and non PV nodes, see se()
-	const auto seExtension = se<TYPE>(position, stack, alpha, beta, depth, ply);
+	// The verification searches the node itself with a zero window; in a PV node it is a cut node
+	const auto seExtension = se<TYPE>(position, stack, alpha, beta, depth, ply,
+		TYPE == SearchRegion::PV ? NodeType::CUT : nodeType);
 
 	// se() cuts the node, if it finds a second move above beta, see multi cut in se().
 	// Must be before setFromParentNode, as that resets the cutoff
@@ -847,7 +855,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 
 	// 6. Setting node values from parent node, must be after seExtensions
 	// We need only stable information from parent node; the node type and the previous move.
-	node.setFromParentNode(position, parentNode, alpha, beta, depth, TYPE == SearchRegion::PV);
+	node.setFromParentNode(position, parentNode, alpha, beta, depth, nodeType);
 	
 
 	// 7. Check all kind of early cutoffs including futility, nullmove and others
@@ -1043,7 +1051,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, node.oppositeNodeType());
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
@@ -1071,7 +1079,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		bool isDirectPVWindowSearch = TYPE == SearchRegion::PV && (node.movesTried == 1 || depth <= 1);
 		if (!isDirectPVWindowSearch) {
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1);
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1, node.oppositeNodeType());
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
 			if constexpr (SPLIT) node.alpha = splitNode.alpha;
 		}
@@ -1081,7 +1089,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if (!isDirectPVWindowSearch) {
 				position.computeAttackMasksForBothColors();
 			}
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
+			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1,
+				NodeType::PV);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, adjustedDepth - 1, ply, result, "PV");
 		}
 
@@ -1311,8 +1320,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		stack[1].doMove(position, curMove);
 		auto pvSearch = depth <= 1 || triedMoves <= skipMoves;
 		result = pvSearch ?
-			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1):
-			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1);
+			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1, NodeType::PV):
+			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1, node.oppositeNodeType());
 		stack[1].undoMove(position);
 
 		// AbortSearch must be checked first. If it is true, we do not have a valid search result
@@ -1323,7 +1332,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			pvSearch = true;
 			node.setPVWindow();
 			stack[1].doMove(position, curMove);
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
+			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1, NodeType::PV);
 			stack[1].undoMove(position);
 		}
 
