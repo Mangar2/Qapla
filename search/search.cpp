@@ -892,8 +892,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		return node.bestValue;
 	}
 
-	// Before hasTablebaseCutoff: the Syzygy probe reads the number of captures and promotions of the move list
-	// (node.getNonSilentMoveAmount()) and is only valid when there are none
+	// Before hasTablebaseCutoff, it reads the move list
 	computeMoves(position, node);
 
 	// 7b. Ask the tablebases. It has to be here and not earlier: the move list decides whether
