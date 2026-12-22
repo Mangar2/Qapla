@@ -892,7 +892,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		return node.bestValue;
 	}
 
-	// Before hasTablebaseCutoff, which needs the number of non silent moves
+	// Required before hasTablebaseCutoff, which needs the number of non silent moves
 	computeMoves(position, node);
 
 	// 7b. Ask the tablebases. It has to be here and not earlier: the move list decides whether
