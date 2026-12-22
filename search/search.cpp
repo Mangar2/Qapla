@@ -1055,6 +1055,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
 			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is
+			// 1.1-006 bug fix (with the null move child all and the PV singular verification all): the old types as
+			// challenger, SPRT 11.2+0.05 H0 accepted after 7889 games, bounds -2/+3; the fix stays.
 			result = -searchChild<TYPE>(
 				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, NodeType::CUT);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
