@@ -158,6 +158,8 @@ namespace QaplaSearch {
 
 		/**
 		 * Marks an entry found by a probe as used in the current search, so that its age counts from its last use.
+		 * Tested, 1.1-003 against 1.1-003 without this refresh on a read hit: SPRT 13.5+0.07 undecided after 20000
+		 * games, LLR 1.10, bounds -2/+3, 50.2 %. Kept, as it is part of 1.1-003; it could probably be removed.
 		 */
 		void touch(uint32_t index) {
 			_tt[index].updateEntryAgeIndicator(_ageIndicator);
