@@ -1130,16 +1130,19 @@ bool Search::openSplitPoint(SearchStack& stack, SearchNode& node, ply_t depth, p
 	node.split.pvNode = pvNode;
 	node.helpers = 0;
 	node.isSplitPoint = true;
+	// Before the first thread is booked: a booked thread copies the split points of the owner at once, see
+	// takeSplitsFrom. The mutex of the booking makes the entry visible to it.
+	_self->addSplit(&node, ply);
 	// Every booked thread counts from now on, so that the node is not left before it has
 	// fetched what it reads here.
 	const int32_t booked = _threads->bookAll(*_self, node.split);
 	if (booked == 0) {
+		_self->removeSplitsAbove(ply - 1);
 		node.isSplitPoint = false;
 		node.owner = nullptr;
 		return false;
 	}
 	node.helpers.fetch_add(booked, std::memory_order_acq_rel);
-	_self->addSplit(&node, ply);
 	return true;
 }
 
