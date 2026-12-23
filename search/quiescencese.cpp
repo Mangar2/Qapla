@@ -120,7 +120,7 @@ std::tuple<value_t, value_t, uint32_t, Move> Quiescence::probeTT(MoveGenerator& 
 		const auto precision = entry.getComputedPrecision();
 		return std::make_tuple(eval, bestValue, precision, move);
 	}
-	return std::make_tuple(NO_VALUE, NO_VALUE, TTEntry::INVALID, Move::EMPTY_MOVE);
+	return std::make_tuple(NO_VALUE, NO_VALUE, TTEntry::EVAL_ONLY, Move::EMPTY_MOVE);
 }
 
 
