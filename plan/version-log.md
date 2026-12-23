@@ -3108,3 +3108,15 @@ engines, 3000 samples, ranges cut 133-300 / all 180-380: cut 242.5, all 260.5, r
 432 > all > cut stays). EPD wmtest depth 18: 109270830 (1.1-007: 131828121).
 - SPRT 1.1-008 against 1.1-007 at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 19463: **H1 accepted
   after 6164 games**, LLR 2.96, W 1367 D 3560 L 1237 (2026-12-22 23:41 – 2026-12-23 04:23).
+
+## 1.1-009 — tt entry with the eval only, written as soon as the static eval is computed (reverted)
+
+Release 1.1, on 1.1-008. A node cut before its move loop stored nothing; now its eval goes into the tt at once, as an
+entry without a value (the free fourth value of the precision bits), with the lowest weight and never over an entry
+with a value. It replaces the lighter entry of the bucket. EPD wmtest depth 18: 103940001 (1.1-008: 109270830).
+- SPRT 1.1-009 against 1.1-008 at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3, srand 27581:
+  **H0 accepted after 18593 games**, LLR −2.96, W 3766 D 10951 L 3876 (2026-12-23 07:25 – 21:26).
+- Why (`plan/release-1.1-tt-analysis.md`): such an entry saves only an eval, in games 6.8 % of all evals, and all evals
+  together take about 13 % of the time; it searches 1.2 % fewer nodes per second than 1.1-008.
+Moved to `dead/tt-eval-only`, reverted on release1.1. With the eval fix of 1.1-007 release1.1 now has EPD 109372292;
+without that fix it is identical with 1.1-008.
