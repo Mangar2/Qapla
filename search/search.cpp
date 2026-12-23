@@ -68,6 +68,8 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 	}
 	if (node.adjustedEval == NO_VALUE) {
 		if (node.eval == NO_VALUE) {
+			// Tested 1.1-009, storing the eval at once as a tt entry with the eval only: SPRT 13.5+0.07 H0 accepted after
+			// 18593 games, bounds -2/+3. Kept on dead/tt-eval-only.
 			node.eval = Eval::eval(position, &_pawnTT);
 		}
 		// The static eval as the search has taught it for this pawn structure, material and previous move, see CorrectionHistory
