@@ -414,6 +414,8 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		node.adjustedEval = snapshot.adjustedEval;
 		node.isImproving = snapshot.isImproving;
 		node.probeTT(false, node.alpha, node.beta, verifyDepth, ply);
+		// probeTT clears the eval when the tt has no entry; the tt entry and the correction history below need it
+		node.eval = snapshot.eval;
 		computeMoves(position, node);
 		node.computeCheckGivingSquares(position);
 		node.computeOpponentAttackMask(position);
