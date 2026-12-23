@@ -3131,3 +3131,18 @@ an entry used neither in this nor in the previous search, otherwise it is not st
 - Why (`plan/release-1.1-tt-analysis.md`): in games 74 % of these entries find no free slot, 2.8 % of the evals are
   saved, at most 0.4 % of the time.
 The best version stays 1.1-008 with the eval fix of the null move verification (release1.1).
+
+## 1.1-011 — the first later moves of cut and all nodes reduced more, move count pruning unchanged (reverted)
+
+Release 1.1, on 1.1-008 with the eval fix of the null move verification. Gap: with a neutral history the target reduces
+moves 2 to 6 by 7 to 9 plies in cut and 3 to 5 plies in all nodes, Qapla by 0 to 2. Volker: close about half of it. Moves
+2 to 6 get 3.5 plies more in cut and 1.75 plies more in all nodes, fading out to move 12; not in PV and tt pv nodes,
+quiet moves only, added before the cut at 0 (a good history takes it back), never below depth 0. computeLMR returns two
+reductions: move count and SEE pruning keep the one of today, only the search reads the larger one. With the extra at 0
+the node count is identical (109372292); EPD wmtest depth 18: 95134876.
+- SPRT 1.1-011 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds
+  −2/+3, srand 35603: **H0 accepted after 1733 games**, LLR −2.95, W 328 D 946 L 459 (2026-12-23 22:55 – 2026-12-24
+  00:10).
+- Volker, before the run: if half of the distance does not win, the full distance will not either. The separation from
+  the move count pruning was node-identical here, so this result is about the stronger reduction alone.
+Moved to `dead/lmr-early-moves`, reverted on release1.1.
