@@ -128,11 +128,6 @@ namespace QaplaSearch {
 
 			TTEntry* same = first.hasHash(hashKey) ? &first : second.hasHash(hashKey) ? &second : nullptr;
 			if (same != nullptr) {
-				// An entry with the eval only never overwrites an entry with a value, it only adds the eval if missing
-				if (positionValue == NO_VALUE && !same->isEvalOnly()) {
-					if (same->getEval() == NO_VALUE) same->setEval(eval);
-					return uint32_t(same - &_tt[0]);
-				}
 				// A quiescence entry (depth -1) never overwrites an entry of the main search, not even its move
 				if (computedDepth < 0 && same->getComputedDepth() >= 0) {
 					return uint32_t(same - &_tt[0]);

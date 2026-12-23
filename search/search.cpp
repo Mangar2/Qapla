@@ -69,10 +69,6 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 	if (node.adjustedEval == NO_VALUE) {
 		if (node.eval == NO_VALUE) {
 			node.eval = Eval::eval(position, &_pawnTT);
-			// Stored at once with the eval only: a node cut before its move loop stores nothing else, and the
-			// next visit - often the re-search of a reduced move at full depth - would compute it again
-			node.setTTEntry(node.positionHash, node.isPVNode(), -1, Move::EMPTY_MOVE, node.eval, NO_VALUE,
-				-MAX_VALUE, MAX_VALUE);
 		}
 		// The static eval as the search has taught it for this pawn structure, material and previous move, see CorrectionHistory
 		node.adjustedEval = _correctionHistory->correct(node.eval, position, node.previousMove);

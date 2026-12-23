@@ -111,10 +111,6 @@ namespace QaplaSearch {
 		 */
 		void setValue(value_t positionValue, value_t alpha, value_t beta, ply_t ply) {
 			_info &= ~PRECISION_MASK;
-			if (positionValue == NO_VALUE) {
-				_value = 0;
-				return;
-			}
 			if (positionValue <= alpha) {
 				_info |= LESSER_OR_EQUAL << PRECISION_SHIFT;
 			}
@@ -141,7 +137,7 @@ namespace QaplaSearch {
 		{
 			value_t positionValue = NO_VALUE;
 
-			if ((_info != 0) && !isEvalOnly() && (getComputedDepth() >= remainingDepth)) {
+			if ((_info != 0) && (getComputedDepth() >= remainingDepth)) {
 				const value_t storedValue = getPositionValue(ply);
 				switch (getComputedPrecision())
 				{
@@ -186,10 +182,6 @@ namespace QaplaSearch {
 		/**
 		 * Checks, if the tt value is an exact value (thus the value was > alpha and < beta)
 		 */
-		constexpr bool isEvalOnly() const {
-			return getComputedPrecision() == EVAL_ONLY;
-		}
-
 		constexpr bool isExact() const {
 			return getComputedPrecision() == EXACT;
 		}
@@ -264,8 +256,6 @@ namespace QaplaSearch {
 			// of the history. The age has 4 bits and wraps after 16 searches.
 			const int32_t age = relativeAge(ageIndicator);
 			if (age >= 2 || (age > 0 && isMaxDephtEntry())) return -0x7FFFFF;
-			// An entry with the eval only is worth less than every entry with a value
-			if (isEvalOnly()) return -0x7FFFF0;
 			return weight(getComputedDepth(), !getMove().isEmpty(), isPV(), getComputedPrecision(), age);
 		}
 
@@ -362,9 +352,7 @@ namespace QaplaSearch {
 		static constexpr uint16_t ENTRY_AGE_INDICATOR_SHIFT = 12U;
 		static constexpr uint16_t ENTRY_AGE_INDICATOR_MASK = 0x0000000FU << ENTRY_AGE_INDICATOR_SHIFT;
 	public:
-		// No value, only the static eval: written as soon as the eval is computed, so that a node cut before its move
-		// loop keeps it for the next visit
-		static constexpr uint16_t EVAL_ONLY = 0;
+		static constexpr uint16_t INVALID = 0;
 		static constexpr uint16_t EXACT = 1;
 		static constexpr uint16_t LESSER_OR_EQUAL = 2;
 		static constexpr uint16_t GREATER_OR_EQUAL = 3;
