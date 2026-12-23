@@ -610,6 +610,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
 	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
+	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
+	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
