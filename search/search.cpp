@@ -405,7 +405,8 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 		// side to move has to play a real move first. Below that move null moves are allowed again (0.5.0-094 searched
 		// the whole subtree without them, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
 		// Before 1.1-007 it was a loop of its own with every move at full depth and no tt entry, so its subtree filled the
-		// tt with values a normal search of the same positions would not find.
+		// tt with values a normal search of the same positions would not find. Bug fix SPRT, the old loop as challenger:
+		// 11.2+0.05 H0 accepted after 15519 games, bounds -2/+3; the fix stays.
 		const auto snapshot = node.saveBeforeVerification();
 		const ply_t verifyDepth = depth - R - 1;
 		node.setFromParentNode(position, stack[ply - 1], node.alpha, node.beta, verifyDepth, node.getNodeType());
