@@ -3120,3 +3120,14 @@ with a value. It replaces the lighter entry of the bucket. EPD wmtest depth 18: 
   together take about 13 % of the time; it searches 1.2 % fewer nodes per second than 1.1-008.
 Moved to `dead/tt-eval-only`, reverted on release1.1. With the eval fix of 1.1-007 release1.1 now has EPD 109372292;
 without that fix it is identical with 1.1-008.
+
+## 1.1-010 — tt entry with the eval only, only into free slots (not taken over)
+
+Variant of 1.1-009 on its own branch `tt-eval-only-free-slots` (Volker): the entry goes into an empty slot or replaces
+an entry used neither in this nor in the previous search, otherwise it is not stored. EPD wmtest depth 18: 101927969
+(1.1-009: 103940001, 1.1-008: 109270830).
+- SPRT 1.1-010 against 1.1-008 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 64187:
+  **undecided**, stopped after 19208 games (Volker), LLR −1.36, W 4077 D 11011 L 4120 (2026-12-23 08:30 – 22:19).
+- Why (`plan/release-1.1-tt-analysis.md`): in games 74 % of these entries find no free slot, 2.8 % of the evals are
+  saved, at most 0.4 % of the time.
+The best version stays 1.1-008 with the eval fix of the null move verification (release1.1).
