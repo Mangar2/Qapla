@@ -3084,3 +3084,23 @@ the opposite of the parent); the singular verification of a PV node is an all no
 - Bug fix SPRT, the buggy version (07b5e4c, old types) as challenger against 1.1-006 at tournament depth on the Mac
   mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 41729: **H0 accepted after 7889 games**, LLR −2.95, W 1778
   D 4206 L 1905 for the buggy version (2026-12-22 12:54 – 18:39). The fix stays.
+
+## 1.1-007 — null move verification runs the move loop of negaMax, negaMaxPreSearch removed (SPRT running)
+
+Release 1.1, on 1.1-006. The verification searches the node again with the move loop of negaMax - pruned, reduced,
+with its tt entry and the history updates (the part after the loop is storeMoveLoopResult, used by both) - instead of
+its own loop with every move at full depth and no tt entry, whose subtree filled the tt with values a normal search
+of the same positions would not find. The node checks before the loop are not repeated (Volker's reason for the
+separate function: they were made for the node already), so no null move at the node itself. EPD wmtest depth 18:
+131828121 (1.1-006: 129188936).
+- Bug fix SPRT, 1.1-006 as challenger against 1.1-007 at 11.2+0.05 on the Mac mini, 10 engines, bounds −2/+3, srand
+  72851: running.
+
+## 1.1-008 — LMR divisors of cut and all nodes retuned for the fixed node types: cut 243, all 261 (kept)
+
+Release 1.1, on 1.1-007 (Volker: base 1.1-007, expecting it to win its bug fix SPRT). The divisors were tuned on the
+old node types (0.5.0-069: cut 207, all 280). CLOP on 1.1-006 at tournament depth, 13.5+0.07 on the Studio, 12
+engines, 3000 samples, ranges cut 133-300 / all 180-380: cut 242.5, all 260.5, rounded, no correction (PV 620 > tt pv
+432 > all > cut stays). EPD wmtest depth 18: 109270830 (1.1-007: 131828121).
+- SPRT 1.1-008 against 1.1-007 at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 19463: **H1 accepted
+  after 6164 games**, LLR 2.96, W 1367 D 3560 L 1237 (2026-12-22 23:41 – 2026-12-23 04:23).
