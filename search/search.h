@@ -347,9 +347,17 @@ namespace QaplaSearch {
 			NodeType nodeType);
 
 		/**
-	 	 * @brief   
+		 * Reduction of a later move in plies: the one the move count and SEE pruning read, and the one of its search
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
+		struct LateMoveReduction {
+			ply_t pruning = 0;
+			ply_t search = 0;
+		};
+
+		/**
+		 * Computes the late move reduction of a move
+		 */
+		LateMoveReduction computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
 			bool isCheck);
 
 		/**

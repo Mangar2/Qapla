@@ -543,7 +543,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
+Search::LateMoveReduction Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
 	bool isCheck)
 {
 
@@ -555,7 +555,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	const int32_t moveNo = static_cast<int32_t>(node.movesTried);
 
-	if (ply <= MIN_PLY) return 0;
+	if (ply <= MIN_PLY) return {};
 
 	// A checking move - a checking capture included - has a reduction of its own: the base value less an offset,
 	// divided by a divisor of its own. Release 1.1 topic 1: later checks are searched at full depth today and carry a
@@ -565,7 +565,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 		constexpr bool OPT_CHECK = SearchConfig::optimizeLmrCheck;
 		const int32_t checkNumerator = lmrBaseTable<OPT>().get(depth, moveNo)
 			- tunable<OPT_CHECK, "lmrCheckOffset", 2048, 0, 2048>();
-		return static_cast<ply_t>(std::max(checkNumerator, 0) / tunable<OPT_CHECK, "lmrCheckDivisor", 400, 133, 1024>());
+		const auto checkReduction = static_cast<ply_t>(std::max(checkNumerator, 0) / tunable<OPT_CHECK, "lmrCheckDivisor", 400, 133, 1024>());
+		return { .pruning = checkReduction, .search = checkReduction };
 	}
 
 	// Captures that SEE does not rate as loosing are never reduced. A loosing capture is reduced by 1 ply, whatever it
@@ -575,7 +576,10 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// bounds -2/+3, 8391 games. Tested 0.5.0-048: pawn 2, knight and bishop 1, rook and queen 0: undecided,
 	// bounds -2/+3, 20000 games. Reducing the loosing ones by a tuned amount was tried in 0.4.0-049 and did not pay.
 	// Only from the fourth move on, as tested: the LMR of quiet moves starts at the second move since the spline base.
-	if (move.isCapture()) return losingCapture && moveNo > 3;
+	if (move.isCapture()) {
+		const ply_t captureReduction = losingCapture && moveNo > 3;
+		return { .pruning = captureReduction, .search = captureReduction };
+	}
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -610,7 +614,20 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
 	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
-	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
+	const auto reduction = static_cast<ply_t>(std::max(numerator, 0) / divisor);
+	if (node.isPVNode() || node.ttPv) return { .pruning = reduction, .search = reduction };
+
+	// The first later moves of cut and all nodes are searched shallower by an extra reduction in 1/128 ply: in full up to
+	// move 6, from there fading out to move 12. Only the search gets it, the move count pruning keeps its reduction: these
+	// moves are never skipped for it. It is added before the cut at 0, so a good history can still take it back.
+	constexpr int32_t FULL_UP_TO = 6;
+	constexpr int32_t NONE_FROM = 12;
+	const int32_t earlyMoves = std::clamp(NONE_FROM - moveNo, 0, NONE_FROM - FULL_UP_TO);
+	const int32_t extra = (node.isCutNode() ? tunable<OPT, "lmrEarlyCutAdd", 448, 0, 1024>()
+		: tunable<OPT, "lmrEarlyAllAdd", 224, 0, 768>()) * earlyMoves / (NONE_FROM - FULL_UP_TO);
+	const auto extended = static_cast<ply_t>(std::max(numerator + extra * divisor / 128, 0) / divisor);
+	// The extra never leads below depth 0, where the move is still answered by a search of all replies
+	return { .pruning = reduction, .search = std::max<ply_t>(reduction, std::min<ply_t>(extended, depth - 1)) };
 }
 
 /**
@@ -1028,7 +1045,9 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// lmr is needed for move count pruning and late move reduction search
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
+		const LateMoveReduction reduction = isLaterMove
+			? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : LateMoveReduction{};
+		const ply_t lmr = reduction.pruning;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
@@ -1059,13 +1078,13 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
-		if (lmr > 0) {
+		if (reduction.search > 0) {
 			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is
 			// 1.1-006 bug fix (with the null move child all and the PV singular verification all): the old types as
 			// challenger, SPRT 11.2+0.05 H0 accepted after 7889 games, bounds -2/+3; the fix stays.
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, NodeType::CUT);
-			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - reduction.search, ply + 1, NodeType::CUT);
+			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - reduction.search, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
 				// A stopped search returns no value worth keeping, at a split point it must not
