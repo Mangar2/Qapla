@@ -3096,6 +3096,9 @@ separate function: they were made for the node already), so no null move at the 
 - Bug fix SPRT, 1.1-006 as challenger against 1.1-007 at 11.2+0.05 on the Mac mini, 10 engines, bounds −2/+3, srand
   72851: **H0 accepted after 15519 games**, LLR −2.96, W 3413 D 8577 L 3529 for 1.1-006 (2026-12-22 20:05 –
   2026-12-23 07:22). The fix stays.
+- Bug found afterwards (2026-12-23), in 1.1-007 to 1.1-010: the second `probeTT` of the verification cleared the eval of
+  the node when the tt had no entry; its tt entry was stored without eval and the correction history learned nothing.
+  Rare (30 of 120847 stores in a traced search). Fixed on release1.1 without an SPRT (Volker: the effect is too small).
 
 ## 1.1-008 — LMR divisors of cut and all nodes retuned for the fixed node types: cut 243, all 261 (kept)
 
