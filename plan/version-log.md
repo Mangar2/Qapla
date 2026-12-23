@@ -3085,7 +3085,7 @@ the opposite of the parent); the singular verification of a PV node is an all no
   mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 41729: **H0 accepted after 7889 games**, LLR −2.95, W 1778
   D 4206 L 1905 for the buggy version (2026-12-22 12:54 – 18:39). The fix stays.
 
-## 1.1-007 — null move verification runs the move loop of negaMax, negaMaxPreSearch removed (SPRT running)
+## 1.1-007 — null move verification runs the move loop of negaMax, negaMaxPreSearch removed (kept)
 
 Release 1.1, on 1.1-006. The verification searches the node again with the move loop of negaMax - pruned, reduced,
 with its tt entry and the history updates (the part after the loop is storeMoveLoopResult, used by both) - instead of
@@ -3094,7 +3094,8 @@ of the same positions would not find. The node checks before the loop are not re
 separate function: they were made for the node already), so no null move at the node itself. EPD wmtest depth 18:
 131828121 (1.1-006: 129188936).
 - Bug fix SPRT, 1.1-006 as challenger against 1.1-007 at 11.2+0.05 on the Mac mini, 10 engines, bounds −2/+3, srand
-  72851: running.
+  72851: **H0 accepted after 15519 games**, LLR −2.96, W 3413 D 8577 L 3529 for 1.1-006 (2026-12-22 20:05 –
+  2026-12-23 07:22). The fix stays.
 
 ## 1.1-008 — LMR divisors of cut and all nodes retuned for the fixed node types: cut 243, all 261 (kept)
 
