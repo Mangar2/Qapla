@@ -1,6 +1,6 @@
 # Release 1.1: the transposition table in the branching analysis
 
-Status 2026-12-18. Part of the branching experiment (`plan/release-1.1-branching-experiment.md`); this document
+Status 2026-12-23. Part of the branching experiment (`plan/release-1.1-branching-experiment.md`); this document
 collects what was measured about the transposition table (tt) and what follows from it, and replaces the scattered tt
 paragraphs there.
 
@@ -934,6 +934,76 @@ Facts:
   nodes); the assumption that the target mainly profits from the stored value as a better eval is wrong.
 - Most of them are revisits of nodes that end early again with their own static eval (null move 9.7-12.1 % at
   remaining depth 20-30). The column "ended before move loop" therefore overstates what the target's table brings.
+
+## Entries with the eval only: why 1.1-010 brings nothing (2026-12-23)
+
+Question: 1.1-009 and 1.1-010 store the static eval as soon as it is computed, as the target does with its
+placeholder. 1.1-009 lets such an entry replace the lighter entry, 1.1-010 only puts it into a free slot (empty, or
+used neither in this nor in the previous search). Why does neither show a gain against 1.1-008 in its SPRT?
+
+Runs (Linux, one thread per search, Hash 32; branch `diag/tt-eval-only`, node counts identical with the three versions):
+- **Game-like:** 20 games of 31 searches each, table kept between the moves, depth 22, about 2 M nodes per move (close
+  to the tournament). Only here old entries, and so free slots in the sense of 1.1-010, exist.
+- **As before:** 100 WM positions, one search each from an empty table, depth 35, iterations 28-35; the target's run is
+  `tthit100-ref`.
+
+What happens to the entries, game-like, sums over all games:
+
+| | 1.1-008 | 1.1-009 | 1.1-010 |
+|---|---|---|---|
+| eval only writes tried | - | 630 M | 673 M |
+| into an empty slot | - | 3.1 % | 2.9 % |
+| into an old slot | - | 22.8 % | 22.8 % |
+| replaced an entry in use | - | 74.1 % | - |
+| not stored | - | - | 74.3 % |
+| main search: eval taken from an eval only entry | - | 9.8 % | 4.1 % |
+| quiescence: eval taken from an eval only entry | - | 2.0 % | 0.7 % |
+| **evals saved, both searches** | - | **6.8 %** | **2.8 %** |
+| main search nodes cut by the tt | 8.3 % | 8.2 % | 8.4 % |
+| tt move was the best move | 6.3 % | 6.3 % | 6.4 % |
+
+Time, the same games at depth 21, 15 engines in parallel, 4 rounds, mean over the 20 games with its 95 % range:
+
+| compared with 1.1-008 | nodes per second | nodes |
+|---|---|---|
+| 1.1-009 | 0.988 (0.983-0.992) | 1.052 (0.982-1.127) |
+| 1.1-010 | 0.987 (0.982-0.992) | 1.038 (0.959-1.125) |
+| 1.1-008 + the write attempts of 1.1-010, nothing stored | 0.998 (0.995-1.000) | identical |
+| 1.1-008 + every eval computed twice | 0.883 (0.877-0.889) | identical |
+
+The table against the target, 100 WM positions, iterations 28-35, shares of all nodes of that remaining depth:
+
+| remaining depth | no hit target / 008 / 009 / 010 | eval only entry, node ended before its move loop: target / 009 / 010 | tt cutoff target / 008 / 009 / 010 |
+|---|---|---|---|
+| 1 | 65.6 / 84.1 / 79.8 / 84.1 % | 10.6 / 4.1 / 0.1 % | 6.3 / 5.7 / 5.5 / 5.7 % |
+| 2 | 52.2 / 82.2 / 75.4 / 82.1 % | 8.9 / 6.4 / 0.1 % | 8.1 / 6.6 / 6.4 / 6.6 % |
+| 4 | 47.2 / 77.6 / 67.7 / 77.4 % | 10.8 / 9.0 / 0.2 % | 8.2 / 8.3 / 8.1 / 8.2 % |
+| 8 | 38.8 / 71.9 / 61.5 / 71.8 % | 13.2 / 10.0 / 0.2 % | 8.7 / 6.7 / 6.5 / 6.6 % |
+| 12 | 32.8 / 61.4 / 53.2 / 61.5 % | 14.9 / 8.4 / 0.1 % | 7.8 / 7.4 / 7.1 / 7.3 % |
+| 16 | 28.9 / 44.8 / 41.2 / 45.2 % | 15.4 / 4.6 / 0.0 % | 7.3 / 7.8 / 7.5 / 7.7 % |
+| 20 | 22.1 / 29.1 / 27.2 / 29.7 % | 12.9 / 3.1 / 0.0 % | 7.0 / 7.3 / 7.2 / 7.3 % |
+| 24 | 15.7 / 16.9 / 15.7 / 17.4 % | 10.5 / 2.3 / 0.0 % | 6.5 / 6.3 / 6.4 / 6.5 % |
+| 28 | 11.2 / 7.0 / 6.9 / 7.5 % | 7.9 / 0.9 / 0.0 % | 5.6 / 5.0 / 5.3 / 5.3 % |
+| 30 | 9.3 / 3.7 / 4.1 / 3.8 % | 6.4 / 0.4 / 0.0 % | 4.9 / 4.3 / 4.5 / 4.4 % |
+
+Facts:
+- **There is almost nothing to win.** An eval only entry gives neither a cutoff nor a move, it saves one eval. All evals
+  together take about 13 % of the time (computing each one twice costs 13.3 %). 1.1-010 saves 2.8 % of them: at most
+  0.4 % of the time. Even 1.1-009 with 6.8 % could save at most 0.9 %.
+- **1.1-010 rarely finds a free slot.** In games the table is full of entries in use: 74 % of the writes are dropped.
+  In a long search from an empty table it stores practically nothing after the table has filled (0.0-0.2 %).
+- **It costs more than it saves.** The write attempts alone cost 0.2 %, and as a whole 1.1-010 searches 1.3 % fewer nodes
+  per second than 1.1-008. Where the rest of about 1 % comes from is not measured.
+- The tree is not smaller: the ranges of the node counts include 1, cutoffs and best moves are unchanged.
+- The gap to the target in "no hit" up to remaining depth 12 is mostly nodes that end before their move loop: in
+  1.1-008 38-52 % of all nodes up to remaining depth 12 find no entry and end that way. Storing their eval closes part of the
+  gap in the table (1.1-009), but not a gap in search quality: the target's placeholder brings no cutoff and no move either.
+- The search did not stay the same tree although only an already known eval is read. One cause is the slot: an entry with
+  a value lands in the other slot of the bucket, and at equal weight always the first one is replaced. The other is a bug
+  of 1.1-007: the null move verification calls `probeTT` again, which drops the eval of the node; without a hit the
+  verification stores its entry without eval and teaches the correction history nothing. With both removed the node
+  counts are identical (20 positions, depth 18, Hash 1, 32 and 2048); 5.4 M evals read were all correct, the pawn cache
+  has no influence.
 
 ## Conclusions
 
