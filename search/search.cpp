@@ -578,6 +578,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	// One divisor per node type: PV, a node that ever was on the PV (tt pv bit), cut and all. PV is reduced least, then
 	// tt pv, all, cut most.
+	// 1.1-008, cut 243 / all 261 against 207 / 280 after the node type fix of 1.1-006: SPRT 13.5+0.07 H1 accepted after
+	// 6164 games, bounds -2/+3.
 	constexpr bool OPT_DIVISOR = SearchConfig::optimizeLmrDivisor;
 	int32_t divisor = node.isPVNode() ? tunable<OPT_DIVISOR, "lmrPvDivisor", 620, 256, 768>()
 		: node.ttPv ? tunable<OPT_DIVISOR, "lmrTtPvDivisor", 432, 133, 768>()
