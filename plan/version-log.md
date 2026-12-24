@@ -3147,6 +3147,16 @@ the node count is identical (109372292); EPD wmtest depth 18: 95134876.
   the move count pruning was node-identical here, so this result is about the stronger reduction alone.
 Moved to `dead/lmr-early-moves`, reverted on release1.1.
 
+## 1.1-013 — null move only in cut nodes (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
+tries the null move only where the node is expected to fail high; Qapla in cut and all nodes. One change: no null move in
+all nodes. The target's shallower search after a null move that failed just below beta is not part of it. EPD wmtest
+depth 18: 118752009 (base 109372292).
+- SPRT 1.1-013 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds
+  −2/+3, srand 81649: **H0 accepted after 2024 games**, LLR −2.96, W 361 D 1178 L 485 (2026-12-24 04:01 – 05:32).
+Kept on `dead/nullmove-cut-nodes`.
+
 ## 1.1-014 — internal iterative reduction only in PV and cut nodes (not taken over)
 
 On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
