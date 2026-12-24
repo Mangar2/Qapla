@@ -335,6 +335,7 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 	else if (node.noNullmove) {
 		result = false;
 	}
+	// Tested 1.1-013, the null move only in cut nodes: SPRT 13.5+0.07 H0 accepted after 2024 games, bounds -2/+3.
 	else if (!position.sideToMoveHasQueenRookBishop(position.isWhiteToMove())) {
 		result = false;
 	}
