@@ -575,6 +575,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested 0.5.0-047: reduced like a quiet move less one ply per 100 cp of the captured piece: H0 accepted,
 	// bounds -2/+3, 8391 games. Tested 0.5.0-048: pawn 2, knight and bishop 1, rook and queen 0: undecided,
 	// bounds -2/+3, 20000 games. Reducing the loosing ones by a tuned amount was tried in 0.4.0-049 and did not pay.
+	// Tested 1.1-012: reduced like a quiet move less 0.2 plies per 100 cp of the captured piece, at least 1 ply:
+	// SPRT 11.2+0.05 H0 accepted after 11360 games, bounds -2/+3.
 	// Only from the fourth move on, as tested: the LMR of quiet moves starts at the second move since the spline base.
 	if (move.isCapture()) return losingCapture && moveNo > 3;
 
