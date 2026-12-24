@@ -335,6 +335,10 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 	else if (node.noNullmove) {
 		result = false;
 	}
+	// 1.1-013: only where the node is expected to fail high
+	else if (!node.isCutNode()) {
+		result = false;
+	}
 	else if (!position.sideToMoveHasQueenRookBishop(position.isWhiteToMove())) {
 		result = false;
 	}
