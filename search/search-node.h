@@ -430,6 +430,8 @@ namespace QaplaSearch {
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
+			// 1.1-019: nor in a node that ever was on the PV (tt pv bit)
+			if (ttPv) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
 			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
 			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false;
