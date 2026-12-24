@@ -348,6 +348,7 @@ namespace QaplaSearch {
 			ttPv = isPVNode || entry.isPV();
 			ttMove = entry.getMove();
 			eval = entry.getEval();
+			if (entry.isEvalOnly()) return false;
 			if (entry.isMaxDephtEntry()) {
 				bestValue = entry.getPositionValue(ply);
 				return true;

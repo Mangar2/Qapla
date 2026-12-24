@@ -72,6 +72,11 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 			// 18593 games, bounds -2/+3. Only into free slots (1.1-010): SPRT 11.2+0.05 undecided after 19208 games.
 			// Kept on dead/tt-eval-only and tt-eval-only-free-slots.
 			node.eval = Eval::eval(position, &_pawnTT);
+			// 1.1-016: once more into free slots, now with the flatter reverse futility pruning of 1.1-015.
+			// Stored at once with the eval only: a node cut before its move loop stores nothing else, and the
+			// next visit - often the re-search of a reduced move at full depth - would compute it again
+			node.setTTEntry(node.positionHash, node.isPVNode(), -1, Move::EMPTY_MOVE, node.eval, NO_VALUE,
+				-MAX_VALUE, MAX_VALUE);
 		}
 		// The static eval as the search has taught it for this pawn structure, material and previous move, see CorrectionHistory
 		node.adjustedEval = _correctionHistory->correct(node.eval, position, node.previousMove);
