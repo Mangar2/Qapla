@@ -978,3 +978,18 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   Volker sets the topics.
 - Not useful without the answer: more tt variants (none showed an effect), repeating SPRTs of decided versions.
 - Cost: about 30 engine hours per hour on Linux and 12 on the Studio overnight.
+
+## 2026-12-25 00:05 — night programme: SPRTs on Linux, Studio and Mac mini, chosen by me
+
+- Order (Volker): use the night without asking, keep all three machines on SPRTs, look for a better version, write
+  everything down with the score of every SPRT.
+- Known: 1.1-015 (reverse futility 30 per ply + 20, up to depth 17) and 1.1-016 (015 plus eval-only tt entries) both run
+  below 47 % after 740 to 840 games. Volker's hint: reverse futility and null move act on the same idea; the null move
+  additionally lets the opponent answer, so the margins of the two must differ clearly. In 1.1-015 the reverse futility
+  margin was below the null move margin at depth 1 (50 against 70 cp) and 15 cp above it at depth 2.
+- Unknown: whether the loss of 015 comes from the small margins at low depth, from the deep part, or from cutting nodes
+  that once were on the PV (the target does not cut those).
+- Decision: three separate tests against 1.1-008 with the eval fix, one per possible cause: 1.1-017 (margin = null move
+  margin + 100 + 50 per ply), 1.1-018 (tuned margin kept up to depth 4, flat above), 1.1-019 (no cut with the tt pv bit).
+  015 and 016 run on until they are decided. No CLOP: a night holds one or two, and none can say which cause it is.
+- Every next run is chosen when a machine gets free, with the results in by then.
