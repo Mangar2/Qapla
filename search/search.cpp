@@ -631,7 +631,11 @@ void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, Se
 	// The node owns the hash of its own position: it was stored on entry, and by the
 	// time the ply terminates every move tried below has been taken back.
 	assert(node.positionHash == position.computeBoardHash());
-	node.setTTEntry(node.positionHash, isPV);
+	// 1.1-022: a node that fails low refutes the move into it. If its parent was on the PV, this answer belongs to the
+	// PV's surroundings and gets the tt pv bit as well.
+	const bool inheritsPv = node.bestValue <= node.alphaAtPlyStart
+		&& (stack[ply - 1].ttPv || stack[ply - 1].isPVNode());
+	node.setTTEntry(node.positionHash, isPV || inheritsPv);
 	updateCorrectionHistory(position, node, depth);
 	if (!node.bestMove.isEmpty()) {
 		node.killerMove.setKiller(node.bestMove);
