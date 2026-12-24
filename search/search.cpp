@@ -1040,7 +1040,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
 			// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
-			if (node.canPruneFutility(position, curMove)) {
+			if (node.canPruneFutility(position, curMove, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}
