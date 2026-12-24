@@ -424,7 +424,8 @@ namespace QaplaSearch {
 		inline bool reverseFutilityPruning(MoveGenerator& position) {
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
-			if (tunable<OPT, "rfpDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
+			// 1.1-017: 18, together with the margin below
+			if (tunable<OPT, "rfpDepthLimit", 18, 0, 36>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
@@ -444,9 +445,12 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
-				+ tunable<OPT, "rfpBase", 84, 0, 168>()
-				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
+			// 1.1-017: 45 / 175 / 20. This pruning trusts the eval alone, the null move lets the opponent answer first. So its
+			// margin is the one the null move needs (75 - 5 * depth - 20 * improving, isNullmoveReasonable) plus the price of
+			// not asking the opponent, 100 + 50 * depth.
+			const value_t margin = tunable<OPT, "rfpDepthFactor", 45, 0, 180>() * remainingDepth
+				+ tunable<OPT, "rfpBase", 175, 0, 350>()
+				- tunable<OPT, "rfpImprovingBonus", 20, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
 				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
