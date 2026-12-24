@@ -3147,6 +3147,17 @@ the node count is identical (109372292); EPD wmtest depth 18: 95134876.
   the move count pruning was node-identical here, so this result is about the stronger reduction alone.
 Moved to `dead/lmr-early-moves`, reverted on release1.1.
 
+## 1.1-012 — losing captures reduced like quiet moves (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test the losing captures again how the target does it, after the node type fix of
+1.1-006). The target reduces a capture by the formula of the quiet moves, less for a more valuable captured piece; Qapla
+reduces a losing capture by 1 ply from the fourth move on. One change: a losing capture from the fourth move on gets the
+reduction of a quiet move without the history term, less 0.2 plies per 100 cp of the captured piece, at least 1 ply.
+Captures that do not lose are still not reduced. EPD wmtest depth 18: 104258985 (base 109372292).
+- SPRT 1.1-012 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds
+  −2/+3, srand 50227: **H0 accepted after 11360 games**, LLR −2.96, W 2335 D 6574 L 2451 (2026-12-24 04:01 – 12:12).
+Kept on `dead/lmr-losing-captures-quiet`.
+
 ## 1.1-013 — null move only in cut nodes (not taken over)
 
 On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
