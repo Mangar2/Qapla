@@ -3177,3 +3177,22 @@ every node. One change: no reduction in all nodes. EPD wmtest depth 18: 18191453
   23993: **H0 accepted after 1843 games**, LLR −2.95, W 327 D 1061 L 455 (2026-12-24 04:02 – 05:15).
 - The same answer as before the node type fix (0.5.0-070 cut nodes only, H0; 0.5.0-075). Kept on
   `dead/iir-not-all-nodes`.
+
+## 1.1-015 — reverse futility flatter and deeper (not taken over)
+
+On 1.1-008 with the eval fix. Gap: at remaining depth 12 the target ends 24 % of its nodes by this pruning, Qapla 9 %, from
+14 on none. One change: margin 30 per ply + 20 − 60 when improving instead of 90 / 84 / 122, up to depth 17 instead of 11.
+EPD wmtest depth 18: 54597224 (base 109372292).
+- SPRT 1.1-015 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  36913: **H0 accepted after 1508 games**, LLR −2.95, W 285 D 803 L 420 (2026-12-24 23:28 – 2026-12-25 00:27).
+- Volker: the null move acts on the same idea and lets the opponent answer first, so the margins must differ clearly. Here
+  the pruning asked for less than the null move at depth 1 (50 against 70 cp above beta) and for 15 cp more at depth 2.
+Kept on `dead/rfp-flat`.
+
+## 1.1-016 — 1.1-015 plus the tt entry with the eval only in free slots (not taken over)
+
+On 1.1-015 (Volker: the pair may win although the pruning alone does not). More nodes end before their move loop, so more of
+them leave nothing but their eval; the entries are those of 1.1-010. EPD wmtest depth 18: 53703873 (1.1-015: 54597224).
+- SPRT 1.1-016 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 48479: **H0 accepted after 1322 games**, LLR −2.96, W 228 D 729 L 365 (2026-12-24 23:29 – 2026-12-25 00:27).
+Kept on `dead/rfp-flat-tt-eval-only`.
