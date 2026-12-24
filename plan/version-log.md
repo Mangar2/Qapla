@@ -3146,3 +3146,13 @@ the node count is identical (109372292); EPD wmtest depth 18: 95134876.
 - Volker, before the run: if half of the distance does not win, the full distance will not either. The separation from
   the move count pruning was node-identical here, so this result is about the stronger reduction alone.
 Moved to `dead/lmr-early-moves`, reverted on release1.1.
+
+## 1.1-014 — internal iterative reduction only in PV and cut nodes (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
+leaves the all nodes out and reduces PV and cut nodes without a tt move, from the same depth on as Qapla; Qapla reduces
+every node. One change: no reduction in all nodes. EPD wmtest depth 18: 181914539 (base 109372292).
+- SPRT 1.1-014 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  23993: **H0 accepted after 1843 games**, LLR −2.95, W 327 D 1061 L 455 (2026-12-24 04:02 – 05:15).
+- The same answer as before the node type fix (0.5.0-070 cut nodes only, H0; 0.5.0-075). Kept on
+  `dead/iir-not-all-nodes`.
