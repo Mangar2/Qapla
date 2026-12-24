@@ -655,7 +655,7 @@ void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, Se
  * Thus it must be called before setting the stack in negamax (setFromPreviousPly).
  */
 template <Search::SearchRegion TYPE>
-ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
+ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply, NodeType nodeType) {
 	// A near leaf node never reaches the minimal depth below
 	if constexpr (TYPE == SearchRegion::NEAR_LEAF) return 0;
 	else {
@@ -666,7 +666,9 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 		// Any move worth trying first is enough, from the hash or from the previous iteration.
 		if (!node.getTTMove().isEmpty()) return 0;
 		if (node.hasPVMove()) return 0;
-		// Every node is reduced: PV, cut and all nodes. Up to 0.5.0-066 the node types were swapped (see
+		// 1.1-014: PV and cut nodes only, tested again after the node type fix of 1.1-006
+		if (nodeType == NodeType::ALL) return 0;
+		// Up to 1.1-013 every node was reduced: PV, cut and all nodes. Up to 0.5.0-066 the node types were swapped (see
 		// SearchNode::oppositeNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
 		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only
 		// lost: 0.5.0-070, H0 after 2503 games, with node count +57 %. In Qapla the reduction in all nodes saves
@@ -868,7 +870,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	// 4. Internal iterative reduction. A node with no move to try first is expensive and its
 	// result unreliable, so it is searched shallower. Must be before node.setFromParentNode,
 	// which hands the depth on to the node.
-	depth -= iir<TYPE>(stack, depth, ply);
+	depth -= iir<TYPE>(stack, depth, ply, nodeType);
 
 	// From here on the node orders its quiet moves: in the singular extension search, the null move
 	// verification and the move loop. They read the rows of the continuation history for the moves

@@ -330,7 +330,7 @@ namespace QaplaSearch {
 		 * and in cut nodes, never in all nodes.
 		 */
 		template <SearchRegion TYPE>
-		ply_t iir(const SearchStack& stack, ply_t depth, ply_t ply);
+		ply_t iir(const SearchStack& stack, ply_t depth, ply_t ply, NodeType nodeType);
 
 		/**
 		 * Computes the singular extension for the tt move, in PV as well as in non PV nodes.
