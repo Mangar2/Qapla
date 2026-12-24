@@ -575,7 +575,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// bounds -2/+3, 8391 games. Tested 0.5.0-048: pawn 2, knight and bishop 1, rook and queen 0: undecided,
 	// bounds -2/+3, 20000 games. Reducing the loosing ones by a tuned amount was tried in 0.4.0-049 and did not pay.
 	// Only from the fourth move on, as tested: the LMR of quiet moves starts at the second move since the spline base.
-	if (move.isCapture()) return losingCapture && moveNo > 3;
+	// 1.1-012: such a capture is reduced like a quiet move, see the end of the function.
+	if (move.isCapture() && !(losingCapture && moveNo > 3)) return 0;
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -601,6 +602,13 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Extra reduction where a reduction already happens and the position is not improving.
 	if (!node.isImproving && numerator >= divisor) {
 		numerator += tunable<OPT, "lmrNotImprovingAdd", 133, 0, 266>();
+	}
+	// A loosing capture has no history value here. It is reduced less the more it captures, 0.2 plies per 100 cp, but at
+	// least by 1 ply as before; beyond that never below depth 0. Captures are never skipped by the move count pruning.
+	if (move.isCapture()) {
+		const int32_t capturedValue = position.getAbsolutePieceValue(move.getCapture());
+		const int32_t captureReduction = (numerator - divisor * capturedValue / 500) / divisor;
+		return static_cast<ply_t>(std::max(1, std::min<int32_t>(captureReduction, depth - 1)));
 	}
 	// A move with a good history is reduced less, one with a bad history more. The butterfly values saturate at about +-historyGravity (14000), so at a factor
 	// of 19 the strongest history shifts the reduction by about one ply of a non PV node (divisor 261).
