@@ -671,6 +671,8 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only
 		// lost: 0.5.0-070, H0 after 2503 games, with node count +57 %. In Qapla the reduction in all nodes saves
 		// most, as every move of an all node is searched.
+		// Tested again after the node type fix, 1.1-014: PV and cut nodes only: SPRT 29+0.15 H0 accepted after 1843 games,
+		// bounds -2/+3.
 		// TODO: test a reduction for all nodes in the LMR - it may do better what the IIR does in all nodes here,
 		// and then the IIR could leave all nodes out.
 		// Tested 0.4.0-060: PV nodes only, (real) all nodes left out: -8.4 Elo, 5597 games
