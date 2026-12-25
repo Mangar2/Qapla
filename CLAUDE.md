@@ -230,8 +230,8 @@ searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
 
 Give it as `--each tc=...` before the `--engine` blocks, as described above.
 
-**Studio beside load Claude started itself: 13.5+0.07.** Only when Claude knows that a high load of its own runs on the
-Studio at the same time, a net training for example. Load from anybody else is ignored: use 11.6+0.06, do not ask and
+**Studio beside load Claude started itself: 13.5+0.07, short time control 2.1+0.01.** Only when Claude knows that a high load of its own runs on the
+Studio at the same time, a net training for example. Load from anybody else is ignored: use the values of the tables, do not ask and
 do not interrupt the work for it, because nobody can tell whether that load is short or lasting.
 
 **The short time control is scaled per machine in the same way.** The ini's 5+0.01 is meant for Linux
@@ -241,12 +241,12 @@ for the same depth, by the factor of the table above:
 | machine | engines in parallel | short time control |
 |---|---|---|
 | Linux | 30 | 5+0.01 |
-| Studio | 12 | 2.1+0.01 |
+| Studio | 12 | 1.8+0.01 |
 | M4 | 8 | 3.2+0.01 |
 | Mac mini M6 | 10 | 1.6+0.01 |
 
 qet takes the increment in steps of 10 ms (2.3+0.005 becomes 2.3+0.01), so the scaling goes into the base time:
-5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, from the 13.5+0.07 under load, M4 0.67, Mac mini 0.38),
+5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.40, M4 0.67, Mac mini 0.38),
 minus the 0.4 s of the increment.
 
 Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
