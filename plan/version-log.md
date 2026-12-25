@@ -3272,3 +3272,24 @@ margin the null move needs. It changes only the low depths, above all when impro
   srand 24971: **H0 accepted after 1974 games**, LLR −2.96, W 359 D 1127 L 488 (2026-12-25 06:17 – 07:46). In the first
   minute the ended run of 1.1-020 still played on the same machine.
 Kept on `dead/rfp-floor-above-nullmove`.
+
+## 1.1-025 — null move search two plies shallower, on 1.1-023 (not taken over)
+
+On 1.1-023. The change of 1.1-021 on the new base. EPD wmtest depth 18: 91670104 (1.1-023: 95100350).
+- SPRT 1.1-025 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 31957: **undecided**, stopped by Volker after 903
+  games, LLR −0.04, W 195 D 513 L 195 (2026-12-25 07:47 – 08:23): all three machines tune the reverse futility margin now.
+Branch `nullmove-r-plus2-on-023`.
+
+## 1.1-026 — reverse futility margin 25 per ply above depth 4 (not taken over)
+
+On 1.1-023. 25 instead of 40 per ply. EPD wmtest depth 18: 95198712 (1.1-023: 95100350).
+- SPRT 1.1-026 against 1.1-023 at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3, srand 77291: **undecided**, stopped by Volker after 767
+  games, LLR −0.18, W 149 D 461 L 157 (2026-12-25 07:48 – 08:23): all three machines tune the reverse futility margin now.
+Branch `rfp-deep-25`.
+
+## 1.1-027 — move loop futility up to a reduced depth of 11 (not taken over)
+
+On 1.1-023. 11 instead of 6. EPD wmtest depth 18: 91408429 (1.1-023: 95100350).
+- SPRT 1.1-027 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 53299: **undecided**, stopped by Volker after 786
+  games, LLR 0.01, W 172 D 443 L 171 (2026-12-25 07:50 – 08:23): all three machines tune the reverse futility margin now.
+Branch `futility-limit-12`.

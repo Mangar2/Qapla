@@ -1036,3 +1036,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: every run now plays against 023. 022 against 008 is stopped. 025 repeats the shallower null move on the new base
   (50.29 % on the old one), 026 and 027 go one step further in the two directions of 023: a flatter deep margin and the move
   loop futility to a larger reduced depth. The low part of the reverse futility margin is left alone, both directions lost.
+
+## 2026-12-25 08:28 — CLOP of the reverse futility margin on all three machines
+
+- Order (Volker): margin as a monotone spline with three points, improving with a fixed and a depth dependent share, plus
+  the correction value and "no tt hit", all in one CLOP; the three SPRTs against 1.1-023 stopped.
+- Known: branch `rfp-spline`; with the old formula in the new code the node count is that of 1.1-023 (95100350), with the
+  spline 102481378, with the UCI options on the same. Every one of the seven values changes the search.
+- Decision: the same CLOP on Linux, Studio and Mac mini with different seeds (38917, 64403, 90217), 5000 samples each at
+  tournament depth. Three independent estimates show which values are really determined. Ranges: depth 0 0..168, depth 4
+  264..624, depth 17 664..1264, improving 0..244, improving per ply −15..35, no tt hit per ply −20..40, correction
+  −256..1280 (of 1024). A factor instead of a divisor for the correction: a divisor cannot be switched off.
