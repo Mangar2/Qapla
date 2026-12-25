@@ -381,7 +381,8 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// Before (085 and earlier): a constant reduction of 4 plies and every cutoff verified.
 	constexpr bool OPT = SearchConfig::optimizeNullmove;
 	const int32_t evalMargin = node.adjustedEval - node.betaAtPlyStart;
-	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 2847, 0, 5694>()
+	// 1.1-025: the constant two plies larger (4895 instead of 2847)
+	const int32_t reduction1024 = tunable<OPT, "nullmoveRConst", 4895, 0, 9790>()
 		+ tunable<OPT, "nullmoveRDepth", 307, 0, 614>() * depth
 		+ std::min(tunable<OPT, "nullmoveREval", 11, 0, 22>() * evalMargin, tunable<OPT, "nullmoveREvalCap", 3157, 0, 6314>());
 	const ply_t R = reduction1024 / 1024;
