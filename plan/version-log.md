@@ -3224,3 +3224,12 @@ nodes. One line. EPD wmtest depth 18: 109533784 (base 109372292).
   73861: **undecided**, stopped after 5060 games, LLR 0.42, W 1096 D 2892 L 1072 (2026-12-25 00:29 – 03:46), to free the
   machine for 1.1-023. The state file is kept, the run can be continued.
 Branch `rfp-not-ttpv`.
+
+## 1.1-021 — null move search two plies shallower (not taken over)
+
+On 1.1-008 with the eval fix. The constant of the null move reduction 4895 instead of 2847 (in 1/1024 plies); the target
+reduces by about three plies more than Qapla. EPD wmtest depth 18: 94491706 (base 109372292).
+- SPRT 1.1-021 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 58913: **undecided**, stopped after 3455 games, LLR 0.35, W 736 D 2003 L 716 (2026-12-25 02:47 – 05:16), to free the
+  machine for 1.1-022. The state file is kept, the run can be continued.
+Branch `nullmove-r-plus2`.
