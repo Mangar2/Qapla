@@ -1022,3 +1022,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   after 4607. Both are near enough to a decision to keep them.
 - Decision: 022 (inherited tt pv bit). It changes the reduction in many nodes, its effect is unknown in either direction,
   and it does not depend on the result of 023.
+
+## 2026-12-25 06:17 — Studio: 1.1-020 stopped undecided, 1.1-024 started
+
+- Known: 020 at 0.69 after 5981 games and falling; it is part of 023, which stands at 1.91 after 3790 games.
+- Decision: 024 tests Volker's hint alone. The tuned margin of 1.1-008 stays, but never less than 100 cp above the margin
+  the null move needs. Only the low depths change, above all when improving (depth 1: 52 against 50 cp today). 1.1-017
+  mixed this with a flatter deep part, so its H0 does not answer the question.
