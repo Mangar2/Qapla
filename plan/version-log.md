@@ -3196,3 +3196,13 @@ them leave nothing but their eval; the entries are those of 1.1-010. EPD wmtest 
 - SPRT 1.1-016 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
   srand 48479: **H0 accepted after 1322 games**, LLR −2.96, W 228 D 729 L 365 (2026-12-24 23:29 – 2026-12-25 00:27).
 Kept on `dead/rfp-flat-tt-eval-only`.
+
+## 1.1-017 — reverse futility margin tied to the null move margin (not taken over)
+
+On 1.1-008 with the eval fix. Idea (Volker): this pruning and the null move act on the same condition, but the null move lets
+the opponent answer first; that answer must be worth clearly more than a few centipawns. The margin is the one the null move
+needs (75 − 5 per ply − 20 improving) plus 100 + 50 per ply, up to depth 17: larger than the tuned margin at depth 0 and 1,
+and at every low depth when improving, smaller above. EPD wmtest depth 18: 143836572 (base 109372292).
+- SPRT 1.1-017 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 95317: **H0 accepted after 2161 games**, LLR −2.95, W 396 D 1245 L 520 (2026-12-25 00:08 – 01:46).
+Kept on `dead/rfp-above-nullmove`.
