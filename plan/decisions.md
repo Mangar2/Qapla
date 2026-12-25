@@ -1047,3 +1047,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   tournament depth. Three independent estimates show which values are really determined. Ranges: depth 0 0..168, depth 4
   264..624, depth 17 664..1264, improving 0..244, improving per ply −15..35, no tt hit per ply −20..40, correction
   −256..1280 (of 1024). A factor instead of a divisor for the correction: a divisor cannot be switched off.
+
+## 2026-12-25 23:15 — Mac mini idle after its CLOP until Volker has decided how to go on
+
+- Known: the CLOP of the Mac mini ended at 22:50 with 5000 samples: rfpDepth0 66, rfpDepth4 465, rfpDepth17 983,
+  rfpImproving 86, rfpImprovingDepth 9.1, rfpNoTTHitDepth 6.6, rfpCorrection 539. Linux and Studio are at sample ~4900.
+- Order (Volker, 25.12. ~11:20): let the CLOPs run to the end, then first think about how to go on, no averaging of the sets.
+- Decision: no run is started on the Mac mini. The open question, only Volker can answer it: which SPRTs follow, the
+  proposal is each set as a whole against 1.1-023. The runs 1.1-025 to 1.1-027 were stopped by Volker and stay stopped.
+  Cost: about 1390 games per hour on this machine.
