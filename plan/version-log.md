@@ -3215,3 +3215,12 @@ instead of 90, up to depth 17 instead of 11: only the deep part of 1.1-015. EPD 
   srand 61547: **undecided**, stopped after 3227 games, LLR 0.23, W 695 D 1850 L 682 (2026-12-25 00:27 – 02:46), to free the
   machine for 1.1-021. The state file is kept, the run can be continued.
 Branch `rfp-deep-flat`.
+
+## 1.1-019 — no reverse futility pruning in nodes with the tt pv bit (not taken over)
+
+On 1.1-008 with the eval fix. The target prunes this way in no node that is or ever was on the PV; Qapla only leaves out the PV
+nodes. One line. EPD wmtest depth 18: 109533784 (base 109372292).
+- SPRT 1.1-019 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  73861: **undecided**, stopped after 5060 games, LLR 0.42, W 1096 D 2892 L 1072 (2026-12-25 00:29 – 03:46), to free the
+  machine for 1.1-023. The state file is kept, the run can be continued.
+Branch `rfp-not-ttpv`.
