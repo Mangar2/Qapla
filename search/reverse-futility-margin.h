@@ -67,8 +67,8 @@ namespace QaplaSearch {
 
 	template <bool OPT>
 	std::array<int32_t, ReverseFutilityCurve::POINTS> reverseFutilityValues() {
-		return { tunable<OPT, "rfpDepth0", 84, 0, 400>(), tunable<OPT, "rfpDepth4", 444, 100, 900>(),
-			tunable<OPT, "rfpDepth17", 964, 300, 1800>() };
+		return { tunable<OPT, "rfpDepth0", 66, 0, 400>(), tunable<OPT, "rfpDepth4", 465, 100, 900>(),
+			tunable<OPT, "rfpDepth17", 983, 300, 1800>() };
 	}
 
 	inline const ReverseFutilityCurve REVERSE_FUTILITY_CURVE(reverseFutilityValues<false>());
@@ -97,12 +97,12 @@ namespace QaplaSearch {
 		constexpr bool OPT = SearchConfig::optimizeReverseFutility;
 		value_t margin = reverseFutilityCurve<OPT>().get(depth);
 		if (isImproving) {
-			margin -= tunable<OPT, "rfpImproving", 122, 0, 400>() + tunable<OPT, "rfpImprovingDepth", 0, -30, 60>() * depth;
+			margin -= tunable<OPT, "rfpImproving", 86, 0, 400>() + tunable<OPT, "rfpImprovingDepth", 9, -30, 60>() * depth;
 		}
 		if (!ttHit) {
-			margin -= tunable<OPT, "rfpNoTTHitDepth", 0, -40, 60>() * (depth + 1);
+			margin -= tunable<OPT, "rfpNoTTHitDepth", 7, -40, 60>() * (depth + 1);
 		}
-		margin += std::abs(correction) * tunable<OPT, "rfpCorrection", 0, -1024, 3072>() / 1024;
+		margin += std::abs(correction) * tunable<OPT, "rfpCorrection", 539, -1024, 3072>() / 1024;
 		return margin;
 	}
 
