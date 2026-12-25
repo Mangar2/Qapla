@@ -1066,3 +1066,8 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 1.1-028 (set of Linux), 1.1-029 (Studio), 1.1-030 (Mac mini), each on the machine that found it, because the
   values were tuned at the depth played there. Tournament depth, the Studio now at 11.6+0.06; new opening seeds 71843,
   26519, 48067. EPD 96057027, 101525347, 105278608 (1.1-023: 95100350).
+
+## 2026-12-25 23:45 — order for the night until 07:00 (Volker)
+
+- When an SPRT ends before 07:00, a new one starts on that machine at once. Which one is decided then, with the results at
+  hand, not in advance.
