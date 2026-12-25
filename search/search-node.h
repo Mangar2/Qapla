@@ -431,6 +431,8 @@ namespace QaplaSearch {
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
+			// 1.1-019: nor in a node that ever was on the PV (tt pv bit)
+			if (ttPv) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
 			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
 			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false;
@@ -467,11 +469,15 @@ namespace QaplaSearch {
 		 * 
 		 * @param position The current position
 		 * @param move The move to check (must be quiet, no capture/promotion/check)
+		 * @param reduction The late move reduction of the move
 		 * @return true if move should be pruned
 		 */
-		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
+		inline bool canPruneFutility(MoveGenerator& position, const Move& move, ply_t reduction) {
+			// 1.1-020: the depth the move would be searched with, not the depth of the node: what the move can still gain
+			// depends on the search it gets.
+			const ply_t moveDepth = std::max<ply_t>(remainingDepth - reduction, 0);
 			// Only at low depths (more conservative than the reverse futility pruning)
-			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
+			if (SearchConfig::FUTILITY_DEPTH <= moveDepth) return false;
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			
@@ -479,7 +485,7 @@ namespace QaplaSearch {
 			// More conservative margin because opponent will improve position. Coefficients of
 			// its own throughout, nothing here is derived from the reverse futility pruning margin.
 			constexpr bool OPT = SearchConfig::optimizeFutility;
-			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * remainingDepth
+			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * moveDepth
 				+ tunable<OPT, "futBase", 80, 0, 160>()
 				+ tunable<OPT, "futImprovingMalus", 77, 0, 154>() * isImproving;
 			const value_t capturedPieceValue = position.getPieceValueForMoveSorting(
