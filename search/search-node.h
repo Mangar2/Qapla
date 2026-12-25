@@ -455,7 +455,7 @@ namespace QaplaSearch {
 			// after 2161 games. Bounds -2/+3.
 			constexpr ply_t STEEP_DEPTH = 4;
 			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
-				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
+				+ tunable<OPT, "rfpDeepFactor", 25, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
 				+ tunable<OPT, "rfpBase", 84, 0, 168>()
 				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
