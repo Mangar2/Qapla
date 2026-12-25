@@ -993,3 +993,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   margin + 100 + 50 per ply), 1.1-018 (tuned margin kept up to depth 4, flat above), 1.1-019 (no cut with the tt pv bit).
   015 and 016 run on until they are decided. No CLOP: a night holds one or two, and none can say which cause it is.
 - Every next run is chosen when a machine gets free, with the results in by then.
+
+## 2026-12-25 01:47 — Studio: 1.1-020 after the H0 of 1.1-017
+
+- Known: 1.1-017 H0 (47.13 %); 1.1-019 at +1.01 after 1951 games; 1.1-018, which keeps the tuned margin at low depth, near
+  50 %. Ready: 020 (move loop futility on the reduced depth), 021 (null move two plies shallower), 022 (inherited pv bit).
+- Unknown: whether 019 wins. 022 acts on the same bit, so it is decided after 019.
+- Decision: 020. It was only measured in nodes (c26, c56), never in games. 021 stands against a CLOP value (0.5.0-089) and
+  comes later.
