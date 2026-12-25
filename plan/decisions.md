@@ -1001,3 +1001,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Unknown: whether 019 wins. 022 acts on the same bit, so it is decided after 019.
 - Decision: 020. It was only measured in nodes (c26, c56), never in games. 021 stands against a CLOP value (0.5.0-089) and
   comes later.
+
+## 2026-12-25 02:47 — Mac mini: 1.1-018 stopped undecided, 1.1-021 started
+
+- Known: 1.1-018 at LLR 0.23 after 3227 games, no direction for two hours; 1.1-019 0.52 after 3507, 1.1-020 0.40 after 1298.
+- Decision: 018 would hold the machine for the rest of the night without an answer. 021 (null move two plies shallower) is
+  a large step and answers quickly. Against it stands the CLOP value of 0.5.0-089, tuned before the node type fix and the
+  repaired verification.
