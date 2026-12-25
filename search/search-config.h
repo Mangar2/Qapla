@@ -162,7 +162,7 @@ namespace QaplaSearch {
 		static constexpr bool optimizeTime = false;
 
 		// Futility Pruning (in move loop) - predicts the reverse futility pruning will cut
-		static const ply_t FUTILITY_DEPTH = 7;
+		static const ply_t FUTILITY_DEPTH = 12;
 		static const uint32_t FUTILITY_PRUNING_MIN_MOVE_NUMBER = 3;
 
 		static const Rank PASSED_PAWN_EXTENSION_WHITE_MIN_TARGET_RANK = Rank::R7;
