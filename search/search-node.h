@@ -444,9 +444,13 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
+			const value_t tunedMargin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
 				+ tunable<OPT, "rfpBase", 84, 0, 168>()
 				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
+			// 1.1-024: at least 100 above the margin the null move needs (75 - 5 * depth - 20 * improving, isNullmoveReasonable).
+			// The null move lets the opponent answer first, this pruning does not, so it has to ask for clearly more.
+			const value_t nullmoveMargin = 75 - 5 * remainingDepth - 20 * isImproving;
+			const value_t margin = std::max(tunedMargin, nullmoveMargin + tunable<OPT, "rfpAboveNullmove", 100, 0, 300>());
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
 				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
