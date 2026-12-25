@@ -1029,3 +1029,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 024 tests Volker's hint alone. The tuned margin of 1.1-008 stays, but never less than 100 cp above the margin
   the null move needs. Only the low depths change, above all when improving (depth 1: 52 against 50 cp today). 1.1-017
   mixed this with a flatter deep part, so its H0 does not answer the question.
+
+## 2026-12-25 07:47 — 1.1-023 is the best version, three runs against it
+
+- Known: 023 H1 (6065 games). 021 and 022 undecided against 008, 024 H0.
+- Decision: every run now plays against 023. 022 against 008 is stopped. 025 repeats the shallower null move on the new base
+  (50.29 % on the old one), 026 and 027 go one step further in the two directions of 023: a flatter deep margin and the move
+  loop futility to a larger reduced depth. The low part of the reverse futility margin is left alone, both directions lost.

@@ -3243,3 +3243,32 @@ wmtest depth 18: 93977214 (base 109372292).
   srand 40127: **undecided**, stopped after 5981 games, LLR 0.69, W 1261 D 3494 L 1226 (2026-12-25 01:47 – 06:18), to free
   the machine for 1.1-024; the change is part of 1.1-023. The state file is kept, the run can be continued.
 Branch `futility-reduced-depth`.
+
+## 1.1-022 — tt pv bit handed down on a fail low (not taken over)
+
+On 1.1-008 with the eval fix. A node that fails low below a parent with the tt pv bit (or a PV parent) stores the bit in its own
+tt entry, as the target does; such nodes are reduced less later. EPD wmtest depth 18: 112038295 (base 109372292).
+- SPRT 1.1-022 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 67409: **undecided**, stopped after 3522 games, LLR 0.05, W 738 D 2051 L 733 (2026-12-25 05:17 – 07:49), because
+  1.1-023 had become the best version.
+Branch `ttpv-inherited`.
+
+## 1.1-023 — deep flat reverse futility, not with the tt pv bit, move loop futility on the reduced depth (kept)
+
+1.1-018, 1.1-019 and 1.1-020 together, on 1.1-008 with the eval fix: reverse futility margin as tuned up to depth 4 and 40 per
+ply above, up to depth 17 instead of 11; no reverse futility in nodes with the tt pv bit; move loop futility with the reduced
+depth of the move. EPD wmtest depth 18: 95100350 (base 109372292).
+- SPRT 1.1-023 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  86243: **H1 accepted after 6065 games**, LLR 2.97, W 1349 D 3500 L 1216 (2026-12-25 03:47 – 07:45).
+- Each part alone was stopped undecided; which part carries the package is open.
+Merged into release1.1. Best version from here on.
+
+## 1.1-024 — reverse futility margin at least 100 above the null move margin (not taken over)
+
+On 1.1-008 with the eval fix. The hint of 1.1-017 alone: the tuned margin stays, but is never less than 100 cp above the
+margin the null move needs. It changes only the low depths, above all when improving. EPD wmtest depth 18: 143779066 (base
+109372292).
+- SPRT 1.1-024 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 24971: **H0 accepted after 1974 games**, LLR −2.96, W 359 D 1127 L 488 (2026-12-25 06:17 – 07:46). In the first
+  minute the ended run of 1.1-020 still played on the same machine.
+Kept on `dead/rfp-floor-above-nullmove`.

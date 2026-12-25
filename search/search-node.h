@@ -452,7 +452,8 @@ namespace QaplaSearch {
 			// From depth 4 on only 40 per ply: at 90 per ply the margin is out of reach for deep nodes.
 			// Tested 1.1-015, a smaller margin at low depth too (30 per ply + 20 - 60 improving): SPRT 29+0.15 H0 accepted after
 			// 1508 games. Tested 1.1-017, a larger one at low depth (45 per ply + 175 - 20 improving): SPRT 13.5+0.07 H0 accepted
-			// after 2161 games. Bounds -2/+3.
+			// after 2161 games. Tested 1.1-024, never less than 100 above the null move margin: SPRT 13.5+0.07 H0 accepted after
+			// 1974 games. Bounds -2/+3.
 			constexpr ply_t STEEP_DEPTH = 4;
 			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
 				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
