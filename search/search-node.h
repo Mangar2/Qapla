@@ -424,14 +424,16 @@ namespace QaplaSearch {
 		inline bool reverseFutilityPruning(MoveGenerator& position) {
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
-			// 1.1-018: 18, together with the flat part of the margin below
+			// 1.1-023: 18, together with the flat part of the margin below, no pruning with the tt pv bit and the move loop
+			// futility on the reduced depth: SPRT 29+0.15 H1 accepted after 6065 games, bounds -2/+3. Each of the three alone
+			// (1.1-018 to 1.1-020): stopped undecided.
 			if (tunable<OPT, "rfpDepthLimit", 18, 0, 36>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
-			// 1.1-019: nor in a node that ever was on the PV (tt pv bit)
+			// Nor in a node that ever was on the PV (tt pv bit)
 			if (ttPv) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
 			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
@@ -447,7 +449,10 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			// 1.1-018: from depth 4 on only 40 per ply. At 90 per ply the margin is out of reach for deep nodes.
+			// From depth 4 on only 40 per ply: at 90 per ply the margin is out of reach for deep nodes.
+			// Tested 1.1-015, a smaller margin at low depth too (30 per ply + 20 - 60 improving): SPRT 29+0.15 H0 accepted after
+			// 1508 games. Tested 1.1-017, a larger one at low depth (45 per ply + 175 - 20 improving): SPRT 13.5+0.07 H0 accepted
+			// after 2161 games. Bounds -2/+3.
 			constexpr ply_t STEEP_DEPTH = 4;
 			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
 				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
@@ -473,7 +478,7 @@ namespace QaplaSearch {
 		 * @return true if move should be pruned
 		 */
 		inline bool canPruneFutility(MoveGenerator& position, const Move& move, ply_t reduction) {
-			// 1.1-020: the depth the move would be searched with, not the depth of the node: what the move can still gain
+			// The depth the move would be searched with, not the depth of the node: what the move can still gain
 			// depends on the search it gets.
 			const ply_t moveDepth = std::max<ply_t>(remainingDepth - reduction, 0);
 			// Only at low depths (more conservative than the reverse futility pruning)
