@@ -424,12 +424,15 @@ namespace QaplaSearch {
 		inline bool reverseFutilityPruning(MoveGenerator& position) {
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
-			if (tunable<OPT, "rfpDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
+			// 1.1-018: 18, together with the flat part of the margin below
+			if (tunable<OPT, "rfpDepthLimit", 18, 0, 36>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
+			// 1.1-019: nor in a node that ever was on the PV (tt pv bit)
+			if (ttPv) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
 			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
 			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false;
@@ -444,7 +447,10 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
+			// 1.1-018: from depth 4 on only 40 per ply. At 90 per ply the margin is out of reach for deep nodes.
+			constexpr ply_t STEEP_DEPTH = 4;
+			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
+				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
 				+ tunable<OPT, "rfpBase", 84, 0, 168>()
 				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
@@ -463,11 +469,15 @@ namespace QaplaSearch {
 		 * 
 		 * @param position The current position
 		 * @param move The move to check (must be quiet, no capture/promotion/check)
+		 * @param reduction The late move reduction of the move
 		 * @return true if move should be pruned
 		 */
-		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
+		inline bool canPruneFutility(MoveGenerator& position, const Move& move, ply_t reduction) {
+			// 1.1-020: the depth the move would be searched with, not the depth of the node: what the move can still gain
+			// depends on the search it gets.
+			const ply_t moveDepth = std::max<ply_t>(remainingDepth - reduction, 0);
 			// Only at low depths (more conservative than the reverse futility pruning)
-			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
+			if (SearchConfig::FUTILITY_DEPTH <= moveDepth) return false;
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			
@@ -475,7 +485,7 @@ namespace QaplaSearch {
 			// More conservative margin because opponent will improve position. Coefficients of
 			// its own throughout, nothing here is derived from the reverse futility pruning margin.
 			constexpr bool OPT = SearchConfig::optimizeFutility;
-			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * remainingDepth
+			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * moveDepth
 				+ tunable<OPT, "futBase", 80, 0, 160>()
 				+ tunable<OPT, "futImprovingMalus", 77, 0, 154>() * isImproving;
 			const value_t capturedPieceValue = position.getPieceValueForMoveSorting(
