@@ -1008,3 +1008,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 018 would hold the machine for the rest of the night without an answer. 021 (null move two plies shallower) is
   a large step and answers quickly. Against it stands the CLOP value of 0.5.0-089, tuned before the node type fix and the
   repaired verification.
+
+## 2026-12-25 03:47 — Linux: 1.1-019 stopped undecided, the combination 1.1-023 started
+
+- Known: 019 at LLR 0.42 after 5060 games, 018 50.20 % after 3227, 020 0.69 after 2628; none decides alone.
+- Decision: 023 = 018 + 019 + 020. They belong together: prune deeper, but protect nodes that once were on the PV. If each
+  is worth a little, the sum decides sooner than any of them. The run answers only "the package, yes or no"; which part
+  carries it stays open.
