@@ -1056,3 +1056,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: no run is started on the Mac mini. The open question, only Volker can answer it: which SPRTs follow, the
   proposal is each set as a whole against 1.1-023. The runs 1.1-025 to 1.1-027 were stopped by Volker and stay stopped.
   Cost: about 1390 games per hour on this machine.
+
+## 2026-12-25 23:37 — the three CLOP sets of the reverse futility margin, each as a whole against 1.1-023
+
+- Order (Volker): play the three SPRTs at once. The CLOPs of Linux (23:29) and the Studio (23:31) had ended by then.
+- Known (final values, rounded): rfpDepth0 / 4 / 17 / improving / improving per ply / no tt hit per ply / correction
+  Linux 87 / 434 / 1001 / 136 / 2 / 1 / 418, Studio 64 / 474 / 923 / 133 / 15 / −1 / 349,
+  Mac mini 66 / 465 / 983 / 86 / 9 / 7 / 539. No value adjusted by hand, no mean of the sets: they may be separate optima.
+- Decision: 1.1-028 (set of Linux), 1.1-029 (Studio), 1.1-030 (Mac mini), each on the machine that found it, because the
+  values were tuned at the depth played there. Tournament depth, the Studio now at 11.6+0.06; new opening seeds 71843,
+  26519, 48067. EPD 96057027, 101525347, 105278608 (1.1-023: 95100350).
