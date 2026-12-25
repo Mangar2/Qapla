@@ -3206,3 +3206,12 @@ and at every low depth when improving, smaller above. EPD wmtest depth 18: 14383
 - SPRT 1.1-017 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
   srand 95317: **H0 accepted after 2161 games**, LLR −2.95, W 396 D 1245 L 520 (2026-12-25 00:08 – 01:46).
 Kept on `dead/rfp-above-nullmove`.
+
+## 1.1-018 — reverse futility margin flat above depth 4 (not taken over)
+
+On 1.1-008 with the eval fix. The tuned margin (90 per ply + 84 − 122 improving) stays up to depth 4, above it 40 per ply
+instead of 90, up to depth 17 instead of 11: only the deep part of 1.1-015. EPD wmtest depth 18: 106816895 (base 109372292).
+- SPRT 1.1-018 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 61547: **undecided**, stopped after 3227 games, LLR 0.23, W 695 D 1850 L 682 (2026-12-25 00:27 – 02:46), to free the
+  machine for 1.1-021. The state file is kept, the run can be continued.
+Branch `rfp-deep-flat`.
