@@ -34,6 +34,7 @@
 #include "tt.h"
 #include "butterfly-boards.h"
 #include "search-config.h"
+#include "reverse-futility-margin.h"
 #include "tunable.h"
 #include "extension.h"
 #include "../eval/eval.h"
@@ -162,6 +163,7 @@ namespace QaplaSearch {
 			// The tt bound flags are not reset here. They belong to the position, are set by
 			// probeTT and are read afterwards, for example by the futility pruning.
 			adjustedEval = NO_VALUE;
+			evalCorrection = 0;
 			isImproving = false;
 			remainingDepth = depth;
 			remainingDepthAtPlyStart = depth;
@@ -340,6 +342,7 @@ namespace QaplaSearch {
 			ttValueIsGreaterOrEqualBeta = false;
 			ttValueIsLessOrEqualAlpha = false;
 			ttPv = isPVNode;
+			ttHit = ttIndex != TT::INVALID_INDEX;
 			if (ttIndex == TT::INVALID_INDEX) return false;
 
 			ttPtr->touch(ttIndex);
@@ -427,10 +430,9 @@ namespace QaplaSearch {
 			// 1.1-023: 18, together with the flat part of the margin below, no pruning with the tt pv bit and the move loop
 			// futility on the reduced depth: SPRT 29+0.15 H1 accepted after 6065 games, bounds -2/+3. Each of the three alone
 			// (1.1-018 to 1.1-020): stopped undecided.
-			if (tunable<OPT, "rfpDepthLimit", 18, 0, 36>() <= remainingDepth) return false;
+			if (ReverseFutilityCurve::DEPTH_LIMIT <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
-			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
 			// Nor in a node that ever was on the PV (tt pv bit)
@@ -446,19 +448,14 @@ namespace QaplaSearch {
 			// Avoid trusting unproven winning scores to prevent pruning of forced wins.
 			if (alpha > MIN_MATE_VALUE) return false;
 
-			// Each influence carries its own coefficient. The depth term and the constant part are
-			// separate, so a run can change the slope without moving the whole line.
+			// Each influence carries its own coefficient, see reverseFutilityMargin
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
 			// From depth 4 on only 40 per ply: at 90 per ply the margin is out of reach for deep nodes.
 			// Tested 1.1-015, a smaller margin at low depth too (30 per ply + 20 - 60 improving): SPRT 29+0.15 H0 accepted after
 			// 1508 games. Tested 1.1-017, a larger one at low depth (45 per ply + 175 - 20 improving): SPRT 13.5+0.07 H0 accepted
 			// after 2161 games. Tested 1.1-024, never less than 100 above the null move margin: SPRT 13.5+0.07 H0 accepted after
 			// 1974 games. Bounds -2/+3.
-			constexpr ply_t STEEP_DEPTH = 4;
-			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
-				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
-				+ tunable<OPT, "rfpBase", 84, 0, 168>()
-				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
+			const value_t margin = reverseFutilityMargin(remainingDepth, isImproving, ttHit, evalCorrection);
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
 				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
@@ -761,6 +758,10 @@ namespace QaplaSearch {
 		bool isSplitPoint = false;
 		// The node is or ever was on the PV: a PV node, or the tt entry of the position carries the pv bit
 		bool ttPv = false;
+		// The tt held an entry of the position when the node was entered
+		bool ttHit = false;
+		// What the correction history changed at the static eval, see Search::checkEvalReleatedCutoffsAndSetEval
+		value_t evalCorrection = 0;
 		SearchThread* owner = nullptr;
 		SplitJob split;
 		MoveProvider moveProvider;
