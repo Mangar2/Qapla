@@ -1015,3 +1015,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 023 = 018 + 019 + 020. They belong together: prune deeper, but protect nodes that once were on the PV. If each
   is worth a little, the sum decides sooner than any of them. The run answers only "the package, yes or no"; which part
   carries it stays open.
+
+## 2026-12-25 05:17 — Mac mini: 1.1-021 stopped undecided, 1.1-022 started
+
+- Known: 021 at LLR 0.35 after 3455 games without a direction; 023 on Linux at 1.54 after 2253, 020 on the Studio at 1.23
+  after 4607. Both are near enough to a decision to keep them.
+- Decision: 022 (inherited tt pv bit). It changes the reduction in many nodes, its effect is unknown in either direction,
+  and it does not depend on the result of 023.
