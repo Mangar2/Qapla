@@ -3233,3 +3233,13 @@ reduces by about three plies more than Qapla. EPD wmtest depth 18: 94491706 (bas
   srand 58913: **undecided**, stopped after 3455 games, LLR 0.35, W 736 D 2003 L 716 (2026-12-25 02:47 – 05:16), to free the
   machine for 1.1-022. The state file is kept, the run can be continued.
 Branch `nullmove-r-plus2`.
+
+## 1.1-020 — move loop futility pruning on the reduced depth (not taken over)
+
+On 1.1-008 with the eval fix. The futility pruning of the move loop takes the depth the move would be searched with (after its
+late move reduction) instead of the depth of the node, for the limit (below 7) and for the margin, as the target does. EPD
+wmtest depth 18: 93977214 (base 109372292).
+- SPRT 1.1-020 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 40127: **undecided**, stopped after 5981 games, LLR 0.69, W 1261 D 3494 L 1226 (2026-12-25 01:47 – 06:18), to free
+  the machine for 1.1-024; the change is part of 1.1-023. The state file is kept, the run can be continued.
+Branch `futility-reduced-depth`.
