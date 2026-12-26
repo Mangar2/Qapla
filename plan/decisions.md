@@ -1128,3 +1128,20 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Mac mini H0: not taken over before it has been discussed with Volker again.
 - Not covered by his answer, so reported and asked: the Studio ends without H1 while the Mac mini does not end with H0.
 - State: Studio 9750 games, 50.38 %, LLR 1.50; Mac mini 8795 games, 49.77 %, LLR −1.13.
+
+## 2026-12-26 22:45 — Linux: CLOP of the history term of the late move reduction (ordered by Volker)
+
+- Base: 1.1-023 with the move count pruning on values of its own (node-identical). Branch `lmr-history-term`: the reduction
+  adds (shift - history) / divisor; the history is the weighted mean of the butterfly and both continuation histories, as in
+  the move ordering. One shift each for cut, all and PV nodes, tt pv nodes use the shift of cut or all, one common divisor.
+  The divisor of the node type is applied afterwards, so the term counts about 0.4 times as much in PV nodes. A quiet move is
+  no longer reduced into the quiescence search.
+- Known: 1.1-011 (more reduction of the early moves alone) H0, 0.5.0-044 (common history alone, not tuned) H0. Not known:
+  whether both together pay, which is the reason for the run.
+- Values: shift cut -6000..22000, all -8000..16000, PV -16000..4000, divisor 300..1700; opponent is the same binary with
+  shift 0 and divisor 1260 (today's strength). EPD wmtest depth 18 at these defaults 109454418 (1.1-023: 95100350), flag on
+  or off identical; without the floor above the quiescence 100809428.
+- Tournament depth, because the history depends on the size of the search: 30 engines, 29+0.15, 5000 samples, srand and
+  seed 40823, about 13 hours.
+- Before the SPRT against 1.1-023 the values are checked: the shift of PV nodes must not exceed the one of cut and all
+  nodes, otherwise PV moves could be reduced more than the same moves elsewhere.
