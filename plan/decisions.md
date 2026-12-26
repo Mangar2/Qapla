@@ -1084,3 +1084,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   "improving per ply 0 against 10", against the best version, so an H1 can be taken over as it is. rfpImproving stays at 122:
   with the total held at a middle depth (82 + 10 per ply) it would nearly be the improving part of the Mac mini set, which
   lost. So the run does not separate "depends on the depth" from "more when improving".
+
+## 2026-12-26 07:28 — Linux idle after the H0 of 1.1-028 until Volker has decided
+
+- Known: 028 (set of Linux) H0 after 12045 games, 49.51 %. 029 (Studio) at LLR 0.35 after 12092 games, 031 at 0.71 after 2523.
+- Order (Volker): the order to start runs unasked ended at 07:00. The next run was proposed to him at 07:15: the set of the
+  Studio with rfpCorrection 0 instead of 349, against 1.1-023.
+- Decision: nothing is started, only Volker can release the next run. Cost: about 1540 games per hour.
