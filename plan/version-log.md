@@ -3303,6 +3303,15 @@ rfpNoTTHitDepth 1, rfpCorrection 418. EPD wmtest depth 18: 96057027 (1.1-023: 95
   **H0 accepted after 12045 games**, LLR −2.97, W 2506 D 6915 L 2624 (2026-12-25 23:37 – 2026-12-26 07:27).
 Kept on `dead/rfp-spline-set-linux`.
 
+## 1.1-029 — reverse futility margin as a spline, values tuned on the Studio (not taken over)
+
+On 1.1-023. The new shape of the margin described under 1.1-030. Values of the CLOP on the Studio (2026-12-25, 5000 samples,
+seed 64403), only rounded: rfpDepth0 64, rfpDepth4 474, rfpDepth17 923, rfpImproving 133, rfpImprovingDepth 15,
+rfpNoTTHitDepth −1, rfpCorrection 349. EPD wmtest depth 18: 101525347 (1.1-023: 95100350).
+- SPRT 1.1-029 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 26519:
+  **undecided after 20000 games** (the limit), LLR 0.40, W 4199 D 11637 L 4164 (2026-12-25 23:37 – 2026-12-26 12:34).
+Branch `rfp-spline-set-studio`.
+
 ## 1.1-030 — reverse futility margin as a spline, values tuned on the Mac mini (not taken over)
 
 On 1.1-023. The margin is a monotone spline through the depths 0, 4 and 17, less when improving (fixed and per ply) and
