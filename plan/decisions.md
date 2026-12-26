@@ -1104,3 +1104,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Known: 029 undecided after 20000 games, 50.09 %. With it all three CLOP sets are through: two H0, one undecided.
 - Decision: the spline with the correction value and "no tt hit" is not taken over. Studio and Mac mini wait for Volker's
   answer on the confirmation of 1.1-031.
+
+## 2026-12-26 15:30 — 1.1-031 plays its confirmation runs on the Mac mini and the Studio (approved by Volker)
+
+- Known: 031 H1 after 9502 games, 50.71 %, one of about a dozen similar versions around the reverse futility margin.
+- Decision: two separate SPRTs of 031 against 1.1-023 with new opening seeds, Mac mini 58213 and Studio 36947, own state
+  files, tournament depth of the machine, bounds −2/+3, 20000 games. The games of the first run are not counted in, it was
+  selected because it won.
+- What the results mean for the merge is decided when they are in.
