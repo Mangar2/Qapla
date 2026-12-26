@@ -1145,3 +1145,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   seed 40823, about 13 hours.
 - Before the SPRT against 1.1-023 the values are checked: the shift of PV nodes must not exceed the one of cut and all
   nodes, otherwise PV moves could be reduced more than the same moves elsewhere.
+
+## 2026-12-26 23:04 — Linux: the CLOP of the history term restarted with 12 open samples (approved by Volker)
+
+- Known: with 8 open samples of 4 games each Linux was loaded with 75 to 90 % only, the last games of a sample leave slots
+  empty. The first run was ended after 175 samples (still random warmup), about 310 samples per hour.
+- Decision: the same run with `activepairs=12`, everything else unchanged (same binary, ranges, srand and seed 40823).
+  Measured after the restart: load 93 %. Log directory `test/log/clop-lmr-history-12/`.
