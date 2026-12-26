@@ -1091,3 +1091,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Order (Volker): the order to start runs unasked ended at 07:00. The next run was proposed to him at 07:15: the set of the
   Studio with rfpCorrection 0 instead of 349, against 1.1-023.
 - Decision: nothing is started, only Volker can release the next run. Cost: about 1540 games per hour.
+
+## 2026-12-26 12:31 — 1.1-031 H1, not merged before Volker has decided; Mac mini idle
+
+- Known: 031 H1 after 9502 games, 50.71 %. It is one of about a dozen versions around the reverse futility margin, which
+  play about equally well; Volker pointed out on 26.12. that among many equal versions one wins by chance.
+- Decision: the rule "H1 is merged at once" is suspended for this one until Volker says whether a confirmation comes first.
+  Proposed: 031 against 1.1-023 again, new seed, on the Mac mini and the Studio. Nothing is started without him.
