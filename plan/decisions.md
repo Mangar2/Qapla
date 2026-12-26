@@ -1071,3 +1071,16 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 
 - When an SPRT ends before 07:00, a new one starts on that machine at once. Which one is decided then, with the results at
   hand, not in advance.
+
+## 2026-12-26 05:40 — Mac mini: 1.1-031 after the H0 of 1.1-030
+
+- Known: 030 (set of the Mac mini) H0 after 8381 games, 49.28 %. 028 (Linux) at LLR −2.05 after 9229 games, 49.56 %;
+  029 (Studio) at 1.10 after 9261 games, 50.30 %. What the margin loses when improving, at depth 4 and 10 (1.1-023: 122 and
+  122): Studio 193 and 283, Linux 144 and 156, Mac mini 122 and 176. The only set above 50 % is the one that lowers it most.
+- Not known: whether that share is what separates the Studio set, the sets differ in other values too.
+- Bias checked: another whole set or the Studio set again would be the obvious next run, but shows only once more whether the
+  set is good, not why.
+- Decision: 1.1-031 = 1.1-023 with one change, 10 per ply more off the margin when improving. It is Volker's question
+  "improving per ply 0 against 10", against the best version, so an H1 can be taken over as it is. rfpImproving stays at 122:
+  with the total held at a middle depth (82 + 10 per ply) it would nearly be the improving part of the Mac mini set, which
+  lost. So the run does not separate "depends on the depth" from "more when improving".
