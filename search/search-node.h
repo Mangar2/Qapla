@@ -458,7 +458,8 @@ namespace QaplaSearch {
 			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
 				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
 				+ tunable<OPT, "rfpBase", 84, 0, 168>()
-				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
+				- (tunable<OPT, "rfpImprovingBonus", 122, 0, 244>()
+					+ tunable<OPT, "rfpImprovingPerPly", 10, 0, 30>() * remainingDepth) * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
 			if (doFutility) {
 				// Tested 0.5.0-028-3: divisor 24 instead of 20: H1 accepted, bounds -3/+2, 12053 games, 50.51 %
