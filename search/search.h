@@ -353,6 +353,14 @@ namespace QaplaSearch {
 			bool isCheck);
 
 		/**
+		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
+		 * The move number counts more with more remaining depth, a bad history and a node that is not improving, and
+		 * less in PV and tt pv nodes and for a passed pawn push; the sum is compared with the remaining depth.
+		 * It has values of its own and does not read the late move reduction, so both can be tuned separately.
+		 */
+		bool isMoveCountPruned(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const;
+
+		/**
 		 * Check, if it is reasonable to do a nullmove search
 		 */
 		bool isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply_t depth, ply_t ply);

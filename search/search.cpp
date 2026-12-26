@@ -519,6 +519,14 @@ namespace {
 		return table;
 	}();
 
+	// The curves of the move count pruning, see Search::isMoveCountPruned. Values of its own, not the ones of the
+	// reduction: a change of the reduction must not move the pruning.
+	const LmrBaseTable MOVE_COUNT_PRUNING_TABLE = [] {
+		LmrBaseTable table;
+		table.build({ -2, 10, 40, 70, 70 }, { 9, 19, 21, 23, 26 });
+		return table;
+	}();
+
 	template <bool OPT>
 	const LmrBaseTable& lmrBaseTable() {
 		if constexpr (!OPT) {
@@ -594,8 +602,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 		: node.ttPv ? tunable<OPT_DIVISOR, "lmrTtPvDivisor", 432, 133, 768>()
 		: node.isCutNode() ? tunable<OPT_DIVISOR, "lmrCutDivisor", 243, 133, 389>()
 		: tunable<OPT_DIVISOR, "lmrAllDivisor", 261, 133, 389>();
-	// A pawn no opponent pawn can stop is reduced less than another quiet move, and by the same
-	// value it is also skipped later, as the move count pruning reads the reduction. A promotion
+	// A pawn no opponent pawn can stop is reduced less than another quiet move. A promotion
 	// counts as such a push.
 	// Tested 0.4.0-051: +6.0 Elo, 8883 games
 	if (PassedPawn::isPassedPawnPush(position, move)) {
@@ -616,6 +623,34 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
+}
+
+bool Search::isMoveCountPruned(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const
+{
+	constexpr ply_t MIN_PLY = 1;
+	constexpr int32_t PV_DIVISOR = 620;
+	constexpr int32_t TT_PV_DIVISOR = 432;
+	constexpr int32_t CUT_DIVISOR = 243;
+	constexpr int32_t ALL_DIVISOR = 261;
+	constexpr int32_t PASSED_PAWN_DIVISOR_ADD = 112;
+	constexpr int32_t NOT_IMPROVING_ADD = 133;
+	constexpr int32_t HISTORY_FACTOR = 52;
+
+	if (ply <= MIN_PLY) return false;
+
+	int32_t divisor = node.isPVNode() ? PV_DIVISOR
+		: node.ttPv ? TT_PV_DIVISOR
+		: node.isCutNode() ? CUT_DIVISOR
+		: ALL_DIVISOR;
+	if (PassedPawn::isPassedPawnPush(position, move)) {
+		divisor += PASSED_PAWN_DIVISOR_ADD;
+	}
+	int32_t lateness = MOVE_COUNT_PRUNING_TABLE.get(depth, static_cast<int32_t>(node.movesTried));
+	if (!node.isImproving && lateness >= divisor) {
+		lateness += NOT_IMPROVING_ADD;
+	}
+	lateness -= _butterflyBoard->getValue(move) * HISTORY_FACTOR / 1024;
+	return lateness >= (depth + 1) * divisor;
 }
 
 /**
@@ -1034,7 +1069,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool isLaterMove = node.movesTried > 1;
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
-		// lmr is needed for move count pruning and late move reduction search
+		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
+		// move count pruning
 		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
@@ -1046,7 +1082,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 
 			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
-			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
+			if (!curMove.isCapture() && isMoveCountPruned(node, position, depth, ply, curMove)) {
 				curMove.setEmpty();
 				continue;
 			}
