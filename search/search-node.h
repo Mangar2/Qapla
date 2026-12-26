@@ -193,6 +193,7 @@ namespace QaplaSearch {
 			sideToMoveIsInCheck = from.sideToMoveIsInCheck;
 			_nodeType = from._nodeType;
 			noNullmove = from.noNullmove;
+			continuationRows = from.continuationRows;
 		}
 
 		/**

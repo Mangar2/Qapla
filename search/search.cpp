@@ -552,6 +552,18 @@ namespace {
 	}
 }
 
+int32_t Search::historyReduction(const SearchNode& node, Move move) const
+{
+	constexpr bool OPT = SearchConfig::optimizeLmrHistory;
+	constexpr int32_t DIVISOR_SCALE = 64;
+	const int32_t shift = node.isPVNode() ? tunable<OPT, "lmrHistShiftPv", 0, -16000, 4000>()
+		: node.isCutNode() ? tunable<OPT, "lmrHistShiftCut", 0, -6000, 22000>()
+		: tunable<OPT, "lmrHistShiftAll", 0, -8000, 16000>();
+	// Replaces the butterfly value alone, without a shift (factor 52 / 1024, 0.5.0-037).
+	const int32_t history = QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows);
+	return (shift - history) * DIVISOR_SCALE / tunable<OPT, "lmrHistDivisor", 1260, 300, 1700>();
+}
+
 ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
 	bool isCheck)
 {
@@ -612,13 +624,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	if (!node.isImproving && numerator >= divisor) {
 		numerator += tunable<OPT, "lmrNotImprovingAdd", 133, 0, 266>();
 	}
-	// A move with a good history is reduced less, one with a bad history more. The butterfly values saturate at about +-historyGravity (14000), so at a factor
-	// of 19 the strongest history shifts the reduction by about one ply of a non PV node (divisor 261).
-	// The factor belongs to the history group: its scale is the history's scale.
-	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
-	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
-	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
-	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	numerator += historyReduction(node, move);
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
@@ -1071,7 +1077,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
 		// move count pruning
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
+		ply_t lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
@@ -1101,6 +1107,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		childNode.doMove(position, curMove);
 
 		// 3. Late move reduction search
+		// A quiet move is not reduced into the quiescence search
+		if (!curMove.isCapture()) lmr = std::min(lmr, std::max<ply_t>(moveDepth - 1, 0));
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
 			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is

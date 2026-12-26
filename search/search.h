@@ -353,6 +353,14 @@ namespace QaplaSearch {
 			bool isCheck);
 
 		/**
+		 * The part of the reduction that comes from the history of a quiet move, in units of the reduction divisor:
+		 * (shift - history) / divisor. The shift is the history at which the term is 0: a better move is reduced less,
+		 * a worse one more. PV, cut and all nodes have a shift of their own, the divisor is common. The divisor of the
+		 * node type is applied to the sum afterwards, so the term counts less in PV and tt pv nodes.
+		 */
+		int32_t historyReduction(const SearchNode& node, Move move) const;
+
+		/**
 		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
 		 * The move number counts more with more remaining depth, a bad history and a node that is not improving, and
 		 * less in PV and tt pv nodes and for a passed pawn push; the sum is compared with the remaining depth.
