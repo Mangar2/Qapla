@@ -3293,3 +3293,13 @@ On 1.1-023. 11 instead of 6. EPD wmtest depth 18: 91408429 (1.1-023: 95100350).
 - SPRT 1.1-027 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 53299: **undecided**, stopped by Volker after 786
   games, LLR 0.01, W 172 D 443 L 171 (2026-12-25 07:50 – 08:23): all three machines tune the reverse futility margin now.
 Branch `futility-limit-12`.
+
+## 1.1-030 — reverse futility margin as a spline, values tuned on the Mac mini (not taken over)
+
+On 1.1-023. The margin is a monotone spline through the depths 0, 4 and 17, less when improving (fixed and per ply) and
+without a tt hit (per ply), more the more the correction history changed the eval. Values of the CLOP on the Mac mini
+(2026-12-25, 5000 samples, seed 90217), only rounded: rfpDepth0 66, rfpDepth4 465, rfpDepth17 983, rfpImproving 86,
+rfpImprovingDepth 9, rfpNoTTHitDepth 7, rfpCorrection 539. EPD wmtest depth 18: 105278608 (1.1-023: 95100350).
+- SPRT 1.1-030 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 48067:
+  **H0 accepted after 8381 games**, LLR −2.96, W 1697 D 4866 L 1818 (2026-12-25 23:37 – 2026-12-26 05:37).
+Kept on `dead/rfp-spline-set-mini`.
