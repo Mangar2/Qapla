@@ -1121,3 +1121,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   is enough, so a third machine on 1.1-031 brings nothing.
 - Decision: Linux waits. No tested idea is ready, and nothing is started without Volker. The next step proposed to him is the
   evaluation of LMR and move count pruning for the moves 2 to 8 from existing measurements. Cost: about 1540 games per hour.
+
+## 2026-12-26 21:55 — what the confirmation runs mean for 1.1-031 (Volker)
+
+- Studio H1 and Mac mini undecided: 1.1-031 is taken over into release1.1.
+- Mac mini H0: not taken over before it has been discussed with Volker again.
+- Not covered by his answer, so reported and asked: the Studio ends without H1 while the Mac mini does not end with H0.
+- State: Studio 9750 games, 50.38 %, LLR 1.50; Mac mini 8795 games, 49.77 %, LLR −1.13.
