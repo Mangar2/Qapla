@@ -3312,3 +3312,12 @@ rfpImprovingDepth 9, rfpNoTTHitDepth 7, rfpCorrection 539. EPD wmtest depth 18: 
 - SPRT 1.1-030 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 48067:
   **H0 accepted after 8381 games**, LLR −2.96, W 1697 D 4866 L 1818 (2026-12-25 23:37 – 2026-12-26 05:37).
 Kept on `dead/rfp-spline-set-mini`.
+
+## 1.1-031 — reverse futility margin 10 per ply smaller when improving (H1, not merged yet)
+
+On 1.1-023, one change: when improving the margin loses 122 + 10 per ply instead of 122. EPD wmtest depth 18: 96663969
+(1.1-023: 95100350).
+- SPRT 1.1-031 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 90371:
+  **H1 accepted after 9502 games**, LLR 2.95, W 2073 D 5491 L 1938 (2026-12-26 05:39 – 12:29).
+One of many similar tries at this margin (1.1-015 to 1.1-031), so a confirmation with a new opening seed is proposed before
+it is merged. Branch `rfp-improving-per-ply`.
