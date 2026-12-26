@@ -192,6 +192,7 @@ namespace QaplaSearch {
 			isImproving = from.isImproving;
 			sideToMoveIsInCheck = from.sideToMoveIsInCheck;
 			_nodeType = from._nodeType;
+			ttPv = from.ttPv;
 			noNullmove = from.noNullmove;
 		}
 
