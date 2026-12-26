@@ -1098,3 +1098,9 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   play about equally well; Volker pointed out on 26.12. that among many equal versions one wins by chance.
 - Decision: the rule "H1 is merged at once" is suspended for this one until Volker says whether a confirmation comes first.
   Proposed: 031 against 1.1-023 again, new seed, on the Mac mini and the Studio. Nothing is started without him.
+
+## 2026-12-26 12:35 — Studio idle after 1.1-029
+
+- Known: 029 undecided after 20000 games, 50.09 %. With it all three CLOP sets are through: two H0, one undecided.
+- Decision: the spline with the correction value and "no tt hit" is not taken over. Studio and Mac mini wait for Volker's
+  answer on the confirmation of 1.1-031.
