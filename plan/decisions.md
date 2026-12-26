@@ -1112,3 +1112,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   files, tournament depth of the machine, bounds −2/+3, 20000 games. The games of the first run are not counted in, it was
   selected because it won.
 - What the results mean for the merge is decided when they are in.
+
+## 2026-12-26 18:15 — Linux idle after the tournament of 1.1-023
+
+- Known: tournament finished at 18:00, 14000 games at 30+0.15, 40.7 %. Mean over the 13 foreign opponents 39.7 %, HCE 1.0 at
+  the same time control 37.6 %; head to head against 1.0 54.2 %.
+- Volker: the tournament is the closing run of the margin series, no SPRT against 1.1-008 any more; one confirmation of an H1
+  is enough, so a third machine on 1.1-031 brings nothing.
+- Decision: Linux waits. No tested idea is ready, and nothing is started without Volker. The next step proposed to him is the
+  evaluation of LMR and move count pruning for the moves 2 to 8 from existing measurements. Cost: about 1540 games per hour.
