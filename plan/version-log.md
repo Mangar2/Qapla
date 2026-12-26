@@ -3294,6 +3294,15 @@ On 1.1-023. 11 instead of 6. EPD wmtest depth 18: 91408429 (1.1-023: 95100350).
   games, LLR 0.01, W 172 D 443 L 171 (2026-12-25 07:50 – 08:23): all three machines tune the reverse futility margin now.
 Branch `futility-limit-12`.
 
+## 1.1-028 — reverse futility margin as a spline, values tuned on Linux (not taken over)
+
+On 1.1-023. The new shape of the margin described under 1.1-030. Values of the CLOP on Linux (2026-12-25, 5000 samples, seed
+38917), only rounded: rfpDepth0 87, rfpDepth4 434, rfpDepth17 1001, rfpImproving 136, rfpImprovingDepth 2,
+rfpNoTTHitDepth 1, rfpCorrection 418. EPD wmtest depth 18: 96057027 (1.1-023: 95100350).
+- SPRT 1.1-028 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 71843:
+  **H0 accepted after 12045 games**, LLR −2.97, W 2506 D 6915 L 2624 (2026-12-25 23:37 – 2026-12-26 07:27).
+Kept on `dead/rfp-spline-set-linux`.
+
 ## 1.1-030 — reverse futility margin as a spline, values tuned on the Mac mini (not taken over)
 
 On 1.1-023. The margin is a monotone spline through the depths 0, 4 and 17, less when improving (fixed and per ply) and
