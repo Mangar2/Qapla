@@ -1152,3 +1152,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   empty. The first run was ended after 175 samples (still random warmup), about 310 samples per hour.
 - Decision: the same run with `activepairs=12`, everything else unchanged (same binary, ranges, srand and seed 40823).
   Measured after the restart: load 93 %. Log directory `test/log/clop-lmr-history-12/`.
+
+## 2026-12-27 03:16 — 1.1-031 dropped, Studio plays the CLOP of the history term a second time (ordered by Volker)
+
+- Known: both confirmation runs of 1.1-031 far from H1 near their game limit, Studio 18220 games, LLR 0.41, Mac mini 16451
+  games, LLR -1.77.
+- Decision: 1.1-031 is not taken over. The run on the Studio is ended, the one on the Mac mini goes on, nothing else is
+  ordered for that machine.
+- Studio: the same CLOP as on Linux as a second, independent run, to see how far two runs of one question differ. Same source
+  (90e292f), ranges, 5000 samples and start values; srand and seed 67291 of its own; 12 engines, 11.6+0.06, which is the same
+  depth as 29+0.15 on Linux; `activepairs=5`, the same ratio to the engines as 12 on Linux. EPD wmtest depth 18: 109454418,
+  as on Linux. Log directory `test/log/clop-lmr-history-studio/`.
