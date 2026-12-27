@@ -3349,3 +3349,26 @@ all 4050, PV −4250, divisor 1380. No move is reduced more in a PV node than el
   **H0 accepted after 4813 games**, LLR −2.96, W 942 D 2804 L 1067 (2026-12-27 12:12 – 15:20).
 The opponent in the CLOP was the same code with shift 0 and divisor 1260, not 1.1-023. This starting form, the common history
 together with the floor above the quiescence, has not been measured against 1.1-023. Kept on `dead/lmr-history-term-set-linux`.
+
+## 1.1-033 — the history term of 1.1-032 with the values of the CLOP on the Studio (no result, ended)
+
+Same code as 1.1-032, values of the second, independent CLOP (Studio, 2026-12-27, 5000 samples, seed 67291), only rounded:
+shift cut 2370, all 2850, PV −3890, divisor 1000. EPD wmtest depth 18: 89552333 (1.1-023: 95100350).
+- SPRT 1.1-033 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 74819:
+  **undecided**, ended by Volker after 7052 games, LLR −0.71, W 1458 D 4110 L 1483 (2026-12-27 16:18 – 20:51), to make room for
+  1.1-034.
+Not taken over. Kept on `lmr-history-term-set-studio`.
+
+## 1.1-034 — own reduction for cut nodes, as strong as in the reference (reverted)
+
+On 1.1-023 with the move count pruning on values of its own and the tt pv fix at split points (both node-identical). Cut nodes
+have a reduction of their own; PV and all nodes keep the common one. In a cut node every move from the second one on is reduced:
+the exceptions for early moves, good and losing captures and checks are gone. The history term is (shift − history) / divisor
+with the weighted mean of all three histories; captures count as 0. A search of depth 0 always remains. Futility and SEE pruning
+still read the common reduction. Shift 10000 and divisor 500, chosen so that the mean reduction is that of the reference (quiet
+moves 8.3 plies against 8.5, captures 6.2 against 7.4, checks 7.5 against 8.0). EPD wmtest depth 18: 227534369
+(1.1-023: 95100350).
+- SPRT 1.1-034 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 52963:
+  **H0 accepted after 1008 games**, LLR −2.95, W 175 D 518 L 316 (2026-12-27 20:52 – 21:32).
+Kept on `dead/lmr-cut-nodes-reference-values`. The two CLOPs of the shift and the divisor (branches `lmr-cut-nodes` and
+`lmr-cut-nodes-floor`) were still running at that time.
