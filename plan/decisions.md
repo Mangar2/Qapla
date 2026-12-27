@@ -1198,3 +1198,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   mini (until about 21:35) tune the same code and share this gap.
 - Decision: nothing new is started without Volker. Proposed: the starting form (shift 0, divisor 1260, floor) against 1.1-023,
   because it tells whether the code or the tuned values lose. Cost of waiting: about 1540 games per hour.
+
+## 2026-12-27 16:18 — Studio: SPRT of 1.1-033, the values of its CLOP of the history term
+
+- Known: the CLOP on the Studio ended after 5000 samples: shift cut 2369 (99 %), all 2852 (99 %), PV -3885 (88 %), divisor
+  1004 (99 %). The set of Linux (1.1-032: 1670, 4050, -4250, 1380) got H0 after 4813 games. The two sets agree in direction,
+  the main difference is the divisor. The starting form of the code has not been measured against 1.1-023.
+- Checked as for 1.1-032: the shift of PV is below cut and all, no move is reduced more in a PV node than elsewhere.
+- Decision: 1.1-033 = these values, only rounded (2370, 2850, -3890, 1000), same code as 1.1-032. SPRT against 1.1-023 on the
+  Studio, the run that belongs to the CLOP. 12 engines, 11.6+0.06, bounds -2/+3, 20000 games, srand 74819.
+  EPD wmtest depth 18: 89552333 (1.1-023: 95100350).
