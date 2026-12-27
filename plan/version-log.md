@@ -3336,3 +3336,16 @@ first run not counted in:
   (2026-12-26 15:27 – 2026-12-27 05:51); it was still running when Volker decided.
 The H1 was not confirmed; Volker decided on 2026-12-27 not to take it over. 1.1-023 stays the best version. Kept on
 `dead/rfp-improving-per-ply`.
+
+## 1.1-032 — late move reduction reads all three histories, with a shift per node type (not taken over)
+
+On 1.1-023 with the move count pruning on values of its own and the tt pv fix at split points (both node-identical). The
+history term of the reduction is (shift − history) / divisor instead of the butterfly value alone; the history is the weighted
+mean of the butterfly and both continuation histories, as in the move ordering. New as well: a quiet move is not reduced into
+the quiescence search. Values of the CLOP on Linux (2026-12-26/27, 5000 samples, seed 40823), only rounded: shift cut 1670,
+all 4050, PV −4250, divisor 1380. No move is reduced more in a PV node than elsewhere. EPD wmtest depth 18: 84484782
+(1.1-023: 95100350).
+- SPRT 1.1-032 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 60427:
+  **H0 accepted after 4813 games**, LLR −2.96, W 942 D 2804 L 1067 (2026-12-27 12:12 – 15:20).
+The opponent in the CLOP was the same code with shift 0 and divisor 1260, not 1.1-023. This starting form, the common history
+together with the floor above the quiescence, has not been measured against 1.1-023. Kept on `dead/lmr-history-term-set-linux`.
