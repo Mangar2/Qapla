@@ -556,12 +556,12 @@ int32_t Search::historyReduction(const SearchNode& node, Move move) const
 {
 	constexpr bool OPT = SearchConfig::optimizeLmrHistory;
 	constexpr int32_t DIVISOR_SCALE = 64;
-	const int32_t shift = node.isPVNode() ? tunable<OPT, "lmrHistShiftPv", 0, -16000, 4000>()
-		: node.isCutNode() ? tunable<OPT, "lmrHistShiftCut", 0, -6000, 22000>()
-		: tunable<OPT, "lmrHistShiftAll", 0, -8000, 16000>();
+	const int32_t shift = node.isPVNode() ? tunable<OPT, "lmrHistShiftPv", -3890, -16000, 4000>()
+		: node.isCutNode() ? tunable<OPT, "lmrHistShiftCut", 2370, -6000, 22000>()
+		: tunable<OPT, "lmrHistShiftAll", 2850, -8000, 16000>();
 	// Replaces the butterfly value alone, without a shift (factor 52 / 1024, 0.5.0-037).
 	const int32_t history = QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows);
-	return (shift - history) * DIVISOR_SCALE / tunable<OPT, "lmrHistDivisor", 1260, 300, 1700>();
+	return (shift - history) * DIVISOR_SCALE / tunable<OPT, "lmrHistDivisor", 1000, 300, 1700>();
 }
 
 ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
