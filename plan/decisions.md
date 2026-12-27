@@ -1128,3 +1128,54 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Mac mini H0: not taken over before it has been discussed with Volker again.
 - Not covered by his answer, so reported and asked: the Studio ends without H1 while the Mac mini does not end with H0.
 - State: Studio 9750 games, 50.38 %, LLR 1.50; Mac mini 8795 games, 49.77 %, LLR −1.13.
+
+## 2026-12-26 22:45 — Linux: CLOP of the history term of the late move reduction (ordered by Volker)
+
+- Base: 1.1-023 with the move count pruning on values of its own (node-identical). Branch `lmr-history-term`: the reduction
+  adds (shift - history) / divisor; the history is the weighted mean of the butterfly and both continuation histories, as in
+  the move ordering. One shift each for cut, all and PV nodes, tt pv nodes use the shift of cut or all, one common divisor.
+  The divisor of the node type is applied afterwards, so the term counts about 0.4 times as much in PV nodes. A quiet move is
+  no longer reduced into the quiescence search.
+- Known: 1.1-011 (more reduction of the early moves alone) H0, 0.5.0-044 (common history alone, not tuned) H0. Not known:
+  whether both together pay, which is the reason for the run.
+- Values: shift cut -6000..22000, all -8000..16000, PV -16000..4000, divisor 300..1700; opponent is the same binary with
+  shift 0 and divisor 1260 (today's strength). EPD wmtest depth 18 at these defaults 109454418 (1.1-023: 95100350), flag on
+  or off identical; without the floor above the quiescence 100809428.
+- Tournament depth, because the history depends on the size of the search: 30 engines, 29+0.15, 5000 samples, srand and
+  seed 40823, about 13 hours.
+- Before the SPRT against 1.1-023 the values are checked: the shift of PV nodes must not exceed the one of cut and all
+  nodes, otherwise PV moves could be reduced more than the same moves elsewhere.
+
+## 2026-12-26 23:04 — Linux: the CLOP of the history term restarted with 12 open samples (approved by Volker)
+
+- Known: with 8 open samples of 4 games each Linux was loaded with 75 to 90 % only, the last games of a sample leave slots
+  empty. The first run was ended after 175 samples (still random warmup), about 310 samples per hour.
+- Decision: the same run with `activepairs=12`, everything else unchanged (same binary, ranges, srand and seed 40823).
+  Measured after the restart: load 93 %. Log directory `test/log/clop-lmr-history-12/`.
+
+## 2026-12-27 03:16 — 1.1-031 dropped, Studio plays the CLOP of the history term a second time (ordered by Volker)
+
+- Known: both confirmation runs of 1.1-031 far from H1 near their game limit, Studio 18220 games, LLR 0.41, Mac mini 16451
+  games, LLR -1.77.
+- Decision: 1.1-031 is not taken over. The run on the Studio is ended, the one on the Mac mini goes on, nothing else is
+  ordered for that machine.
+- Studio: the same CLOP as on Linux as a second, independent run, to see how far two runs of one question differ. Same source
+  (90e292f), ranges, 5000 samples and start values; srand and seed 67291 of its own; 12 engines, 11.6+0.06, which is the same
+  depth as 29+0.15 on Linux; `activepairs=5`, the same ratio to the engines as 12 on Linux. EPD wmtest depth 18: 109454418,
+  as on Linux. Log directory `test/log/clop-lmr-history-studio/`.
+
+## 2026-12-27 05:52 — Mac mini idle after the confirmation run of 1.1-031
+
+- Known: the run ended undecided after 20000 games, LLR -2.73. 1.1-031 was already dropped, so nothing depends on it.
+- Decision: the Mac mini waits. The most useful run is a third independent run of the CLOP of the history term; it has been
+  proposed to Volker and not been answered yet, and nothing is started without him. Cost: about 1390 games per hour.
+
+## 2026-12-27 07:00 — Mac mini: third CLOP of the history term, divisor fixed, equal ranges (ordered by Volker)
+
+- Known: Linux (2975 samples) and Studio (1375 samples) both have the shift of PV clearly below cut and all, but differ in
+  the order of cut and all. Their ranges are not symmetric, and without a signal an estimate ends near the middle of its range.
+- Decision: divisor fixed at 1200, only the three shifts are tuned, all with the range -10000..10000. Without a signal all
+  three would end near 0, so a difference between them does not come from the ranges.
+- Same source (90e292f), start values 0, 5000 samples; srand and seed 81953; 10 engines, 11.2+0.05, `activepairs=4`. The
+  opponent plays with divisor 1200 as well. EPD wmtest depth 18: 112539042, with divisor 1260 109454418 as on the other two.
+  Log directory `test/log/clop-lmr-history-mini/`.

@@ -3322,11 +3322,17 @@ rfpImprovingDepth 9, rfpNoTTHitDepth 7, rfpCorrection 539. EPD wmtest depth 18: 
   **H0 accepted after 8381 games**, LLR −2.96, W 1697 D 4866 L 1818 (2026-12-25 23:37 – 2026-12-26 05:37).
 Kept on `dead/rfp-spline-set-mini`.
 
-## 1.1-031 — reverse futility margin 10 per ply smaller when improving (H1, not merged yet)
+## 1.1-031 — reverse futility margin 10 per ply smaller when improving (H1 not confirmed, not taken over)
 
 On 1.1-023, one change: when improving the margin loses 122 + 10 per ply instead of 122. EPD wmtest depth 18: 96663969
 (1.1-023: 95100350).
 - SPRT 1.1-031 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 90371:
   **H1 accepted after 9502 games**, LLR 2.95, W 2073 D 5491 L 1938 (2026-12-26 05:39 – 12:29).
-One of many similar tries at this margin (1.1-015 to 1.1-031), so a confirmation with a new opening seed is proposed before
-it is merged. Branch `rfp-improving-per-ply`.
+One of many similar tries at this margin (1.1-015 to 1.1-031), so it was played again with new opening seeds, the games of the
+first run not counted in:
+- Studio, 11.6+0.06, 12 engines, srand 36947: **undecided**, ended by Volker after 18220 games, LLR 0.41, W 3827 D 10601 L 3792
+  (2026-12-26 15:29 – 2026-12-27 03:16).
+- Mac mini, 11.2+0.05, 10 engines, srand 58213: **undecided after 20000 games** (the limit), LLR −2.73, W 4182 D 11535 L 4283
+  (2026-12-26 15:27 – 2026-12-27 05:51); it was still running when Volker decided.
+The H1 was not confirmed; Volker decided on 2026-12-27 not to take it over. 1.1-023 stays the best version. Kept on
+`dead/rfp-improving-per-ply`.
