@@ -3332,7 +3332,7 @@ One of many similar tries at this margin (1.1-015 to 1.1-031), so it was played 
 first run not counted in:
 - Studio, 11.6+0.06, 12 engines, srand 36947: **undecided**, ended by Volker after 18220 games, LLR 0.41, W 3827 D 10601 L 3792
   (2026-12-26 15:29 – 2026-12-27 03:16).
-- Mac mini, 11.2+0.05, 10 engines, srand 58213: still running when it was decided, 16451 games, LLR −1.77, W 3432 D 9527 L 3492
-  (from 2026-12-26 15:27, state 2026-12-27 03:18).
+- Mac mini, 11.2+0.05, 10 engines, srand 58213: **undecided after 20000 games** (the limit), LLR −2.73, W 4182 D 11535 L 4283
+  (2026-12-26 15:27 – 2026-12-27 05:51); it was still running when Volker decided.
 The H1 was not confirmed; Volker decided on 2026-12-27 not to take it over. 1.1-023 stays the best version. Kept on
 `dead/rfp-improving-per-ply`.
