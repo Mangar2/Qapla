@@ -1235,3 +1235,10 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 1.1-034 = branch lmr-cut-nodes-floor, shift 10000, divisor 500. The variant in which a search of depth 0 remains,
   because the reference has this lower bound too and the middle values are taken from it. Against 1.1-023, 12 engines,
   11.6+0.06, bounds -2/+3, 20000 games, srand 52963. EPD wmtest depth 18: 227534369 (1.1-023: 95100350).
+
+## 2026-12-27 21:32 — Studio idle after the H0 of 1.1-034
+
+- Known: H0 after 1008 games. Both CLOPs move the shift down from the middle value. Not known: which of the removed exceptions
+  (early moves, good captures, losing captures, checks) or the history term itself makes the tree larger.
+- Decision: no new run without Volker, whose answer decides whether the way is continued at all. Proposed: count the nodes on
+  the Studio with each exception put back on its own, a matter of minutes. Cost of waiting: about 1500 games per hour.
