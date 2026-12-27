@@ -1190,3 +1190,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 1.1-032 = these values, only rounded (1670, 4050, -4250, 1380), release1.1 merged in before. SPRT against 1.1-023,
   the best version, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 60427. Tournament depth, because the history
   depends on the size of the search. EPD wmtest depth 18: 84484782 (1.1-023: 95100350).
+
+## 2026-12-27 15:20 — Linux idle after the H0 of 1.1-032
+
+- Known: H0 after 4813 games. The CLOP compared the values with shift 0 and divisor 1260 in the same code only; whether that
+  code at its starting values is as strong as 1.1-023 is not known. The CLOPs on the Studio (until about 16:20) and the Mac
+  mini (until about 21:35) tune the same code and share this gap.
+- Decision: nothing new is started without Volker. Proposed: the starting form (shift 0, divisor 1260, floor) against 1.1-023,
+  because it tells whether the code or the tuned values lose. Cost of waiting: about 1540 games per hour.
