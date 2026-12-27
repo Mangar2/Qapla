@@ -1179,3 +1179,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Same source (90e292f), start values 0, 5000 samples; srand and seed 81953; 10 engines, 11.2+0.05, `activepairs=4`. The
   opponent plays with divisor 1200 as well. EPD wmtest depth 18: 112539042, with divisor 1260 109454418 as on the other two.
   Log directory `test/log/clop-lmr-history-mini/`.
+
+## 2026-12-27 12:15 — Linux: SPRT of 1.1-032, the values of the CLOP of the history term
+
+- Known: the CLOP on Linux ended after 5000 samples: shift cut 1671 (relevant), all 4048 (relevant), PV -4248 (likely
+  relevant), divisor 1377 (relevant). The runs on the Studio and the Mac mini still go on and are not needed for this step:
+  a set is tested as a whole, not mixed with the ones of other runs.
+- Checked against the idea: the shift of PV is below cut and all, and over depth 1-30, moves 2-40, improving or not and the
+  whole range of the history no move is reduced more in a PV node than in a cut, all or tt pv node.
+- Decision: 1.1-032 = these values, only rounded (1670, 4050, -4250, 1380), release1.1 merged in before. SPRT against 1.1-023,
+  the best version, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 60427. Tournament depth, because the history
+  depends on the size of the search. EPD wmtest depth 18: 84484782 (1.1-023: 95100350).
