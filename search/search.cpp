@@ -1126,7 +1126,11 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		}
 
 		// Cut nodes have a reduction of their own, the prunings above read the common one
-		const ply_t reduction = isLaterMove && node.isCutNode() ? computeCutNodeLMR(node, position, depth, ply, curMove) : lmr;
+		ply_t reduction = lmr;
+		if (isLaterMove && node.isCutNode()) {
+			// Never reduced into the quiescence, a search of depth 0 remains
+			reduction = std::min(computeCutNodeLMR(node, position, depth, ply, curMove), std::max<ply_t>(moveDepth - 1, 0));
+		}
 
 		childNode.doMove(position, curMove);
 
