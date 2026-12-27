@@ -1242,3 +1242,22 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   (early moves, good captures, losing captures, checks) or the history term itself makes the tree larger.
 - Decision: no new run without Volker, whose answer decides whether the way is continued at all. Proposed: count the nodes on
   the Studio with each exception put back on its own, a matter of minutes. Cost of waiting: about 1500 games per hour.
+
+## 2026-12-28 00:05 — Which removed exception makes the tree larger (node count on the Studio, order of Volker)
+
+- Nodes relative to 1.1-023, geometric mean over the 100 positions of wmtest, 95 % interval, 1.1-034 (shift 10000, divisor 500):
+
+| variant | depth 14 | depth 18 | depth 21 |
+|---|---|---|---|
+| every later move of a cut node | 1.43 (1.32-1.55) | 1.60 (1.45-1.77) | 1.87 (1.66-2.10) |
+| only quiet moves | 1.32 (1.23-1.43) | 1.39 (1.26-1.53) | 1.69 (1.52-1.88) |
+| only moves 2 and 3, every kind | 1.26 (1.17-1.35) | 1.25 (1.15-1.36) | 1.27 (1.17-1.38) |
+| only good captures | 1.01 (0.95-1.07) | 0.98 (0.91-1.06) | 1.04 (0.96-1.12) |
+| only losing captures | 1.01 (0.95-1.07) | 0.96 (0.90-1.03) | 0.95 (0.88-1.03) |
+| only checks | 1.03 (0.96-1.10) | 1.01 (0.94-1.08) | 1.03 (0.94-1.12) |
+| every kind but quiet | 1.07 (1.00-1.14) | 1.13 (1.04-1.22) | 1.12 (1.03-1.22) |
+| every later move, shift 400, divisor 490 | 1.02 (0.95-1.09) | 0.93 (0.86-1.01) | 1.01 (0.93-1.11) |
+
+- The growth comes from the quiet moves. Node counts say nothing about strength.
+- Studio idle: proposed to Volker a CLOP of the reduction of captures and checks in cut nodes, quiet moves as in 1.1-023.
+  It changes the behaviour, so it needs an agreement first.
