@@ -89,6 +89,8 @@ namespace QaplaSearch {
 		static constexpr bool optimizeLmrDivisor = false;
 		// Set to true to make the two coefficients of the reduction of checking moves settable by UCI
 		static constexpr bool optimizeLmrCheck = false;
+		// History shift and divisor of the reduction in cut nodes, see Search::computeCutNodeLMR
+		static constexpr bool optimizeLmrCutNode = false;
 
 		static const bool USE_HASH_IN_QUIESCENSE = true;
 		static const bool EVADES_CHECK_IN_QUIESCENSE = true;

@@ -115,8 +115,7 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Sorts the first silent moves by their butterfly value plus the values of the continuation
-		 * history rows of the node, each weighted by the weight of its distance / 1024
+		 * Sorts the first silent moves by their history, see QuietHistory
 		 */
 		void sortSilentMoves(const ButterflyBoard& butterflyBoard, const ContinuationHistoryRows& continuationRows) {
 			for (uint32_t moveNo = moveList.getNonSilentMoveAmount(); moveNo < moveList.getTotalMoveAmount(); moveNo++) {
@@ -126,11 +125,7 @@ namespace QaplaSearch {
 					moveList.setWeight(moveNo, 0);
 					continue;
 				}
-				statistic_t weight = butterflyBoard.getValue(move);
-				for (uint32_t distance = 1; distance <= continuationRows.size(); distance++) {
-					weight += continuationRows[distance - 1]->getValue(move) * continuationWeight(distance) / 1024;
-				}
-				moveList.setWeight(moveNo, weight);
+				moveList.setWeight(moveNo, QuietHistory::weightedSum(move, butterflyBoard, continuationRows));
 			}
 			moveList.sortFirstSilentMoves(SearchConfig::AMOUNT_OF_SORTED_NON_CAPTURE_MOVES);
 		}
@@ -190,31 +185,6 @@ namespace QaplaSearch {
 		}
 
 	private:
-
-		/**
-		 * @returns the weight (/ 1024) of the continuation history row of the move distance plies back
-		 * in the sorting; every distance has its own
-		 */
-		static statistic_t continuationWeight(uint32_t distance) {
-			static_assert(SearchConfig::CONTINUATION_HISTORY_PLIES <= 2, "every distance needs a weight here");
-			constexpr bool OPT = SearchConfig::optimizeHistory;
-			switch (distance) {
-			case 1:
-				// Tested on ffe6be3 (0.5.0-036 plus this term at weight 0): 1087 against 0: H1 accepted, bounds -2/+3, 3090 games
-				// At tournament depth (19.5+0.1 on the M4) on 7bc4736 (0.5.0-036 + this term + lmrHistoryFactor 52):
-				// 1087 against 0: H1 accepted, bounds -2/+3, 2386 games.
-				// 1258 against 1087 at 13.5+0.07 on 7bc4736: H1 accepted, bounds -2/+3, 10590 games.
-				// Tested 0.5.0-038 (both distances at 1459 / 1223) against 0.5.0-037 (distance 1 at 1258) at 13.5+0.07:
-				// H1 accepted, bounds -2/+3, 6201 games.
-				return tunable<OPT, "contHistWeight", 1459, 0, 2918>();
-			case 2:
-				// Tested together with distance 1, see there
-				return tunable<OPT, "contHistWeight2", 1223, 0, 2446>();
-			default:
-				assert(false);
-				return 0;
-			}
-		}
 
 		/**
 		 * Takes the move with the given number out of the list and records it as tried
