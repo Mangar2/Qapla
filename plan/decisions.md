@@ -1163,3 +1163,9 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   (90e292f), ranges, 5000 samples and start values; srand and seed 67291 of its own; 12 engines, 11.6+0.06, which is the same
   depth as 29+0.15 on Linux; `activepairs=5`, the same ratio to the engines as 12 on Linux. EPD wmtest depth 18: 109454418,
   as on Linux. Log directory `test/log/clop-lmr-history-studio/`.
+
+## 2026-12-27 05:52 — Mac mini idle after the confirmation run of 1.1-031
+
+- Known: the run ended undecided after 20000 games, LLR -2.73. 1.1-031 was already dropped, so nothing depends on it.
+- Decision: the Mac mini waits. The most useful run is a third independent run of the CLOP of the history term; it has been
+  proposed to Volker and not been answered yet, and nothing is started without him. Cost: about 1390 games per hour.
