@@ -1226,3 +1226,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: ranges around the middle values, shift -4000..24000, divisor 200..800, 5000 samples, tournament depth (the history
   depends on it). Opponent 1.1-023 instead of the same code at its defaults, because the defaults are not known to be as
   strong as 1.1-023. Linux 30 engines, 29+0.15, seed 90417; Mac mini 10 engines, 11.2+0.05, seed 35729.
+
+## 2026-12-27 20:52 — Studio: 1.1-033 ended, SPRT of 1.1-034, the cut node reduction at its middle values
+
+- Order (Volker): end the SPRT of 1.1-033 and play the new code with the middle values. The new code needs many more nodes for
+  the same depth; if it loses quickly, the idea is probably wrong and the run can be ended.
+- State of 1.1-033 at its end: 7052 games, 1458/4110/1483, LLR -0.71, no result.
+- Decision: 1.1-034 = branch lmr-cut-nodes-floor, shift 10000, divisor 500. The variant in which a search of depth 0 remains,
+  because the reference has this lower bound too and the middle values are taken from it. Against 1.1-023, 12 engines,
+  11.6+0.06, bounds -2/+3, 20000 games, srand 52963. EPD wmtest depth 18: 227534369 (1.1-023: 95100350).
