@@ -1208,3 +1208,21 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Decision: 1.1-033 = these values, only rounded (2370, 2850, -3890, 1000), same code as 1.1-032. SPRT against 1.1-023 on the
   Studio, the run that belongs to the CLOP. 12 engines, 11.6+0.06, bounds -2/+3, 20000 games, srand 74819.
   EPD wmtest depth 18: 89552333 (1.1-023: 95100350).
+
+## 2026-12-27 20:05 — Linux and Mac mini: CLOPs of an own reduction for cut nodes
+
+- Order (Volker): cut nodes get a reduction of their own without the exceptions (first moves, good and losing captures,
+  checks), PV and all nodes stay as they are. Two parameters, history shift and divisor, with middle values that give the cut
+  behaviour of the reference. Both variants at once: moves may go straight into the quiescence (Linux, branch lmr-cut-nodes),
+  or a search of depth 0 remains (Mac mini, branch lmr-cut-nodes-floor). The third CLOP of the old term on the Mac mini was
+  ended for it at 4450 of 5000 samples (cut 464, all 3714, PV 2647).
+- Measured before (100 positions, depth 18, level 4 and up, weighted by the moves of the reference), mean reduction in plies at
+  shift 10000 and divisor 500, reference in brackets: quiet 8.3 (8.5), captures 6.2 (7.4), checks 7.5 (8.0); tt pv 4.9 (4.4),
+  3.6 (3.4), 4.6 (3.8). The curve over the moves is steeper: move 2 about 4.8 (6.2), from move 11 on 11 to 13 (10 to 11).
+- Also measured: the nodes of wmtest depth 18 are 233303561 (straight) and 227534369 (floor) against 95100350 of 1.1-023.
+  Whether that costs strength is not known.
+- Not changed: futility and SEE pruning read the common reduction; tt pv cut nodes keep their divisor 432. Captures have no
+  history and count as 0.
+- Decision: ranges around the middle values, shift -4000..24000, divisor 200..800, 5000 samples, tournament depth (the history
+  depends on it). Opponent 1.1-023 instead of the same code at its defaults, because the defaults are not known to be as
+  strong as 1.1-023. Linux 30 engines, 29+0.15, seed 90417; Mac mini 10 engines, 11.2+0.05, seed 35729.
