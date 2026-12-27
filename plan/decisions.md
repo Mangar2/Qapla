@@ -1169,3 +1169,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Known: the run ended undecided after 20000 games, LLR -2.73. 1.1-031 was already dropped, so nothing depends on it.
 - Decision: the Mac mini waits. The most useful run is a third independent run of the CLOP of the history term; it has been
   proposed to Volker and not been answered yet, and nothing is started without him. Cost: about 1390 games per hour.
+
+## 2026-12-27 07:00 — Mac mini: third CLOP of the history term, divisor fixed, equal ranges (ordered by Volker)
+
+- Known: Linux (2975 samples) and Studio (1375 samples) both have the shift of PV clearly below cut and all, but differ in
+  the order of cut and all. Their ranges are not symmetric, and without a signal an estimate ends near the middle of its range.
+- Decision: divisor fixed at 1200, only the three shifts are tuned, all with the range -10000..10000. Without a signal all
+  three would end near 0, so a difference between them does not come from the ranges.
+- Same source (90e292f), start values 0, 5000 samples; srand and seed 81953; 10 engines, 11.2+0.05, `activepairs=4`. The
+  opponent plays with divisor 1200 as well. EPD wmtest depth 18: 112539042, with divisor 1260 109454418 as on the other two.
+  Log directory `test/log/clop-lmr-history-mini/`.
