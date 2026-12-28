@@ -1318,3 +1318,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - 1.1-038 = branch lmr-captures on 1.1-035: the rule for captures is deleted. A capture has no history, it counts as 0, as in
   the cut nodes of 1.1-035. The futility pruning reads the larger reduction and skips more captures.
 - Decision: SPRT of 1.1-035 as challenger against 1.1-038 on Linux, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 90437.
+
+## 2026-12-28 15:07 — 1.1-035 is not taken over, its idea goes into the common reduction later (Volker)
+
+- The computation of cut nodes in a function of its own was made for the tests, never for the release. 1.1-035 is reverted on
+  release1.1, 1.1-023 is the best version again.
+- Order: first the two running tests of the limits (checks on the Studio, captures on Linux); what they show as unneeded is removed.
+  Then the change for cut nodes is integrated into the existing code and has to get an H1 again.
+- To be minded: 1.1-038 on Linux stands on 1.1-035, whose cut nodes reduce captures already. Its result covers PV and all nodes, not
+  the cut nodes of 1.1-023.

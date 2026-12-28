@@ -3373,7 +3373,7 @@ moves 8.3 plies against 8.5, captures 6.2 against 7.4, checks 7.5 against 8.0). 
 Kept on `dead/lmr-cut-nodes-reference-values`. The two CLOPs of the shift and the divisor (branches `lmr-cut-nodes` and
 `lmr-cut-nodes-floor`) were still running at that time.
 
-## 1.1-035 — own reduction for cut nodes with the values of the CLOP (kept, new best version)
+## 1.1-035 — own reduction for cut nodes with the values of the CLOP (H1, not taken over in this form)
 
 Same code as 1.1-034 except that a cut node may reduce a move straight into the quiescence. Every later move of a cut node is
 reduced, captures and checks included; the history term is (shift − history) / divisor with the weighted mean of all three
@@ -3381,4 +3381,6 @@ histories, captures count as 0. Values of the CLOP on Linux, ended at 2625 of 50
 shift −500, divisor 520. EPD wmtest depth 18: 96994339 (1.1-023: 95100350).
 - SPRT 1.1-035 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 31847: **H1 accepted
   after 15491 games**, LLR 2.95, W 3373 D 8882 L 3230 (2026-12-28 02:56 – 13:01).
-Merged into release1.1.
+Merged into release1.1 and taken out again on the same day (Volker): the separate function for cut nodes was made for the tests
+only. The idea is to be integrated into the common reduction and has to win again there. 1.1-023 stays the best version. Kept on
+`lmr-cut-nodes`.
