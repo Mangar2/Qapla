@@ -1335,3 +1335,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - 1.1-039 = branch lmr-checks-captures: the changes of 1.1-037 and 1.1-038 on the code of 1.1-023, here in cut nodes too. A capture
   has no history, it counts as 0; the futility pruning reads the larger reduction of captures.
 - SPRT 11.2+0.05, 10 engines, bounds -2/+3, 20000 games, srand 27743.
+
+## 2026-12-28 17:59 — Linux: the idea for cut nodes in the common reduction, 1.1-040 against 1.1-039
+
+- Order (Volker): when Linux ends with H0, build the idea for cut nodes into the code of 1.1-039 without separate code and play it
+  as the challenger against 1.1-039. The condition is met: 1.1-038, H0 at 17:58 after 7584 games.
+- 1.1-040 = branch lmr-cut-common: in cut nodes the history term reads the history of the move ordering (weighted mean of all three)
+  with the factor 126 instead of 52 and a shift of -500, the values of 1.1-035 converted. There is one reduction only: unlike in
+  1.1-035 the futility and the SEE pruning read it too.
+- Known: 1.1-039 stands at 49.5 % against 1.1-023 after 3855 games on the Mac mini, undecided. A win of 1.1-040 against 1.1-039 is
+  therefore not yet one against the best version.
+- SPRT 29+0.15, 30 engines, bounds -2/+3, 20000 games, srand 36191.
