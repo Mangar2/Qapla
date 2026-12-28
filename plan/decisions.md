@@ -1301,3 +1301,9 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   moves in the current code (the reduction starts at move 2, the base values there are about 0), so its meaning is asked first.
 - Decision: SPRT of 1.1-023 as challenger against 1.1-037 on the free Studio, 12 engines, 11.6+0.06 (the reduction depends on the
   depth: tournament depth), bounds -2/+3, 20000 games, srand 58213.
+
+## 2026-12-28 — No test for the limit of the first three moves (Volker)
+
+- Quiet moves have no such limit any more: the reduction starts at move 2 since the spline base, only the base values of moves 2
+  and 3 are about 0. Nothing is left to remove, the code stays as it is.
+- The last "from the fourth move on" in the LMR is the one of the losing captures; it goes with the test of the captures.
