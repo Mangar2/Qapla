@@ -194,6 +194,7 @@ namespace QaplaSearch {
 			_nodeType = from._nodeType;
 			ttPv = from.ttPv;
 			noNullmove = from.noNullmove;
+			continuationRows = from.continuationRows;
 		}
 
 		/**

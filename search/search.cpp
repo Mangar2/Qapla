@@ -625,6 +625,33 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
+ply_t Search::computeCutNodeLMR(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const
+{
+	constexpr bool OPT = SearchConfig::optimizeLmrCutNode;
+	constexpr ply_t MIN_PLY = 1;
+	constexpr int32_t DIVISOR_SCALE = 64;
+	constexpr int32_t TT_PV_DIVISOR = 432;
+	constexpr int32_t CUT_DIVISOR = 243;
+	constexpr int32_t PASSED_PAWN_DIVISOR_ADD = 112;
+	constexpr int32_t NOT_IMPROVING_ADD = 133;
+
+	if (ply <= MIN_PLY) return 0;
+
+	int32_t divisor = node.ttPv ? TT_PV_DIVISOR : CUT_DIVISOR;
+	if (PassedPawn::isPassedPawnPush(position, move)) {
+		divisor += PASSED_PAWN_DIVISOR_ADD;
+	}
+	int32_t numerator = lmrBaseTable<SearchConfig::optimizeLMR>().get(depth, static_cast<int32_t>(node.movesTried));
+	if (!node.isImproving && numerator >= divisor) {
+		numerator += NOT_IMPROVING_ADD;
+	}
+	const int32_t history = move.isCapture() ? 0
+		: QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows);
+	numerator += (tunable<OPT, "lmrCutHistShift", -500, -10000, 30000>() - history) * DIVISOR_SCALE
+		/ tunable<OPT, "lmrCutHistDivisor", 520, 100, 2000>();
+	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
+}
+
 bool Search::isMoveCountPruned(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const
 {
 	constexpr ply_t MIN_PLY = 1;
@@ -1098,17 +1125,20 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			}
 		}
 
+		// Cut nodes have a reduction of their own, the prunings above read the common one
+		const ply_t reduction = isLaterMove && node.isCutNode() ? computeCutNodeLMR(node, position, depth, ply, curMove) : lmr;
+
 		childNode.doMove(position, curMove);
 
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
-		if (lmr > 0) {
+		if (reduction > 0) {
 			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is
 			// 1.1-006 bug fix (with the null move child all and the PV singular verification all): the old types as
 			// challenger, SPRT 11.2+0.05 H0 accepted after 7889 games, bounds -2/+3; the fix stays.
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, NodeType::CUT);
-			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - reduction, ply + 1, NodeType::CUT);
+			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - reduction, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
 				// A stopped search returns no value worth keeping, at a split point it must not
