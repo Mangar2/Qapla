@@ -597,9 +597,17 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
 	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
+	// A cut node is expected to be decided by its first move, so the history decides more about the later ones there: it
+	// is the one of the move ordering, with a factor of its own. The shift is the history at which the term is 0.
 	// A capture has no history, it counts as 0.
-	const int32_t history = move.isCapture() ? 0 : _butterflyBoard->getValue(move);
-	numerator -= history * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	const bool isCutNode = node.isCutNode();
+	const int32_t history = move.isCapture() ? 0
+		: isCutNode ? QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows)
+		: _butterflyBoard->getValue(move);
+	const int32_t historyShift = isCutNode ? tunable<OPT_HISTORY, "lmrCutHistoryShift", -500, -10000, 10000>() : 0;
+	const int32_t historyFactor = isCutNode ? tunable<OPT_HISTORY, "lmrCutHistoryFactor", 126, 0, 252>()
+		: tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
+	numerator += (historyShift - history) * historyFactor / 1024;
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
