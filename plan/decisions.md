@@ -1261,3 +1261,16 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - The growth comes from the quiet moves. Node counts say nothing about strength.
 - Studio idle: proposed to Volker a CLOP of the reduction of captures and checks in cut nodes, quiet moves as in 1.1-023.
   It changes the behaviour, so it needs an agreement first.
+
+## 2026-12-28 02:56 — Linux: CLOP of the cut node reduction ended, SPRT of 1.1-035 with its values
+
+- Order (Volker): stop one of the two CLOPs, a benefit of either is unlikely, and use that machine for the test.
+- State of the CLOP on Linux at its end: 2625 of 5000 samples, shift -497 (99 %), divisor 516 (67 %). The Mac mini (a search of
+  depth 0 remains) runs on; at 02:52 it was at shift -288 (99 %), divisor 510 (17 %).
+- Linux was taken because it is the faster machine and because the test had been proposed with its values.
+- Decision: 1.1-035 = branch lmr-cut-nodes, only rounded: shift -500, divisor 520, moves may go straight into the quiescence. SPRT
+  against 1.1-023, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 31847. EPD wmtest depth 18: 96994339 (1.1-023:
+  95100350).
+- Checked against the idea: with a very good history a move is reduced up to 2 plies more in a PV node than in a cut node, because
+  the common reduction reads the history much more weakly.
+- The proposed CLOP for captures and checks only is dropped: both together make the tree larger as well (1.12, 1.03-1.22).
