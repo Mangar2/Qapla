@@ -552,8 +552,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
-	bool isCheck)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture)
 {
 
 	// Ability to disable history for a ply
@@ -566,17 +565,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	if (ply <= MIN_PLY) return 0;
 
-	// A checking move - a checking capture included - has a reduction of its own: the base value less an offset,
-	// divided by a divisor of its own. Release 1.1 topic 1: later checks are searched at full depth today and carry a
-	// large share of the tree at high depth. At the default offset (above the largest base value) the reduction is 0,
-	// as it was before the formula existed.
-	if (isCheck) {
-		constexpr bool OPT_CHECK = SearchConfig::optimizeLmrCheck;
-		const int32_t checkNumerator = lmrBaseTable<OPT>().get(depth, moveNo)
-			- tunable<OPT_CHECK, "lmrCheckOffset", 2048, 0, 2048>();
-		return static_cast<ply_t>(std::max(checkNumerator, 0) / tunable<OPT_CHECK, "lmrCheckDivisor", 400, 133, 1024>());
-	}
-
+	// A checking move is reduced like any other move of its kind.
 	// Captures that SEE does not rate as loosing are never reduced. A loosing capture is reduced by 1 ply, whatever it
 	// takes. Tested 0.5.0-050 against 0.5.0-038: at 2+0.004 undecided after 20000 games, at tournament depth
 	// (13.5+0.07, 12 engines) H1 accepted after 7336 games, bounds -2/+3.
@@ -1071,7 +1060,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
 		// move count pruning
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
