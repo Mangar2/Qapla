@@ -349,8 +349,7 @@ namespace QaplaSearch {
 		/**
 	 	 * @brief   
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
-			bool isCheck);
+		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool isCheck);
 
 		/**
 		 * The reduction of a later move in a cut node. Every move from the second one on is reduced, captures and checks
