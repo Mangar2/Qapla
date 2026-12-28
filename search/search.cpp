@@ -625,8 +625,6 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
-// SPRT 1.1-035 against 1.1-023 at 29+0.15: H1 accepted after 15491 games, bounds -2/+3. Tested 1.1-034, as strong a
-// reduction as in the reference: SPRT 11.6+0.06 H0 accepted after 1008 games.
 ply_t Search::computeCutNodeLMR(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const
 {
 	constexpr bool OPT = SearchConfig::optimizeLmrCutNode;
