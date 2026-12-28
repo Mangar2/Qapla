@@ -1287,3 +1287,17 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   the machine of the CLOP, 10 engines, 11.2+0.05, bounds -2/+3, 20000 games, srand 63841.
 - Checked against the idea: a neutral history leaves the reduction of the base table, a good one lowers it, a bad one raises it.
   As in 1.1-035 a move with a very good history is reduced more in a PV node than in a cut node.
+
+## 2026-12-28 11:35 — Studio: is the exception for checking moves in the LMR needed? 1.1-037
+
+- Order (Volker): on the best version remove three limits of the LMR, one per SPRT: the first three moves, checks, captures. The
+  question is whether the limit is needed, so the old version is the challenger; only its H1 keeps the limit.
+- Known: 1.1-023 never reduces a later checking move. On an older base the reduction of checks lowered the nodes at every depth
+  alike and left the growth unchanged (`plan/release-1.1-decisions.md`, topic 1); that was no SPRT of this change.
+- 1.1-037 = branch lmr-checks: the special case is deleted. A quiet check gets the common reduction, a checking capture the rule of
+  the captures (losing ones 1 ply from the fourth move on). Move count, futility and SEE pruning of checks do not read the
+  reduction and are unchanged.
+- Checks come first because the change is unambiguous in the code. The limit of the first three moves is not a condition for quiet
+  moves in the current code (the reduction starts at move 2, the base values there are about 0), so its meaning is asked first.
+- Decision: SPRT of 1.1-023 as challenger against 1.1-037 on the free Studio, 12 engines, 11.6+0.06 (the reduction depends on the
+  depth: tournament depth), bounds -2/+3, 20000 games, srand 58213.
