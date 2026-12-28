@@ -3393,3 +3393,13 @@ Values of the finished CLOP on the Mac mini (5000 samples): shift −100, diviso
   **undecided**, ended by Volker after 6340 games, LLR 1.68, W 1377 D 3667 L 1299 (2026-12-28 10:35 – 15:09): the separate
   function for cut nodes is not taken over anyway, see 1.1-035.
 Kept on `lmr-cut-nodes-floor`.
+
+## 1.1-038 — no exception for captures in the late move reduction, on 1.1-035 (limit not needed there)
+
+On 1.1-035. A capture is reduced like a quiet move with a history of 0; before, good captures were never reduced and losing ones
+by 1 ply from the fourth move on. The cut nodes of 1.1-035 did so already, so this is about PV and all nodes and the reduction the
+futility pruning reads. EPD wmtest depth 18: 99885811 (1.1-035: 96994339).
+- SPRT 1.1-035 as challenger against 1.1-038 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 90437:
+  **H0 accepted after 7584 games**, LLR −2.94, W 1527 D 4412 L 1647 for 1.1-035, the version with the limit (2026-12-28 13:04 –
+  17:58).
+The same change on 1.1-023 is part of 1.1-039. Kept on `lmr-captures`.
