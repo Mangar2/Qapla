@@ -1346,3 +1346,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Known: 1.1-039 stands at 49.5 % against 1.1-023 after 3855 games on the Mac mini, undecided. A win of 1.1-040 against 1.1-039 is
   therefore not yet one against the best version.
 - SPRT 29+0.15, 30 engines, bounds -2/+3, 20000 games, srand 36191.
+
+## 2026-12-28 21:57 — 1.1-039 becomes the new version if its SPRT stays even (Volker)
+
+- State: Mac mini 9090 games, 49.99 % for 1.1-039 against 1.1-023; Studio 15880 games, 50.20 % for the version with the limit of
+  the checks. Both undecided.
+- Order: if it ends as it looks now, both limits (checks, captures) are taken out. An exception that is worth nothing only gets
+  in the way of later tuning; without it the reduction is one rule for every move.
+- So: Mac mini undecided or H1 -> merge 1.1-039 into release1.1, it is the base from then on. H0 -> ask first.
