@@ -1327,3 +1327,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   Then the change for cut nodes is integrated into the existing code and has to get an H1 again.
 - To be minded: 1.1-038 on Linux stands on 1.1-035, whose cut nodes reduce captures already. Its result covers PV and all nodes, not
   the cut nodes of 1.1-023.
+
+## 2026-12-28 15:11 — Mac mini: both limits removed together against 1.1-023, 1.1-039
+
+- Order (Volker): one version with both changes, captures reduced like quiet moves and checks like other moves, on the Mac mini as
+  the challenger against the best version 1.1-023.
+- 1.1-039 = branch lmr-checks-captures: the changes of 1.1-037 and 1.1-038 on the code of 1.1-023, here in cut nodes too. A capture
+  has no history, it counts as 0; the futility pruning reads the larger reduction of captures.
+- SPRT 11.2+0.05, 10 engines, bounds -2/+3, 20000 games, srand 27743.
