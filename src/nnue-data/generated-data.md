@@ -941,3 +941,13 @@ on Linux the 77 epoch nets of the old epoch tournaments, the chunks and labelled
 and its copies of the 10 M set and the dataset; book10m-parts everywhere. Kept: the training data of the curve and
 of part 03, the raw pgns of the 100 M parts and of the 10 M set (`games-book10m-d9-clean`, T7), the sets 1-6 as
 .gam, the books, milestones, forensics, the nets of the running gauntlet.
+
+### Quarter 1 of part 01 played anew by HCE 1.1-039 (2026-12-28, playing)
+
+Volker 2026-12-28: does a quarter of the current HCE instead of the old one (53f972f) make the net better? Mac Studio since 22:58,
+`tmp/q1v11/run.sh` with `tmp/q1v11/q1.ini` (resumable with the identical call), pruned leaves 0-2,252,715, 2,252,716 games into
+`test/nnue/games-book100m-d9/part-01-q1-hce11039.pgn`; everything but the engine as for the old quarter, the same qet (3bc23c1)
+included. Engine `new-versions/Qapla-1.1-039-studio`, EPD wmtest depth 18: 97081403 nodes, as the tag.
+Checked on the first 2,263 games: the same start leaves as the old games; the first values are on the same scale (slope new on
+old 1.05); median of all |values| 3.51 against 3.07, 135 against 143 plies per game, results 68.3 / 19.0 / 12.7 % against 67.3 /
+19.5 / 13.3 % (1-0 / draw / 0-1; the first leaves all begin with 1. a3).

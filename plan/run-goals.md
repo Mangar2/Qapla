@@ -6,6 +6,23 @@ Every run that is going, paused or planned, with the goal it serves. The goal de
 Overall goal: Qapla's own net, at the level of the Stockfish net in Qapla - about 500-600 Elo over the
 hand written evaluation.
 
+## Three training experiments on the best net (Volker, 2026-12-28) - current order
+
+Base of all three: the best net q1234-02abcd-03ab-l16-no16-b75 (2.0.0-005), its data, trainer and command; each experiment
+changes one factor. Every net is measured in one tournament on Linux: against the 16 opponents of release20, 30+0.15, 30 engines in
+parallel, 100 games x 10 rounds per opponent, `tmp/r20-tournament/`. First run there: **Qapla 2.0.0-007**, the search of 1.1-039
+with the best net - the reference for the three nets. It starts as soon as Linux is free (SPRT of 1.1-040).
+
+1. **New HCE for a quarter:** quarter 1 of part 01 (2,252,716 games) is played anew by Qapla HCE 1.1-039 against itself, depth 9,
+   and replaces the same quarter of the old HCE (53f972f). New games, not only new values, so that the WDL is new too - in the
+   games and in the book file. Playing on the Studio since 2026-12-28 22:58, see `src/nnue-data/generated-data.md`.
+2. **Asymmetric Chess960:** an equal amount of games with 1.1-039 from Chess960 start positions in which the two sides differ and
+   the kings do not stand opposite each other, for chaotic games. Replaces a quarter in the same way.
+3. **Positions with tactics left out:** a position whose own evaluation differs by more than 300 cp from its depth 9 value is not
+   trained: the net should not learn a forced win of material as a value of the position. Existing data, a new training only.
+
+They are done in this order.
+
 ## The strategy (Volker 2026-10-18): all methodology with HCE first, then generation 2
 
 Generation 2 (games and labels from the best net) is the larger lever, but it is planned only once everything is

@@ -3434,3 +3434,10 @@ Values of the finished CLOP on the Mac mini (5000 samples): shift −100, diviso
   **undecided**, ended by Volker after 6340 games, LLR 1.68, W 1377 D 3667 L 1299 (2026-12-28 10:35 – 15:09): the separate
   function for cut nodes is not taken over anyway, see 1.1-035.
 Kept on `lmr-cut-nodes-floor`.
+
+## 2.0.0-007 — the search of 1.1-039 with the net of 2.0.0-005
+
+1.1-039 merged into release2.0: the search is line for line the one of 1.1-039 plus the hooks of the net. The evaluation is the net;
+KQKQ and KRKR count as draws and the piece values of the search are those of 1.1. Bug fix: the net is set up before the evaluation
+of the root, not after it (the first iteration of a search used the state of the search before). EPD wmtest depth 18: 83643375,
+59 % (before: 100605681, 53 %). Tournament against the opponents of release20: see `plan/run-goals.md`, not played yet.
