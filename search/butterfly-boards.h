@@ -193,65 +193,6 @@ namespace QaplaSearch {
 	using ContinuationHistoryRows = std::array<ContinuationHistoryRow*, SearchConfig::CONTINUATION_HISTORY_PLIES>;
 
 	/**
-	 * The history of a quiet move in a node: its butterfly value plus its values in the continuation history rows
-	 * of the node. The move ordering and the late move reduction read the same history.
-	 */
-	class QuietHistory {
-	public:
-		/**
-		 * @returns the butterfly value plus the row values, each weighted by the weight of its distance / 1024
-		 */
-		static statistic_t weightedSum(
-			QaplaBasics::Move move, const ButterflyBoard& butterflyBoard, const ContinuationHistoryRows& rows)
-		{
-			statistic_t sum = butterflyBoard.getValue(move);
-			for (uint32_t distance = 1; distance <= rows.size(); distance++) {
-				sum += rows[distance - 1]->getValue(move) * continuationWeight(distance) / 1024;
-			}
-			return sum;
-		}
-
-		/**
-		 * @returns the weighted mean of the values, in the range of a single table (+-historyGravity)
-		 */
-		static statistic_t weightedMean(
-			QaplaBasics::Move move, const ButterflyBoard& butterflyBoard, const ContinuationHistoryRows& rows)
-		{
-			statistic_t weights = 1024;
-			for (uint32_t distance = 1; distance <= rows.size(); distance++) {
-				weights += continuationWeight(distance);
-			}
-			return weightedSum(move, butterflyBoard, rows) * 1024 / weights;
-		}
-
-	private:
-		/**
-		 * @returns the weight (/ 1024) of the continuation history row of the move distance plies back
-		 * in the history of a quiet move; every distance has its own
-		 */
-		static statistic_t continuationWeight(uint32_t distance) {
-			static_assert(SearchConfig::CONTINUATION_HISTORY_PLIES <= 2, "every distance needs a weight here");
-			constexpr bool OPT = SearchConfig::optimizeHistory;
-			switch (distance) {
-			case 1:
-				// Tested on ffe6be3 (0.5.0-036 plus this term at weight 0): 1087 against 0: H1 accepted, bounds -2/+3, 3090 games
-				// At tournament depth (19.5+0.1 on the M4) on 7bc4736 (0.5.0-036 + this term + lmrHistoryFactor 52):
-				// 1087 against 0: H1 accepted, bounds -2/+3, 2386 games.
-				// 1258 against 1087 at 13.5+0.07 on 7bc4736: H1 accepted, bounds -2/+3, 10590 games.
-				// Tested 0.5.0-038 (both distances at 1459 / 1223) against 0.5.0-037 (distance 1 at 1258) at 13.5+0.07:
-				// H1 accepted, bounds -2/+3, 6201 games.
-				return tunable<OPT, "contHistWeight", 1459, 0, 2918>();
-			case 2:
-				// Tested together with distance 1, see there
-				return tunable<OPT, "contHistWeight2", 1223, 0, 2446>();
-			default:
-				assert(false);
-				return 0;
-			}
-		}
-	};
-
-	/**
 	 * Continuation history: one butterfly board per earlier move, keyed by its moving piece and
 	 * destination - 768 rows of 768 values. All distances (the move one ply back, two plies back,
 	 * ...) share this one table; they differ only in which ply's row pointer a node uses, the

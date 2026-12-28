@@ -353,14 +353,6 @@ namespace QaplaSearch {
 			bool isCheck);
 
 		/**
-		 * The reduction of a later move in a cut node. Every move from the second one on is reduced, captures and checks
-		 * included: a cut node is expected to be decided by its first move. The history term is
-		 * (shift - history) / divisor. The shift is the history at which the term is 0: a better move is reduced less, a
-		 * worse one more. A capture has no history, it counts as 0.
-		 */
-		ply_t computeCutNodeLMR(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const;
-
-		/**
 		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
 		 * The move number counts more with more remaining depth, a bad history and a node that is not improving, and
 		 * less in PV and tt pv nodes and for a passed pawn push; the sum is compared with the remaining depth.
