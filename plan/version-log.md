@@ -3384,3 +3384,12 @@ shift −500, divisor 520. EPD wmtest depth 18: 96994339 (1.1-023: 95100350).
 Merged into release1.1 and taken out again on the same day (Volker): the separate function for cut nodes was made for the tests
 only. The idea is to be integrated into the common reduction and has to win again there. 1.1-023 stays the best version. Kept on
 `lmr-cut-nodes`.
+
+## 1.1-036 — as 1.1-035, but a search of depth 0 always remains (without result)
+
+Values of the finished CLOP on the Mac mini (5000 samples): shift −100, divisor 530. EPD wmtest depth 18: 99013177
+(1.1-023: 95100350).
+- SPRT 1.1-036 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 63841:
+  **undecided**, ended by Volker after 6340 games, LLR 1.68, W 1377 D 3667 L 1299 (2026-12-28 10:35 – 15:09): the separate
+  function for cut nodes is not taken over anyway, see 1.1-035.
+Kept on `lmr-cut-nodes-floor`.
