@@ -647,8 +647,8 @@ ply_t Search::computeCutNodeLMR(const SearchNode& node, MoveGenerator& position,
 	}
 	const int32_t history = move.isCapture() ? 0
 		: QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows);
-	numerator += (tunable<OPT, "lmrCutHistShift", 10000, -10000, 30000>() - history) * DIVISOR_SCALE
-		/ tunable<OPT, "lmrCutHistDivisor", 500, 100, 2000>();
+	numerator += (tunable<OPT, "lmrCutHistShift", -100, -10000, 30000>() - history) * DIVISOR_SCALE
+		/ tunable<OPT, "lmrCutHistDivisor", 530, 100, 2000>();
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
