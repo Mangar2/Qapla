@@ -80,6 +80,12 @@ CLOP, a run that measures something the decision will need anyway, a pending con
 no such run exists is waiting the right decision, and the reason is written into
 `plan/decisions.md` and stated in the report.
 
+## Do not waste time
+
+Do nothing that is unnecessary from today's point of view: no extra run, no repetition, no safeguard whose result
+would not change the next step. When something is running that no longer gets us further, because a decision or a
+result has overtaken it, say so at once and propose to stop it.
+
 ## Mandatory: node-count comparison run for behaviour-neutral engine changes
 
 Any change to the engine that is **not supposed to change how it plays** (refactorings,
