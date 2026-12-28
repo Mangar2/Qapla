@@ -1307,3 +1307,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Quiet moves have no such limit any more: the reduction starts at move 2 since the spline base, only the base values of moves 2
   and 3 are about 0. Nothing is left to remove, the code stays as it is.
 - The last "from the fourth move on" in the LMR is the one of the losing captures; it goes with the test of the captures.
+
+## 2026-12-28 13:03 — Linux: is the exception for captures in the LMR needed? 1.1-038
+
+- Order (Volker): on the best version the limit of the captures is removed, the old version is the challenger.
+- Known: 1.1-035 won against 1.1-023 at 13:01 and is the best version. In cut nodes it already reduces captures and checks without
+  an exception, so the limit is left in PV and all nodes only (and in the reduction the futility pruning reads).
+- Known: 1.1-012 (losing captures like quiet moves less 0.2 plies per 100 cp, at least 1 ply, good ones never): H0. It was tested
+  as the challenger and never reduced good captures, so it does not answer this question.
+- 1.1-038 = branch lmr-captures on 1.1-035: the rule for captures is deleted. A capture has no history, it counts as 0, as in
+  the cut nodes of 1.1-035. The futility pruning reads the larger reduction and skips more captures.
+- Decision: SPRT of 1.1-035 as challenger against 1.1-038 on Linux, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 90437.
