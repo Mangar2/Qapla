@@ -1274,3 +1274,16 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Checked against the idea: with a very good history a move is reduced up to 2 plies more in a PV node than in a cut node, because
   the common reduction reads the history much more weakly.
 - The proposed CLOP for captures and checks only is dropped: both together make the tree larger as well (1.12, 1.03-1.22).
+
+## 2026-12-28 10:36 — Mac mini: SPRT of 1.1-036 with the values of the finished CLOP
+
+- Known: the CLOP of the variant in which a search of depth 0 remains ended with 5000 samples: shift -100 (99 %), divisor 529
+  (20 %). Over the last 1500 samples the shift rose from -510 to -100, the divisor stayed between 519 and 543.
+- Known: 1.1-035 (shift -500, divisor 520, moves may go straight into the quiescence) stands at 50.3 % after 11329 games, LLR 1.25,
+  undecided. The CLOP on Linux had ended close to these values as well.
+- Not known: whether the lower bound of depth 0 is worth anything. The two versions differ by this bound and by about 0.2 plies
+  of reduction.
+- Decision: 1.1-036 = branch lmr-cut-nodes-floor, only rounded: shift -100, divisor 530. SPRT against 1.1-023, the best version, on
+  the machine of the CLOP, 10 engines, 11.2+0.05, bounds -2/+3, 20000 games, srand 63841.
+- Checked against the idea: a neutral history leaves the reduction of the base table, a good one lowers it, a bad one raises it.
+  As in 1.1-035 a move with a very good history is reduced more in a PV node than in a cut node.
