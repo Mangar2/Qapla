@@ -52,6 +52,7 @@ namespace QaplaSearch {
 	class SearchThreads;
 
 	class Search {
+		using NodeType = SearchNode::NodeType;
 	public:
 		Search() : _clockManager(0) {
 			_pawnTT.setSizeInKilobytes(1024);
@@ -317,15 +318,18 @@ namespace QaplaSearch {
 		/**
 		 * Teaches the correction history the difference between the search result of a node and its corrected static
 		 * evaluation, where that result says something about the static evaluation: not in check, no capture or
-		 * promotion as best move (the material change is the search's, not the eval's), no mate value, and the bound
-		 * must allow it - a fail high below the eval or a fail low above it bounds the true value on the wrong side.
+		 * promotion as best move (the material change is the search's, not the eval's), no value from the winning bonus
+		 * on, and the bound must allow it - a fail high below the eval or a fail low above it bounds the true value on the
+		 * wrong side.
 		 */
 		void updateCorrectionHistory(const MoveGenerator& position, const SearchNode& node, ply_t depth) {
 			if (node.sideToMoveIsInCheck || node.eval == NO_VALUE) return;
 			if (!node.bestMove.isEmpty() && node.bestMove.isCaptureOrPromote()) return;
 			const value_t bestValue = node.bestValue;
-			if (bestValue >= MIN_MATE_VALUE || bestValue <= -MIN_MATE_VALUE) return;
+			// A value from the winning bonus on is a known win, not an evaluation error; correct() leaves it alone too
+			if (bestValue >= WINNING_BONUS || bestValue <= -WINNING_BONUS) return;
 			const value_t staticEval = _correctionHistory->correct(node.eval, position, node.previousMove);
+			if (staticEval >= WINNING_BONUS || staticEval <= -WINNING_BONUS) return;
 			if (bestValue >= node.betaAtPlyStart && bestValue <= staticEval) return;
 			if (bestValue <= node.alphaAtPlyStart && bestValue >= staticEval) return;
 			_correctionHistory->update(position, node.previousMove, bestValue - staticEval, depth);
@@ -350,12 +354,21 @@ namespace QaplaSearch {
 		 * caller must return its bestValue instead of searching the node.
 		 */
 		template <SearchRegion TYPE>
-		ply_t se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
+		ply_t se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+			NodeType nodeType);
 
 		/**
 	 	 * @brief   
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture);
+		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move);
+
+		/**
+		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
+		 * The move number counts more with more remaining depth, a bad history and a node that is not improving, and
+		 * less in PV and tt pv nodes and for a passed pawn push; the sum is compared with the remaining depth.
+		 * It has values of its own and does not read the late move reduction, so both can be tuned separately.
+		 */
+		bool isMoveCountPruned(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const;
 
 		/**
 		 * Check, if it is reasonable to do a nullmove search
@@ -377,7 +390,8 @@ namespace QaplaSearch {
 		 * Do a full search using the negaMax algorithm
 		 */
 		template <SearchRegion TYPE>
-		value_t negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
+		value_t negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+			NodeType nodeType);
 
 		/**
 		 * Searches a child node, picking the region it belongs to: a child with more than one
@@ -387,14 +401,13 @@ namespace QaplaSearch {
 		 */
 		template <SearchRegion TYPE>
 		inline value_t searchChild(MoveGenerator& position, SearchStack& stack,
-			value_t alpha, value_t beta, ply_t childDepth, ply_t childPly)
+			value_t alpha, value_t beta, ply_t childDepth, ply_t childPly, NodeType childType)
 		{
 			return TYPE != SearchRegion::NEAR_LEAF && childDepth > 1 ?
-				negaMax<SearchRegion::INNER>(position, stack, alpha, beta, childDepth, childPly) :
-				negaMax<SearchRegion::NEAR_LEAF>(position, stack, alpha, beta, childDepth, childPly);
+				negaMax<SearchRegion::INNER>(position, stack, alpha, beta, childDepth, childPly, childType) :
+				negaMax<SearchRegion::NEAR_LEAF>(position, stack, alpha, beta, childDepth, childPly, childType);
 		}
 
-		value_t negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply);
 
 		/**
 		 * True, if the search is to stop: the clock says so, or a split point this thread
@@ -410,6 +423,9 @@ namespace QaplaSearch {
 		 * helper joins with helpAtSplitPoint.
 		 * @param firstMove a move already taken from the list, to be searched first
 		 */
+		void storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, SearchNode& node, ply_t depth, ply_t ply,
+			bool isPV);
+
 		template <SearchRegion TYPE, bool SPLIT>
 		void moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& splitNode,
 			ply_t depth, ply_t seExtension, ply_t ply, Move firstMove, bool firstLosingCapture,

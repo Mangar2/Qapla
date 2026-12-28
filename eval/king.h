@@ -120,7 +120,7 @@ namespace ChessEval {
 			return result;
 		}();
 
-		static const value_t DISTANCE_PENALTY = -10;
+		static const value_t DISTANCE_PENALTY =  -9;
 	};
 }
 

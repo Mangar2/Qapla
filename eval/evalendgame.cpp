@@ -42,6 +42,7 @@ EvalEndgame::InitStatics::InitStatics() {
 	REGISTER("KQR*B*N*P*KB", forceToCornerWithBonus);
 	REGISTER("KQR*B*N*P*KN", forceToCornerWithBonus);
 	REGISTER("KQKR", KQKR);
+	REGISTER("KQKQ", drawValue);
 	REGISTER("KQNKQ", forceToAnyCornerButDraw);
 	REGISTER("KQNKQP+", notBetterThanDraw);
 	REGISTER("KQP+KRP+", KQPsKRPs);
@@ -95,6 +96,7 @@ EvalEndgame::InitStatics::InitStatics() {
 	REGISTER("KRKN", forceToAnyCornerButDraw);
 	REGISTER("KRKNP+", notBetterThanDraw);
 	REGISTER("KP+KR", KPsKR);
+	REGISTER("KRKR", drawValue);
 
 	// Bishop
 	//REGISTER("KBKP", minusKnightPlusPawn);

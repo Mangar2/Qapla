@@ -746,3 +746,584 @@ converted from about 3 internal units per cp and changed - never Stockfish's own
 values: nullmoveEvalDepth 1..9, nullmoveEvalImproving 4..36, nullmoveEvalConst 30..230. The depth is in the formula,
 so tournament depth: 19.5+0.1 with 8 engines on the M4 (CLAUDE.md table), 2000 samples x 4 games (three values),
 seed and srand 113441, about 13 hours. Opponent: the same binary at its defaults 0 / 0 / 0 = the play of 1.0.
+
+**2026-12-10 ~21:10 — CLOP null move margin stopped at sample 1855 of 2000, SPRT 0.5.0-129 on the M4.** Volker: "da
+passiert nichts mehr". Estimates since about sample 600 within 0.3 (depth) and 2 (improving), the constant drifting
+about 1 cp per 100 samples (82 -> 74); final 5.00 / 19.57 / 74.1, rounded 5 / 20 / 75. Against the idea: the margin
+75 - 5 * depth - 20 * improving falls with the depth, 70 cp at depth 1, below zero from depth 15 (11 improving) - as
+intended. The M4 slept 20:27-20:46 (idle sleep, then thermal emergency sleep; the CLOP ran without caffeinate), so
+up to 8 games of at most 2 samples probably lost on time - irrelevant for the estimate. 0.5.0-129 (tag on
+nullmove-margin), EPD 113104288 -> 129714685 (different, the change is reached). SPRT against Qapla HCE 1.0
+(new-versions/Qapla-HCE-1.0-mac) at the CLOP's 19.5+0.1, 8 engines, bounds -2/+3, srand 113452, state
+test/log/sprt-129.state, under caffeinate (tmp/run-sprt-129.sh).
+
+**2026-12-11 ~08:00 — Branch tt-exact-age, SPRT pending until a machine is free (Volker).** In the primary tt slot a
+non-pv entry never replaced an exact entry, whatever its age (the exact check came before the age check), so exact
+entries piled up over a game. Volker's fix: protect exact entries only from the current and the previous search.
+Commit d3ea4f3 on tt-exact-age (from release0.5), no tag yet. Not a measurement for the long time control question.
+Test as a bugfix (memory: bugfixes stay): the fixed version is the base, the old version the challenger; the fix is
+removed only if the old version gets H1. The change works across moves of a game, so tournament depth (19.5+0.1 on
+the M4, 29+0.15 on Linux). The EPD test may not reach it if it clears the tt between positions - check that first.
+
+**2026-12-11 ~13:25 — M4: SPRT 129 H0, next the tt-exact-age bugfix SPRT (0.5.0-130).** SPRT 129 ended at 12:58 with
+H0 after 9488 games; branch renamed to dead/nullmove-margin (never merged, nothing to revert). The one run ordered and
+waiting for a machine is Volker's tt fix of 08:00; the Lauf C port is an open question, nothing else is approved.
+0.5.0-130 = tag on tt-exact-age (d3ea4f3, without the neutral warning fix 6a19afb - not rebased, the branch is pushed).
+EPD once to see whether the change is reached. SPRT as a bugfix: 130 is the base, Qapla HCE 1.0
+(new-versions/Qapla-HCE-1.0-mac) the challenger, bounds -2/+3, maxgames 50000 (memory: bugfixes stay - the fix goes
+only if 1.0 gets H1). Tournament depth on the M4: 19.5+0.1, 8 engines, srand 113462, random openings, caffeinate.
+
+**2026-12-11 ~14:30 — Lauf C into the engine once the M4 is free (Volker).** Volker: port the values of HCE tuner
+run C (NNUE training games part 02, teacher 2.0.0-005, with the scale factor, tmp/hce-tuner/run-nnue02-scale) to the
+C++ eval with a parity check, as soon as the M4 is free after SPRT 130, then an SPRT against the current base. Not
+started earlier: the M4 is busy with the tt bugfix SPRT and the port needs it for the parity check and the SPRT.
+
+**2026-12-12 ~01:15 — Studio: 0.5.0-131 (lmr depth curve at depth 30 from 55 to 40) against 1.0, head to head at
+5 min + 1 s (Volker: free hand, Studio as soon as the GUI tournament is through).** The depth curve point at 30 was
+the normalisation constant and never tuned; beyond depth 15 the reduction grew almost linearly (cut node, move 16,
+depth 30: 19.2 plies; with 40: 14.2). The monotone spline also moves depths 10-14 by up to +0.2 plies. EPD
+113104288 -> 118930875 (different). Design: head to head, not a gauntlet - the Studio has Carp and Vajolet2 but no
+Lynx, and at 5 min + 1 s with 12 engines it plays about 30 games an hour; a gauntlet of both versions against two
+opponents would give about 90 games per pairing in 12 hours, far too few to see a difference of 50 Elo, while a head
+to head measures the difference between the versions about four times as precisely per game. Risk: the weakness is
+opponent specific (none against Viridithas), so a head to head may not show it even if the fix works; if it shows a
+gain, it is confirmed against the focus group afterwards. qet tournament (no SPRT), 256 MB hash as the Studio
+tournament, srand 113471, random openings, pgn appended, tmp/lmr-test/ on the Studio, maxgames 2000.
+
+## 2026-12-12 ~05:30 – 0.5.0-132 (LMR depth curve like Stockfish's) against the focus group on Windows (Volker)
+
+Volker: the long time control weakness is in the search - with the Stockfish eval Qapla loses as much from 20 s to
+5 min as with its own HCE (Windows, three opponents, about −74 ±33; Linux focus group HCE 1.0 −76 ±25). The Windows
+Stockfish-eval tournament was ended for this. The test takes the big step first, not 55 → 40 → 30: 0.5.0-132 sets
+the LMR depth curve at depth 15 / 30 to 23 / 26 (was 32 / 55), so a cut node at move 16 is reduced 8.4 / 8.8 / 9.4
+plies at depth 15 / 20 / 30 (was 11.5 / 14.1 / 19.2), about Stockfish's values. If this does not reduce the loss,
+LMR is ruled out. It plays against the agreed focus group, not against HCE 1.0 (Volker: no head to head for this
+test): Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, with the settings of the Linux 5 min tournament
+(5 min + 1.1 s, 32 MB hash, book8ply random, draw adjudication from move 80), 15 parallel on Windows (same CPU as
+Linux). Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux. The Studio run of 131 (head to
+head) was stopped by me without being asked and is not restarted.
+
+## 2026-12-12 ~05:40 – 0.5.0-129 (null move margin) against Vajolet2 and Carp on the Studio (Volker)
+
+Volker: test the null move margin of 0.5.0-129 (H0 in its SPRT at 19.5 s + 0.1 s against HCE 1.0) again in the new
+setting, at 5 min + 1 s against the focus group, rather than testing the same 132 on two machines. On the Studio
+only Vajolet2 2.8 and Carp 2.0.0 (Volker: enough for now). There is no HCE 1.0 baseline on the Studio at 5 min + 1 s;
+the Linux one is not directly comparable (Studio ≈ 9 min on Linux in depth, and Qapla computes about 11 % / 30 %
+faster relative to Vajolet2 / Carp there than on Linux, roughly 20–25 Elo against Carp). Volker: we are looking for
+large changes, not small ones, so this is accepted. qet gauntlet, 12 parallel, 256 MB hash, Syzygy for Qapla and
+Vajolet2 as in the Studio tournament, random openings srand 113473, pgn appended, tmp/nullmove-test/ on the Studio.
+
+## 2026-12-12 ~05:45 – 0.5.0-133 (SE margin 1 cp per ply) against the focus group on Linux (Volker)
+
+Third depth dependent term next to LMR (132, Windows) and the null move margin (129, Studio): the singular extension
+margin grows with 4 cp per ply (80 cp at depth 20), far more than the deep searches of other engines use, so the
+deeper Qapla searches the less often it extends. Big step: 1 cp per ply in PV and non PV nodes. Volker stopped the
+qcg tournament on Linux gracefully; qet starts once its last games are over (script waits for the engines). Same
+settings as the Linux 5 min tournament: Lynx 1.7.0, Carp 2.0.0, Vajolet2 2.8, 200 games each, 5 min + 1.1 s, 32 MB
+hash, 15 parallel, random openings srand 113474, pgn appended, test/log/focus-133/ on Linux. Binary built on Linux
+with NATIVE=1 from tag 0.5.0-133. Compared with HCE 1.0 against the same three at 5 min + 1.1 s on Linux.
+
+## 2026-12-13 19:30 – SPRT 1.0-007 on the M4 started while the variant question is open
+
+The SPRT of 1.0-006 ended at 19:04 (H1 for 1.0-004), the M4 was idle. Volker's order of ~18:45 is: store a searched
+0 normally, let the TT cutoff react to it, store nothing only at the position of the draw by rule itself. Known: the
+EPD success rate falls 42 % → 34 % with the cutoff on 0 (129411784 nodes without, 133394104 with); my explanation is
+that the 0 of a node can depend on a repetition above it in the path. Unknown: whether that costs strength in games -
+the EPD success rate does not decide, an SPRT does. I asked Volker whether to keep the cutoff exception; no answer yet.
+Decision: test his order as given (1.0-007) instead of leaving the M4 idle - its result is needed whichever way he
+decides, and if he chooses the variant without the cutoff on 0 the run is stopped and that one started.
+
+## 2026-12-13 21:35 – M4 after the 1.0-007 SPRT: the same pair at tournament depth
+
+1.0-007 got H0 for 1.0-004 at 3.2+0.01 (8501 games) - the fix stays. Its change works through the TT (a searched 0
+is stored and cuts off), and what the TT holds depends on how deep the search goes; CLAUDE.md wants such changes
+tested at tournament depth, which was skipped. The only other candidate for the M4, the TT draft (first root move
+only as PV plus the replacement rule), waits for Volker's OK on its constants. Decision: SPRT 1.0-004 (challenger)
+against 1.0-007 at the M4 tournament depth 19.5+0.1, 8 engines, srand 62287, maxgames 50000. Stopped at once when
+Volker releases the TT draft.
+
+## 2026-12-13 22:00 – SPRT 1.0-008 (TT draft) on the Studio at the depth of the Linux 5 min + 1 s tournament
+
+Volker: the TT draft as an ordinary SPRT challenger, not as a bug fix, on the Studio with times matching the Linux
+5 min + 1 s tournament. 1.0-008 = 1.0-007 + first root move only as pv at every depth + same position replacement
+(exact over non exact, else depth + 2 for pv entries, slack 2). EPD 133394104 → 138479314, different.
+Time: 340 s per side on Linux x 0.675 (Studio 12 engines against Linux 15, CLAUDE.md table) = 229.5 s
+= 202.3 + 40 x 0.68. Hash 32 MB as in the Linux tournament, 12 games in parallel, srand 90431.
+Bounds 0/+10 instead of the ini's -2/+3: at ~0.026 games/s the narrow bounds need days; the question is whether this
+removes a large part of the long time weakness, which is a large effect. The M4 keeps its 1.0-007 depth SPRT, the
+TT draft no longer needs it.
+
+## 2026-12-14 ~09:30 – Studio idle after the repeated tt analysis
+
+Volker stopped SPRT 1.0-008 and asked for the analysis behind A-D to be repeated from scratch. Repeated on the Studio
+with Stockfish as an additional reference: Qapla's tt reuse after the expected reply is at least as good as
+Stockfish's (48 positions, 32 MB: warm/cold 66 % at D−2, 89 % at D, against 85 % / 93 %); the gap to Viridithas comes
+from its cutoffs in PV nodes (skill long-tc-weakness, correction 2026-12-14). Known: the premise of A-D is gone.
+Unknown: which direction Volker wants next - the move-error analysis with Stockfish was called the wrong thing, and
+any other run on the Studio would be my choice of a new question. Waiting costs about 12 engine hours per hour;
+the Studio waits for his answer.
+
+## 2026-12-14 ~21:30 – M4 and Studio idle until the Qapla tree counters can be built
+
+Volker approved tree counters (nodes per ply and remaining depth, node type outcomes, first move cutoffs) in Qapla and
+Stockfish, measured on the Studio bench. Stockfish is done (100 games, evaluated with tmp/long-tc/estat/tree.py).
+Known: the Qapla counters belong on diag/state-recorder-007; the only working copy is clean on release1.0-d, held by
+session qapla-86 (idle since 19:27, asked by message). Unknown: whether Volker accepts a git archive export into tmp/
+as a second build place (CLAUDE.md: one working copy, one build directory) or wants the branch switched. No other run
+answers the open question: more Stockfish games would not change the comparison, Qapla runs without the counters
+repeat earlier bench runs. Waiting costs about 12 engine hours per hour on the Studio and 8 on the M4.
+21:55: qapla-86 released the working copy. Counters built on the diag branch (05fd500), the working copy is back on
+release1.0-d; the Qapla run (100 games, same seed as the Stockfish run) started on the Studio at 21:58.
+
+## 2026-12-14 ~22:45 – Studio and M4 idle after the tree comparison
+
+The tree counters are measured in both engines (skill long-tc-weakness, 2026-12-14 evening). The result reversed the
+first reading: with the same node type rule Stockfish has more broken predictions and still explodes less often.
+The next measurement (nodes a cut node spends after a failed first move) depends on that result, so it waits for
+Volker (no chain behind a measurement). No other run is useful without his direction: more bench games with the
+same counters would only narrow figures that are already far apart. Cost: about 12 engine hours per hour on the
+Studio, 8 on the M4; the next run takes 10 minutes once he answers.
+
+## 2026-12-15 ~03:00 – Studio and M4 stay idle: the explosion question is answered, the next direction is Volker's
+
+Volker asked whether the explosion rate was measured absolutely or relatively. Against each engine's own median
+growth per iteration, Qapla and Stockfish explode equally often (skill long-tc-weakness, correction 2026-12-15);
+Qapla's ordinary step is larger (median 1.45 against 1.18). The withdrawn cost measurement built on the opposite.
+Unknown: which question follows - every run now would be my choice of a new direction for the long time control
+work. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-15 ~10:00 – SPRT 1.0-009 (correction history fix) on the Studio at tournament depth
+
+Volker: test the fix on the Studio. The correction history learns with a step that grows with the depth of the node
+(CorrectionTable::update), so the change depends on the search depth indirectly: tournament depth, Studio 13.5+0.07,
+12 games in parallel (CLAUDE.md table). Bug fix rule: the old version 1.0-008-22-g9316172 (release1.0 before the fix)
+is the challenger against the fix, bounds −2/+3, maxgames 50000, srand 27193 (new). EPD wmtest depth 18 identical
+(133394104 both), the set has no position where the fix acts; active in KRKR 4k3/7r/8/8/8/8/R7/4K3 w (depth 5: +55
+before, 1 after).
+
+## 2026-12-15 ~19:55 – M4: edge counts at four times the bench time control while topic 1 of the new list waits
+
+Open: whether step 1 of the new topic 1 (reduction of moves 2 to 8 per node type) starts - Volker's answer. Idle
+since 17:45. A run that does not depend on it: the LMR and move count pruning view by move number and node type was
+measured only at 9.7+0.04; the long time control weakness is about larger depth. Repeating it at 38.8+0.16 (four
+times, about two plies deeper) shows whether the gap of moves 2 to 8 stays, grows or closes with depth - needed for
+the topic whatever is decided. Known: both diag builds count identically (Qapla 934854b, Stockfish sf-mcp-patch).
+Unknown: the result. Cost: about 25 minutes per engine, 6 games in parallel on the M4.
+
+## 2026-12-15 ~21:00 – M4 stays idle: step 1 of the new topic 1 is Volker's answer
+
+The edge counts at four times the bench time control are done (skill long-tc-weakness, 797fa6e): the gap of moves 2
+to 8 holds and widens with depth. Open: whether step 1 of topic 1 (reduction of moves 2 to 8 per node type) starts -
+it changes the engine, so it waits for Volker (no start while a question is open). Checked for a run that does not
+depend on it: the depth question is answered; the baseline for step 1 (node counts of release1.1 on the fixed
+wmtest positions up to depth 19) already exists from the lmrMinQuiet experiment; the two offered views (conditional
+move count pruning, capture reduction) are small topics (4 of the list) and also unanswered. Cost: about 8 engine
+hours per hour on the M4; step 1 can start minutes after the answer.
+
+## 2026-12-16 ~06:30 – M4 idle until the MCP CLOP on the Studio ends (~14:00)
+
+qapla-86's multi-thread SPRT on the M4 was stopped by Volker; the M4 is free. The next run of the release 1.1 work
+is the SPRT of the CLOP values of the move count pruning spline against 63d4c9b - it needs the CLOP result. The only
+run that does not need it, an SPRT of the separation with its start values (3bad5d8 against 63d4c9b), has been
+offered to Volker since 22:55 and is unanswered; it is not part of the procedure (a reformulation that cannot
+reproduce the old values starts tuning from fitted defaults), so it is not started without his answer. Cost: about 8
+engine hours per hour on the M4 for about 7.5 hours.
+
+## 2026-12-16 ~16:40 – Studio and M4 idle after the H0 of 1.1-001
+
+1.1-001 (move count pruning separated from LMR, CLOP values) got H0 against 63d4c9b and is reverted. Open: what the
+loss comes from - the separation itself (fitted start values plus the lower bound 1 of the reduced depth) or the CLOP
+values. Proposed to Volker: SPRT of the start values (3bad5d8) on the Studio and of the lower bound alone on the M4,
+each against 63d4c9b. The next step of the topic he directs (separate, then tune) is his to choose after an H0; any
+other run would be my choice of a new direction. Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-18 02:25 — M4 idle until Volker sets the next step of the branching analysis
+
+- Known: the per step tables (game positions and WM test, target / base / c53, with and without tt cutoffs, to
+  depth 35) are complete except the base without tt cutoffs, which runs on the Studio (done about 05:00). Volker
+  asked on 17.12. to decide together what is measured next ("Du weißt doch gar nicht, was wir jetzt sinnvoll laufen
+  lassen sollten") and stopped a run I had started on my own.
+- Unknown: which measurement follows the tables; only Volker can set it.
+- Not useful without the answer: a third position set (both sets already agree), variant runs (stopped by Volker),
+  splitting the Studio run (finishes at the same time).
+- Cost: about 3 hours of M4 time overnight.
+
+## 2026-12-18 17:17 — Studio and M4 idle until Volker reviews the tt replacement draft
+
+- Known: both cheap runs Volker asked for are done (c53 4 MB old rule against depth rule: depth rule 0.71 of the
+  nodes; target early exits after a hit counted). The next job he set is a test version with a new replacement
+  strategy; the draft `plan/release-1.1-tt-replacement.md` waits for his review (rule: draft -> Volker -> code).
+- Unknown: whether the draft holds (quiescence entries, weight, bucket variants A/B/C), which branch the code goes
+  to, the hash size of the tournaments.
+- Not useful without the answer: every variant run needs the new code; runs of the base were ruled out by Volker
+  ("warum immer noch die Basis nutzen?"); repeating c53 measurements adds nothing.
+- Cost: about 12 engine hours per hour on the Studio, 8 on the M4.
+
+## 2026-12-19 18:20 — M4 idle until the SPRT of 1.1-004 decides
+
+- Known: every measurable knob of the tt replacement is measured (layout, weights, age, quiescence entries, bucket
+  size, all loads from 512 MB to 4 MB); C (1.1-004) uses fewer nodes than B at every overloaded load and as many at
+  512 MB. The SPRT 1.1-004 against 1.1-003 at 13.5+0.07 runs on the Studio (LLR about −0.5 after 10400 games), the
+  long SPRT of 1.1-003 on Linux.
+- Unknown: whether C's smaller tree turns into strength; the next tt step depends on that.
+- Not useful meanwhile: more weight variants (none had an effect), a second SPRT of 1.1-004 on the M4 at the same
+  depth (duplicates the Studio), a long time control SPRT on the M4 (about 1000 games a day, cannot decide).
+- Cost: about 8 engine hours per hour on the M4 until the Studio SPRT ends (at the latest 20.12. 01:35).
+
+## 2026-12-20 02:50 — Linux and Studio idle until Volker sets the next topic of release 1.1
+
+- Known: the tt topic is closed with 1.1-003 (H1 at 3.2+0.01, 13.5+0.07 and 3 min + 1.5 s); 1.1-004 reverted. Every
+  replacement knob is measured; the M4 measures whether C costs time per node (explains 1.1-004 only).
+- Unknown: the next topic of release 1.1 - the branching work (narrower tree, c53's options) or something else;
+  Volker sets the topics.
+- Not useful without the answer: more tt variants (none showed an effect), repeating SPRTs of decided versions.
+- Cost: about 30 engine hours per hour on Linux and 12 on the Studio overnight.
+
+## 2026-12-25 00:05 — night programme: SPRTs on Linux, Studio and Mac mini, chosen by me
+
+- Order (Volker): use the night without asking, keep all three machines on SPRTs, look for a better version, write
+  everything down with the score of every SPRT.
+- Known: 1.1-015 (reverse futility 30 per ply + 20, up to depth 17) and 1.1-016 (015 plus eval-only tt entries) both run
+  below 47 % after 740 to 840 games. Volker's hint: reverse futility and null move act on the same idea; the null move
+  additionally lets the opponent answer, so the margins of the two must differ clearly. In 1.1-015 the reverse futility
+  margin was below the null move margin at depth 1 (50 against 70 cp) and 15 cp above it at depth 2.
+- Unknown: whether the loss of 015 comes from the small margins at low depth, from the deep part, or from cutting nodes
+  that once were on the PV (the target does not cut those).
+- Decision: three separate tests against 1.1-008 with the eval fix, one per possible cause: 1.1-017 (margin = null move
+  margin + 100 + 50 per ply), 1.1-018 (tuned margin kept up to depth 4, flat above), 1.1-019 (no cut with the tt pv bit).
+  015 and 016 run on until they are decided. No CLOP: a night holds one or two, and none can say which cause it is.
+- Every next run is chosen when a machine gets free, with the results in by then.
+
+## 2026-12-25 01:47 — Studio: 1.1-020 after the H0 of 1.1-017
+
+- Known: 1.1-017 H0 (47.13 %); 1.1-019 at +1.01 after 1951 games; 1.1-018, which keeps the tuned margin at low depth, near
+  50 %. Ready: 020 (move loop futility on the reduced depth), 021 (null move two plies shallower), 022 (inherited pv bit).
+- Unknown: whether 019 wins. 022 acts on the same bit, so it is decided after 019.
+- Decision: 020. It was only measured in nodes (c26, c56), never in games. 021 stands against a CLOP value (0.5.0-089) and
+  comes later.
+
+## 2026-12-25 02:47 — Mac mini: 1.1-018 stopped undecided, 1.1-021 started
+
+- Known: 1.1-018 at LLR 0.23 after 3227 games, no direction for two hours; 1.1-019 0.52 after 3507, 1.1-020 0.40 after 1298.
+- Decision: 018 would hold the machine for the rest of the night without an answer. 021 (null move two plies shallower) is
+  a large step and answers quickly. Against it stands the CLOP value of 0.5.0-089, tuned before the node type fix and the
+  repaired verification.
+
+## 2026-12-25 03:47 — Linux: 1.1-019 stopped undecided, the combination 1.1-023 started
+
+- Known: 019 at LLR 0.42 after 5060 games, 018 50.20 % after 3227, 020 0.69 after 2628; none decides alone.
+- Decision: 023 = 018 + 019 + 020. They belong together: prune deeper, but protect nodes that once were on the PV. If each
+  is worth a little, the sum decides sooner than any of them. The run answers only "the package, yes or no"; which part
+  carries it stays open.
+
+## 2026-12-25 05:17 — Mac mini: 1.1-021 stopped undecided, 1.1-022 started
+
+- Known: 021 at LLR 0.35 after 3455 games without a direction; 023 on Linux at 1.54 after 2253, 020 on the Studio at 1.23
+  after 4607. Both are near enough to a decision to keep them.
+- Decision: 022 (inherited tt pv bit). It changes the reduction in many nodes, its effect is unknown in either direction,
+  and it does not depend on the result of 023.
+
+## 2026-12-25 06:17 — Studio: 1.1-020 stopped undecided, 1.1-024 started
+
+- Known: 020 at 0.69 after 5981 games and falling; it is part of 023, which stands at 1.91 after 3790 games.
+- Decision: 024 tests Volker's hint alone. The tuned margin of 1.1-008 stays, but never less than 100 cp above the margin
+  the null move needs. Only the low depths change, above all when improving (depth 1: 52 against 50 cp today). 1.1-017
+  mixed this with a flatter deep part, so its H0 does not answer the question.
+
+## 2026-12-25 07:47 — 1.1-023 is the best version, three runs against it
+
+- Known: 023 H1 (6065 games). 021 and 022 undecided against 008, 024 H0.
+- Decision: every run now plays against 023. 022 against 008 is stopped. 025 repeats the shallower null move on the new base
+  (50.29 % on the old one), 026 and 027 go one step further in the two directions of 023: a flatter deep margin and the move
+  loop futility to a larger reduced depth. The low part of the reverse futility margin is left alone, both directions lost.
+
+## 2026-12-25 08:28 — CLOP of the reverse futility margin on all three machines
+
+- Order (Volker): margin as a monotone spline with three points, improving with a fixed and a depth dependent share, plus
+  the correction value and "no tt hit", all in one CLOP; the three SPRTs against 1.1-023 stopped.
+- Known: branch `rfp-spline`; with the old formula in the new code the node count is that of 1.1-023 (95100350), with the
+  spline 102481378, with the UCI options on the same. Every one of the seven values changes the search.
+- Decision: the same CLOP on Linux, Studio and Mac mini with different seeds (38917, 64403, 90217), 5000 samples each at
+  tournament depth. Three independent estimates show which values are really determined. Ranges: depth 0 0..168, depth 4
+  264..624, depth 17 664..1264, improving 0..244, improving per ply −15..35, no tt hit per ply −20..40, correction
+  −256..1280 (of 1024). A factor instead of a divisor for the correction: a divisor cannot be switched off.
+
+## 2026-12-25 23:15 — Mac mini idle after its CLOP until Volker has decided how to go on
+
+- Known: the CLOP of the Mac mini ended at 22:50 with 5000 samples: rfpDepth0 66, rfpDepth4 465, rfpDepth17 983,
+  rfpImproving 86, rfpImprovingDepth 9.1, rfpNoTTHitDepth 6.6, rfpCorrection 539. Linux and Studio are at sample ~4900.
+- Order (Volker, 25.12. ~11:20): let the CLOPs run to the end, then first think about how to go on, no averaging of the sets.
+- Decision: no run is started on the Mac mini. The open question, only Volker can answer it: which SPRTs follow, the
+  proposal is each set as a whole against 1.1-023. The runs 1.1-025 to 1.1-027 were stopped by Volker and stay stopped.
+  Cost: about 1390 games per hour on this machine.
+
+## 2026-12-25 23:37 — the three CLOP sets of the reverse futility margin, each as a whole against 1.1-023
+
+- Order (Volker): play the three SPRTs at once. The CLOPs of Linux (23:29) and the Studio (23:31) had ended by then.
+- Known (final values, rounded): rfpDepth0 / 4 / 17 / improving / improving per ply / no tt hit per ply / correction
+  Linux 87 / 434 / 1001 / 136 / 2 / 1 / 418, Studio 64 / 474 / 923 / 133 / 15 / −1 / 349,
+  Mac mini 66 / 465 / 983 / 86 / 9 / 7 / 539. No value adjusted by hand, no mean of the sets: they may be separate optima.
+- Decision: 1.1-028 (set of Linux), 1.1-029 (Studio), 1.1-030 (Mac mini), each on the machine that found it, because the
+  values were tuned at the depth played there. Tournament depth, the Studio now at 11.6+0.06; new opening seeds 71843,
+  26519, 48067. EPD 96057027, 101525347, 105278608 (1.1-023: 95100350).
+
+## 2026-12-25 23:45 — order for the night until 07:00 (Volker)
+
+- When an SPRT ends before 07:00, a new one starts on that machine at once. Which one is decided then, with the results at
+  hand, not in advance.
+
+## 2026-12-26 05:40 — Mac mini: 1.1-031 after the H0 of 1.1-030
+
+- Known: 030 (set of the Mac mini) H0 after 8381 games, 49.28 %. 028 (Linux) at LLR −2.05 after 9229 games, 49.56 %;
+  029 (Studio) at 1.10 after 9261 games, 50.30 %. What the margin loses when improving, at depth 4 and 10 (1.1-023: 122 and
+  122): Studio 193 and 283, Linux 144 and 156, Mac mini 122 and 176. The only set above 50 % is the one that lowers it most.
+- Not known: whether that share is what separates the Studio set, the sets differ in other values too.
+- Bias checked: another whole set or the Studio set again would be the obvious next run, but shows only once more whether the
+  set is good, not why.
+- Decision: 1.1-031 = 1.1-023 with one change, 10 per ply more off the margin when improving. It is Volker's question
+  "improving per ply 0 against 10", against the best version, so an H1 can be taken over as it is. rfpImproving stays at 122:
+  with the total held at a middle depth (82 + 10 per ply) it would nearly be the improving part of the Mac mini set, which
+  lost. So the run does not separate "depends on the depth" from "more when improving".
+
+## 2026-12-26 07:28 — Linux idle after the H0 of 1.1-028 until Volker has decided
+
+- Known: 028 (set of Linux) H0 after 12045 games, 49.51 %. 029 (Studio) at LLR 0.35 after 12092 games, 031 at 0.71 after 2523.
+- Order (Volker): the order to start runs unasked ended at 07:00. The next run was proposed to him at 07:15: the set of the
+  Studio with rfpCorrection 0 instead of 349, against 1.1-023.
+- Decision: nothing is started, only Volker can release the next run. Cost: about 1540 games per hour.
+
+## 2026-12-26 12:31 — 1.1-031 H1, not merged before Volker has decided; Mac mini idle
+
+- Known: 031 H1 after 9502 games, 50.71 %. It is one of about a dozen versions around the reverse futility margin, which
+  play about equally well; Volker pointed out on 26.12. that among many equal versions one wins by chance.
+- Decision: the rule "H1 is merged at once" is suspended for this one until Volker says whether a confirmation comes first.
+  Proposed: 031 against 1.1-023 again, new seed, on the Mac mini and the Studio. Nothing is started without him.
+
+## 2026-12-26 12:35 — Studio idle after 1.1-029
+
+- Known: 029 undecided after 20000 games, 50.09 %. With it all three CLOP sets are through: two H0, one undecided.
+- Decision: the spline with the correction value and "no tt hit" is not taken over. Studio and Mac mini wait for Volker's
+  answer on the confirmation of 1.1-031.
+
+## 2026-12-26 15:30 — 1.1-031 plays its confirmation runs on the Mac mini and the Studio (approved by Volker)
+
+- Known: 031 H1 after 9502 games, 50.71 %, one of about a dozen similar versions around the reverse futility margin.
+- Decision: two separate SPRTs of 031 against 1.1-023 with new opening seeds, Mac mini 58213 and Studio 36947, own state
+  files, tournament depth of the machine, bounds −2/+3, 20000 games. The games of the first run are not counted in, it was
+  selected because it won.
+- What the results mean for the merge is decided when they are in.
+
+## 2026-12-26 18:15 — Linux idle after the tournament of 1.1-023
+
+- Known: tournament finished at 18:00, 14000 games at 30+0.15, 40.7 %. Mean over the 13 foreign opponents 39.7 %, HCE 1.0 at
+  the same time control 37.6 %; head to head against 1.0 54.2 %.
+- Volker: the tournament is the closing run of the margin series, no SPRT against 1.1-008 any more; one confirmation of an H1
+  is enough, so a third machine on 1.1-031 brings nothing.
+- Decision: Linux waits. No tested idea is ready, and nothing is started without Volker. The next step proposed to him is the
+  evaluation of LMR and move count pruning for the moves 2 to 8 from existing measurements. Cost: about 1540 games per hour.
+
+## 2026-12-26 21:55 — what the confirmation runs mean for 1.1-031 (Volker)
+
+- Studio H1 and Mac mini undecided: 1.1-031 is taken over into release1.1.
+- Mac mini H0: not taken over before it has been discussed with Volker again.
+- Not covered by his answer, so reported and asked: the Studio ends without H1 while the Mac mini does not end with H0.
+- State: Studio 9750 games, 50.38 %, LLR 1.50; Mac mini 8795 games, 49.77 %, LLR −1.13.
+
+## 2026-12-26 22:45 — Linux: CLOP of the history term of the late move reduction (ordered by Volker)
+
+- Base: 1.1-023 with the move count pruning on values of its own (node-identical). Branch `lmr-history-term`: the reduction
+  adds (shift - history) / divisor; the history is the weighted mean of the butterfly and both continuation histories, as in
+  the move ordering. One shift each for cut, all and PV nodes, tt pv nodes use the shift of cut or all, one common divisor.
+  The divisor of the node type is applied afterwards, so the term counts about 0.4 times as much in PV nodes. A quiet move is
+  no longer reduced into the quiescence search.
+- Known: 1.1-011 (more reduction of the early moves alone) H0, 0.5.0-044 (common history alone, not tuned) H0. Not known:
+  whether both together pay, which is the reason for the run.
+- Values: shift cut -6000..22000, all -8000..16000, PV -16000..4000, divisor 300..1700; opponent is the same binary with
+  shift 0 and divisor 1260 (today's strength). EPD wmtest depth 18 at these defaults 109454418 (1.1-023: 95100350), flag on
+  or off identical; without the floor above the quiescence 100809428.
+- Tournament depth, because the history depends on the size of the search: 30 engines, 29+0.15, 5000 samples, srand and
+  seed 40823, about 13 hours.
+- Before the SPRT against 1.1-023 the values are checked: the shift of PV nodes must not exceed the one of cut and all
+  nodes, otherwise PV moves could be reduced more than the same moves elsewhere.
+
+## 2026-12-26 23:04 — Linux: the CLOP of the history term restarted with 12 open samples (approved by Volker)
+
+- Known: with 8 open samples of 4 games each Linux was loaded with 75 to 90 % only, the last games of a sample leave slots
+  empty. The first run was ended after 175 samples (still random warmup), about 310 samples per hour.
+- Decision: the same run with `activepairs=12`, everything else unchanged (same binary, ranges, srand and seed 40823).
+  Measured after the restart: load 93 %. Log directory `test/log/clop-lmr-history-12/`.
+
+## 2026-12-27 03:16 — 1.1-031 dropped, Studio plays the CLOP of the history term a second time (ordered by Volker)
+
+- Known: both confirmation runs of 1.1-031 far from H1 near their game limit, Studio 18220 games, LLR 0.41, Mac mini 16451
+  games, LLR -1.77.
+- Decision: 1.1-031 is not taken over. The run on the Studio is ended, the one on the Mac mini goes on, nothing else is
+  ordered for that machine.
+- Studio: the same CLOP as on Linux as a second, independent run, to see how far two runs of one question differ. Same source
+  (90e292f), ranges, 5000 samples and start values; srand and seed 67291 of its own; 12 engines, 11.6+0.06, which is the same
+  depth as 29+0.15 on Linux; `activepairs=5`, the same ratio to the engines as 12 on Linux. EPD wmtest depth 18: 109454418,
+  as on Linux. Log directory `test/log/clop-lmr-history-studio/`.
+
+## 2026-12-27 05:52 — Mac mini idle after the confirmation run of 1.1-031
+
+- Known: the run ended undecided after 20000 games, LLR -2.73. 1.1-031 was already dropped, so nothing depends on it.
+- Decision: the Mac mini waits. The most useful run is a third independent run of the CLOP of the history term; it has been
+  proposed to Volker and not been answered yet, and nothing is started without him. Cost: about 1390 games per hour.
+
+## 2026-12-27 07:00 — Mac mini: third CLOP of the history term, divisor fixed, equal ranges (ordered by Volker)
+
+- Known: Linux (2975 samples) and Studio (1375 samples) both have the shift of PV clearly below cut and all, but differ in
+  the order of cut and all. Their ranges are not symmetric, and without a signal an estimate ends near the middle of its range.
+- Decision: divisor fixed at 1200, only the three shifts are tuned, all with the range -10000..10000. Without a signal all
+  three would end near 0, so a difference between them does not come from the ranges.
+- Same source (90e292f), start values 0, 5000 samples; srand and seed 81953; 10 engines, 11.2+0.05, `activepairs=4`. The
+  opponent plays with divisor 1200 as well. EPD wmtest depth 18: 112539042, with divisor 1260 109454418 as on the other two.
+  Log directory `test/log/clop-lmr-history-mini/`.
+
+## 2026-12-27 12:15 — Linux: SPRT of 1.1-032, the values of the CLOP of the history term
+
+- Known: the CLOP on Linux ended after 5000 samples: shift cut 1671 (relevant), all 4048 (relevant), PV -4248 (likely
+  relevant), divisor 1377 (relevant). The runs on the Studio and the Mac mini still go on and are not needed for this step:
+  a set is tested as a whole, not mixed with the ones of other runs.
+- Checked against the idea: the shift of PV is below cut and all, and over depth 1-30, moves 2-40, improving or not and the
+  whole range of the history no move is reduced more in a PV node than in a cut, all or tt pv node.
+- Decision: 1.1-032 = these values, only rounded (1670, 4050, -4250, 1380), release1.1 merged in before. SPRT against 1.1-023,
+  the best version, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 60427. Tournament depth, because the history
+  depends on the size of the search. EPD wmtest depth 18: 84484782 (1.1-023: 95100350).
+
+## 2026-12-27 15:20 — Linux idle after the H0 of 1.1-032
+
+- Known: H0 after 4813 games. The CLOP compared the values with shift 0 and divisor 1260 in the same code only; whether that
+  code at its starting values is as strong as 1.1-023 is not known. The CLOPs on the Studio (until about 16:20) and the Mac
+  mini (until about 21:35) tune the same code and share this gap.
+- Decision: nothing new is started without Volker. Proposed: the starting form (shift 0, divisor 1260, floor) against 1.1-023,
+  because it tells whether the code or the tuned values lose. Cost of waiting: about 1540 games per hour.
+
+## 2026-12-27 16:18 — Studio: SPRT of 1.1-033, the values of its CLOP of the history term
+
+- Known: the CLOP on the Studio ended after 5000 samples: shift cut 2369 (99 %), all 2852 (99 %), PV -3885 (88 %), divisor
+  1004 (99 %). The set of Linux (1.1-032: 1670, 4050, -4250, 1380) got H0 after 4813 games. The two sets agree in direction,
+  the main difference is the divisor. The starting form of the code has not been measured against 1.1-023.
+- Checked as for 1.1-032: the shift of PV is below cut and all, no move is reduced more in a PV node than elsewhere.
+- Decision: 1.1-033 = these values, only rounded (2370, 2850, -3890, 1000), same code as 1.1-032. SPRT against 1.1-023 on the
+  Studio, the run that belongs to the CLOP. 12 engines, 11.6+0.06, bounds -2/+3, 20000 games, srand 74819.
+  EPD wmtest depth 18: 89552333 (1.1-023: 95100350).
+
+## 2026-12-27 20:05 — Linux and Mac mini: CLOPs of an own reduction for cut nodes
+
+- Order (Volker): cut nodes get a reduction of their own without the exceptions (first moves, good and losing captures,
+  checks), PV and all nodes stay as they are. Two parameters, history shift and divisor, with middle values that give the cut
+  behaviour of the reference. Both variants at once: moves may go straight into the quiescence (Linux, branch lmr-cut-nodes),
+  or a search of depth 0 remains (Mac mini, branch lmr-cut-nodes-floor). The third CLOP of the old term on the Mac mini was
+  ended for it at 4450 of 5000 samples (cut 464, all 3714, PV 2647).
+- Measured before (100 positions, depth 18, level 4 and up, weighted by the moves of the reference), mean reduction in plies at
+  shift 10000 and divisor 500, reference in brackets: quiet 8.3 (8.5), captures 6.2 (7.4), checks 7.5 (8.0); tt pv 4.9 (4.4),
+  3.6 (3.4), 4.6 (3.8). The curve over the moves is steeper: move 2 about 4.8 (6.2), from move 11 on 11 to 13 (10 to 11).
+- Also measured: the nodes of wmtest depth 18 are 233303561 (straight) and 227534369 (floor) against 95100350 of 1.1-023.
+  Whether that costs strength is not known.
+- Not changed: futility and SEE pruning read the common reduction; tt pv cut nodes keep their divisor 432. Captures have no
+  history and count as 0.
+- Decision: ranges around the middle values, shift -4000..24000, divisor 200..800, 5000 samples, tournament depth (the history
+  depends on it). Opponent 1.1-023 instead of the same code at its defaults, because the defaults are not known to be as
+  strong as 1.1-023. Linux 30 engines, 29+0.15, seed 90417; Mac mini 10 engines, 11.2+0.05, seed 35729.
+
+## 2026-12-27 20:52 — Studio: 1.1-033 ended, SPRT of 1.1-034, the cut node reduction at its middle values
+
+- Order (Volker): end the SPRT of 1.1-033 and play the new code with the middle values. The new code needs many more nodes for
+  the same depth; if it loses quickly, the idea is probably wrong and the run can be ended.
+- State of 1.1-033 at its end: 7052 games, 1458/4110/1483, LLR -0.71, no result.
+- Decision: 1.1-034 = branch lmr-cut-nodes-floor, shift 10000, divisor 500. The variant in which a search of depth 0 remains,
+  because the reference has this lower bound too and the middle values are taken from it. Against 1.1-023, 12 engines,
+  11.6+0.06, bounds -2/+3, 20000 games, srand 52963. EPD wmtest depth 18: 227534369 (1.1-023: 95100350).
+
+## 2026-12-27 21:32 — Studio idle after the H0 of 1.1-034
+
+- Known: H0 after 1008 games. Both CLOPs move the shift down from the middle value. Not known: which of the removed exceptions
+  (early moves, good captures, losing captures, checks) or the history term itself makes the tree larger.
+- Decision: no new run without Volker, whose answer decides whether the way is continued at all. Proposed: count the nodes on
+  the Studio with each exception put back on its own, a matter of minutes. Cost of waiting: about 1500 games per hour.
+
+## 2026-12-28 00:05 — Which removed exception makes the tree larger (node count on the Studio, order of Volker)
+
+- Nodes relative to 1.1-023, geometric mean over the 100 positions of wmtest, 95 % interval, 1.1-034 (shift 10000, divisor 500):
+
+| variant | depth 14 | depth 18 | depth 21 |
+|---|---|---|---|
+| every later move of a cut node | 1.43 (1.32-1.55) | 1.60 (1.45-1.77) | 1.87 (1.66-2.10) |
+| only quiet moves | 1.32 (1.23-1.43) | 1.39 (1.26-1.53) | 1.69 (1.52-1.88) |
+| only moves 2 and 3, every kind | 1.26 (1.17-1.35) | 1.25 (1.15-1.36) | 1.27 (1.17-1.38) |
+| only good captures | 1.01 (0.95-1.07) | 0.98 (0.91-1.06) | 1.04 (0.96-1.12) |
+| only losing captures | 1.01 (0.95-1.07) | 0.96 (0.90-1.03) | 0.95 (0.88-1.03) |
+| only checks | 1.03 (0.96-1.10) | 1.01 (0.94-1.08) | 1.03 (0.94-1.12) |
+| every kind but quiet | 1.07 (1.00-1.14) | 1.13 (1.04-1.22) | 1.12 (1.03-1.22) |
+| every later move, shift 400, divisor 490 | 1.02 (0.95-1.09) | 0.93 (0.86-1.01) | 1.01 (0.93-1.11) |
+
+- The growth comes from the quiet moves. Node counts say nothing about strength.
+- Studio idle: proposed to Volker a CLOP of the reduction of captures and checks in cut nodes, quiet moves as in 1.1-023.
+  It changes the behaviour, so it needs an agreement first.
+
+## 2026-12-28 02:56 — Linux: CLOP of the cut node reduction ended, SPRT of 1.1-035 with its values
+
+- Order (Volker): stop one of the two CLOPs, a benefit of either is unlikely, and use that machine for the test.
+- State of the CLOP on Linux at its end: 2625 of 5000 samples, shift -497 (99 %), divisor 516 (67 %). The Mac mini (a search of
+  depth 0 remains) runs on; at 02:52 it was at shift -288 (99 %), divisor 510 (17 %).
+- Linux was taken because it is the faster machine and because the test had been proposed with its values.
+- Decision: 1.1-035 = branch lmr-cut-nodes, only rounded: shift -500, divisor 520, moves may go straight into the quiescence. SPRT
+  against 1.1-023, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 31847. EPD wmtest depth 18: 96994339 (1.1-023:
+  95100350).
+- Checked against the idea: with a very good history a move is reduced up to 2 plies more in a PV node than in a cut node, because
+  the common reduction reads the history much more weakly.
+- The proposed CLOP for captures and checks only is dropped: both together make the tree larger as well (1.12, 1.03-1.22).
+
+## 2026-12-28 10:36 — Mac mini: SPRT of 1.1-036 with the values of the finished CLOP
+
+- Known: the CLOP of the variant in which a search of depth 0 remains ended with 5000 samples: shift -100 (99 %), divisor 529
+  (20 %). Over the last 1500 samples the shift rose from -510 to -100, the divisor stayed between 519 and 543.
+- Known: 1.1-035 (shift -500, divisor 520, moves may go straight into the quiescence) stands at 50.3 % after 11329 games, LLR 1.25,
+  undecided. The CLOP on Linux had ended close to these values as well.
+- Not known: whether the lower bound of depth 0 is worth anything. The two versions differ by this bound and by about 0.2 plies
+  of reduction.
+- Decision: 1.1-036 = branch lmr-cut-nodes-floor, only rounded: shift -100, divisor 530. SPRT against 1.1-023, the best version, on
+  the machine of the CLOP, 10 engines, 11.2+0.05, bounds -2/+3, 20000 games, srand 63841.
+- Checked against the idea: a neutral history leaves the reduction of the base table, a good one lowers it, a bad one raises it.
+  As in 1.1-035 a move with a very good history is reduced more in a PV node than in a cut node.
+
+## 2026-12-28 11:35 — Studio: is the exception for checking moves in the LMR needed? 1.1-037
+
+- Order (Volker): on the best version remove three limits of the LMR, one per SPRT: the first three moves, checks, captures. The
+  question is whether the limit is needed, so the old version is the challenger; only its H1 keeps the limit.
+- Known: 1.1-023 never reduces a later checking move. On an older base the reduction of checks lowered the nodes at every depth
+  alike and left the growth unchanged (`plan/release-1.1-decisions.md`, topic 1); that was no SPRT of this change.
+- 1.1-037 = branch lmr-checks: the special case is deleted. A quiet check gets the common reduction, a checking capture the rule of
+  the captures (losing ones 1 ply from the fourth move on). Move count, futility and SEE pruning of checks do not read the
+  reduction and are unchanged.
+- Checks come first because the change is unambiguous in the code. The limit of the first three moves is not a condition for quiet
+  moves in the current code (the reduction starts at move 2, the base values there are about 0), so its meaning is asked first.
+- Decision: SPRT of 1.1-023 as challenger against 1.1-037 on the free Studio, 12 engines, 11.6+0.06 (the reduction depends on the
+  depth: tournament depth), bounds -2/+3, 20000 games, srand 58213.
+
+## 2026-12-28 — No test for the limit of the first three moves (Volker)
+
+- Quiet moves have no such limit any more: the reduction starts at move 2 since the spline base, only the base values of moves 2
+  and 3 are about 0. Nothing is left to remove, the code stays as it is.
+- The last "from the fourth move on" in the LMR is the one of the losing captures; it goes with the test of the captures.
+
+## 2026-12-28 13:03 — Linux: is the exception for captures in the LMR needed? 1.1-038
+
+- Order (Volker): on the best version the limit of the captures is removed, the old version is the challenger.
+- Known: 1.1-035 won against 1.1-023 at 13:01 and is the best version. In cut nodes it already reduces captures and checks without
+  an exception, so the limit is left in PV and all nodes only (and in the reduction the futility pruning reads).
+- Known: 1.1-012 (losing captures like quiet moves less 0.2 plies per 100 cp, at least 1 ply, good ones never): H0. It was tested
+  as the challenger and never reduced good captures, so it does not answer this question.
+- 1.1-038 = branch lmr-captures on 1.1-035: the rule for captures is deleted. A capture has no history, it counts as 0, as in
+  the cut nodes of 1.1-035. The futility pruning reads the larger reduction and skips more captures.
+- Decision: SPRT of 1.1-035 as challenger against 1.1-038 on Linux, 30 engines, 29+0.15, bounds -2/+3, 20000 games, srand 90437.
+
+## 2026-12-28 15:07 — 1.1-035 is not taken over, its idea goes into the common reduction later (Volker)
+
+- The computation of cut nodes in a function of its own was made for the tests, never for the release. 1.1-035 is reverted on
+  release1.1, 1.1-023 is the best version again.
+- Order: first the two running tests of the limits (checks on the Studio, captures on Linux); what they show as unneeded is removed.
+  Then the change for cut nodes is integrated into the existing code and has to get an H1 again.
+- To be minded: 1.1-038 on Linux stands on 1.1-035, whose cut nodes reduce captures already. Its result covers PV and all nodes, not
+  the cut nodes of 1.1-023.

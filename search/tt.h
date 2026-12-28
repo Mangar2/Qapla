@@ -17,9 +17,7 @@
  * @copyright Copyright (c) 2025 Volker Böhm
  * @Overview
  * Implements a transposition table for chess
- * Each entry consists of two elements:
- * The first element stores the "best search" usually with the largest search depth.
- * The second element stores the most actual element and overwrites always.
+ * Each bucket holds two entries, see setEntry.
  */
 
 #pragma once
@@ -30,6 +28,8 @@
 #include <type_traits>
 #include <cassert>
 #include "ttentry.h"
+#include "search-config.h"
+#include "tunable.h"
 // #include "FileClass.h"
 
 using namespace std;
@@ -91,8 +91,16 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Sets a hash entry either to the primary entry (if better) or to 
-		 * the secondary always replace entry
+		 * Stores an entry in the bucket of the hash key. Both slots of a bucket are equal.
+		 * The same position is overwritten if the new value is exact, the old entry is from an earlier search, or the
+		 * new depth is at least the old depth minus ttSameKeyMargin; otherwise only a new move is kept.
+		 * A new position: the heavier entry of the bucket is kept, the lighter one is always replaced. Logically identical
+ * to the heavier entry in the first slot and an always replace second slot, only without moving entries.
+		 * SPRT against the former rule (a primary slot by depth and move, the displaced entry into an always replaced
+		 * secondary slot), 1.1-003: 3.2+0.01 H1 accepted after 7076 games, 13.5+0.07 H1 accepted after 8980 games,
+		 * 3min+1.5 H1 accepted after 3781 games, bounds -2/+3 each.
+		 * Tested 1.1-004, replacing the lighter entry only by an entry at least as heavy: 3.2+0.01 undecided after
+		 * 20000 games, 13.5+0.07 stopped undecided after 13155 games. Kept on dead/tt-replace-only-heavier.
 		 *
 		 * Shared between the search threads without any lock and without the lockless
 		 * xor scheme, by decision: both cost speed, and a torn entry costs nothing that is
@@ -106,40 +114,56 @@ namespace QaplaSearch {
 			hash_t hashKey, bool isPV, int32_t computedDepth, ply_t ply, Move move,
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, int32_t nullmoveThreat)
 		{
-			uint32_t index = computeEntryIndex(hashKey);
-			TTEntry& primary = getEntry(index);
-			TTEntry& secondary = getEntry(index + 1);
+			const uint32_t index = computeEntryIndex(hashKey);
+			TTEntry& first = getEntry(index);
+			TTEntry& second = getEntry(index + 1);
+			// Writes the new entry into the given slot; a slot that was empty or held an entry of an earlier search
+			// counts as one more entry of the current search (_numEntries, used for hashfull)
+			const auto store = [&](TTEntry& entry) {
+				if (entry.isEmpty() || entry.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
+				entry.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue,
+					alpha, beta, nullmoveThreat);
+				return uint32_t(&entry - &_tt[0]);
+			};
 
-			if (primary.isEmpty())
-			{
-				_numEntries++;
-				primary.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue, alpha, beta, nullmoveThreat);
-				return index;
-			}
-
-			bool samePrimaryHash = primary.hasHash(hashKey);
-
-			if (primary.isNewBetterForPrimary(_ageIndicator, samePrimaryHash, computedDepth, move, isPV))
-			{
-				if (!samePrimaryHash && secondary.isNewBetterForSecondary(_ageIndicator, samePrimaryHash, computedDepth, move, isPV)) 
-				{
-					// Logically equivalent to: secondary = new; swap(primary, secondary);
-					// This allows checking if secondary was from a previous search before overwriting.
-					// If so, we can safely increment _numEntries only once for secondary.
-					if (secondary.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
-					secondary = primary; 
+			TTEntry* same = first.hasHash(hashKey) ? &first : second.hasHash(hashKey) ? &second : nullptr;
+			if (same != nullptr) {
+				// A quiescence entry (depth -1) never overwrites an entry of the main search, not even its move
+				if (computedDepth < 0 && same->getComputedDepth() >= 0) {
+					return uint32_t(same - &_tt[0]);
 				}
-				primary.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue, alpha, beta, nullmoveThreat);
+				const bool newExact = positionValue > alpha && positionValue < beta;
+				if (newExact || same->isEntryFromFormerSearch(_ageIndicator)
+					|| computedDepth >= same->getComputedDepth() - tunable<SearchConfig::optimizeTT, "ttSameKeyMargin", 4, 0, 64>()) {
+					return store(*same);
+				}
+				if (!move.isEmpty()) {
+					same->setMove(move);
+				}
+				return uint32_t(same - &_tt[0]);
 			}
-			else if (!samePrimaryHash &&
-				secondary.isNewBetterForSecondary(_ageIndicator, secondary.hasHash(hashKey), computedDepth, move, isPV))
-			{
-				if (secondary.isEntryFromFormerSearch(_ageIndicator)) _numEntries++;
-				secondary.initialize(_ageIndicator, isPV, hashKey, computedDepth, ply, move, eval, positionValue, alpha, beta, nullmoveThreat);
+
+			if (first.isEmpty()) {
+				return store(first);
 			}
-			return index;
+			if (second.isEmpty()) {
+				return store(second);
+			}
+			// If both slots are occupied, replace the one with the lower weight (less valuable)
+			if (first.weight(_ageIndicator) <= second.weight(_ageIndicator)) {
+				return store(first); 
+			}
+			return store(second);
 		}
 
+		/**
+		 * Marks an entry found by a probe as used in the current search, so that its age counts from its last use.
+		 * Tested, 1.1-003 against 1.1-003 without this refresh on a read hit: SPRT 13.5+0.07 undecided after 20000
+		 * games, LLR 1.10, bounds -2/+3, 50.2 %. Kept, as it is part of 1.1-003; it could probably be removed.
+		 */
+		void touch(uint32_t index) {
+			_tt[index].updateEntryAgeIndicator(_ageIndicator);
+		}
 
 		/**
 		 * Prefetches the cache line holding the entry pair of a hash key. The key is

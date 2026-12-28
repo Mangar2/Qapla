@@ -107,6 +107,13 @@ namespace QaplaSearch {
 
 	struct SearchNode {
 
+		/**
+		 * Node type, set by the caller of the search of the node
+		 */
+		enum class NodeType {
+			PV, CUT, ALL, COUNT
+		};
+
 		enum class SearchFinding {
 			PV, NULL_WINDOW, PV_LMR, NORMAL, LMR, NULLMOVE, VERIFY, IID, SE,
 			AMOUNT
@@ -149,7 +156,7 @@ namespace QaplaSearch {
 		/**
 		 * Sets all variables from previous ply
 		 */
-		void setFromParentNode(MoveGenerator& position, const SearchNode& parentNode, value_t alpha, value_t beta, ply_t depth, bool isPVNode) {
+		void setFromParentNode(MoveGenerator& position, const SearchNode& parentNode, value_t alpha, value_t beta, ply_t depth, NodeType nodeType) {
 			pv.setEmpty(ply);
 			pv.setEmpty(ply + 1);
 			bestMove.setEmpty();
@@ -163,9 +170,8 @@ namespace QaplaSearch {
 			remainingDepthAtPlyStart = depth;
 			setWindowAtPlyStart(alpha, beta);
 			movesTried = 0;
-			_nodeType = childNodeType(parentNode._nodeType, isPVNode);
-			isVerifyingNullmove = parentNode.isVerifyingNullmove;
-			noNullmove = isVerifyingNullmove || parentNode.previousMove.isNullMove() || previousMove.isNullMove();
+			_nodeType = nodeType;
+			noNullmove = parentNode.previousMove.isNullMove() || previousMove.isNullMove();
 		}
 
 		/**
@@ -189,7 +195,7 @@ namespace QaplaSearch {
 			isImproving = from.isImproving;
 			sideToMoveIsInCheck = from.sideToMoveIsInCheck;
 			_nodeType = from._nodeType;
-			isVerifyingNullmove = from.isVerifyingNullmove;
+			ttPv = from.ttPv;
 			noNullmove = from.noNullmove;
 		}
 
@@ -201,10 +207,6 @@ namespace QaplaSearch {
 		 * Bug fix SPRT, the buggy 089 against 0.5.0-092 at 13.5+0.07 (Studio): stopped undecided after 23748 games,
 		 * bounds -2/+3, LLR -1.99; the fix stays.
 		 */
-		enum class NodeType {
-			PV, CUT, ALL, COUNT
-		};
-
 		struct VerificationSnapshot {
 			value_t eval;
 			value_t adjustedEval;
@@ -294,7 +296,6 @@ namespace QaplaSearch {
 			bestMove.setEmpty();
 			bestValue = -MAX_VALUE;
 			_nodeType = NodeType::PV;
-			isVerifyingNullmove = false;
 			noNullmove = true;
 			cutoff = Cutoff::NONE;
 			positionHash = position.computeBoardHash();
@@ -351,6 +352,7 @@ namespace QaplaSearch {
 			ttPv = isPVNode;
 			if (ttIndex == TT::INVALID_INDEX) return false;
 
+			ttPtr->touch(ttIndex);
 			const TTEntry entry = ttPtr->getEntry(ttIndex);
 			// The node is or ever was on the PV; the bit is sticky in the tt
 			ttPv = isPVNode || entry.isPV();
@@ -373,8 +375,8 @@ namespace QaplaSearch {
 			// bestMove = move;
 			if (!isPVNode) {
 				const auto cutoffValue = entry.getTTCutoffValue(alpha, beta, depth, ply);
-				// We ignore ttValue of 0 indicating repetetive draw
-				if (cutoffValue != NO_VALUE && cutoffValue != 0) {
+				// A stored 0 is a searched draw by rule below this position and cuts off like any value (see DRAW_VALUE)
+				if (cutoffValue != NO_VALUE) {
 					bestValue = cutoffValue;
 					return true;
 				}
@@ -432,12 +434,17 @@ namespace QaplaSearch {
 		inline bool reverseFutilityPruning(MoveGenerator& position) {
 			constexpr bool OPT = SearchConfig::optimizeFutility;
 			// Tested 0.5.0-028-3: 12 instead of 10: H1 accepted, bounds -3/+2, 16509 games, 50.33 %
-			if (tunable<OPT, "rfpDepthLimit", 12, 0, 24>() <= remainingDepth) return false;
+			// 1.1-023: 18, together with the flat part of the margin below, no pruning with the tt pv bit and the move loop
+			// futility on the reduced depth: SPRT 29+0.15 H1 accepted after 6065 games, bounds -2/+3. Each of the three alone
+			// (1.1-018 to 1.1-020): stopped undecided.
+			if (tunable<OPT, "rfpDepthLimit", 18, 0, 36>() <= remainingDepth) return false;
 			// We prune, if eval - margin is >= beta. This term prevents pruning below beta on negative futility margins.
 			if (adjustedEval < beta) return false;
 			if (adjustedEval - tunable<OPT, "rfpMargin", 0, -50, 50>() < beta) return false;
 			// We do not prune in PV nodes. 
 			if (isPVNode()) return false;
+			// Nor in a node that ever was on the PV (tt pv bit)
+			if (ttPv) return false;
 			// We do not prune, if we have a silent TT move, because silent TT moves are only available, if they have been in the search window before.
 			// Tested 0.5.0-028-3: without this line: undecided, bounds -3/+2, 20000 games, 50.10 %
 			if (!getTTMove().isEmpty() && !getTTMove().isCapture()) return false;
@@ -452,7 +459,14 @@ namespace QaplaSearch {
 			// Each influence carries its own coefficient. The depth term and the constant part are
 			// separate, so a run can change the slope without moving the whole line.
 			// Tested 0.5.0-028-3: 90 / 84 / 122 instead of 83 / 69 / 101: H1 accepted, bounds -3/+2, 15304 games, 50.39 %
-			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * remainingDepth
+			// From depth 4 on only 40 per ply: at 90 per ply the margin is out of reach for deep nodes.
+			// Tested 1.1-015, a smaller margin at low depth too (30 per ply + 20 - 60 improving): SPRT 29+0.15 H0 accepted after
+			// 1508 games. Tested 1.1-017, a larger one at low depth (45 per ply + 175 - 20 improving): SPRT 13.5+0.07 H0 accepted
+			// after 2161 games. Tested 1.1-024, never less than 100 above the null move margin: SPRT 13.5+0.07 H0 accepted after
+			// 1974 games. Bounds -2/+3.
+			constexpr ply_t STEEP_DEPTH = 4;
+			const value_t margin = tunable<OPT, "rfpDepthFactor", 90, 0, 180>() * std::min<ply_t>(remainingDepth, STEEP_DEPTH)
+				+ tunable<OPT, "rfpDeepFactor", 40, 0, 180>() * std::max<ply_t>(remainingDepth - STEEP_DEPTH, 0)
 				+ tunable<OPT, "rfpBase", 84, 0, 168>()
 				- tunable<OPT, "rfpImprovingBonus", 122, 0, 244>() * isImproving;
 			const bool doFutility = adjustedEval - margin >= beta;
@@ -471,11 +485,15 @@ namespace QaplaSearch {
 		 * 
 		 * @param position The current position
 		 * @param move The move to check (must be quiet, no capture/promotion/check)
+		 * @param reduction The late move reduction of the move
 		 * @return true if move should be pruned
 		 */
-		inline bool canPruneFutility(MoveGenerator& position, const Move& move) {
+		inline bool canPruneFutility(MoveGenerator& position, const Move& move, ply_t reduction) {
+			// The depth the move would be searched with, not the depth of the node: what the move can still gain
+			// depends on the search it gets.
+			const ply_t moveDepth = std::max<ply_t>(remainingDepth - reduction, 0);
 			// Only at low depths (more conservative than the reverse futility pruning)
-			if (SearchConfig::FUTILITY_DEPTH <= remainingDepth) return false;
+			if (SearchConfig::FUTILITY_DEPTH <= moveDepth) return false;
 			// Only after trying some moves first
 			if (movesTried < SearchConfig::FUTILITY_PRUNING_MIN_MOVE_NUMBER) return false;
 			
@@ -483,7 +501,7 @@ namespace QaplaSearch {
 			// More conservative margin because opponent will improve position. Coefficients of
 			// its own throughout, nothing here is derived from the reverse futility pruning margin.
 			constexpr bool OPT = SearchConfig::optimizeFutility;
-			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * remainingDepth
+			const value_t margin = tunable<OPT, "futDepthFactor", 43, 0, 86>() * moveDepth
 				+ tunable<OPT, "futBase", 80, 0, 160>()
 				+ tunable<OPT, "futImprovingMalus", 77, 0, 154>() * isImproving;
 			const value_t capturedPieceValue = position.getPieceValueForMoveSorting(
@@ -687,14 +705,13 @@ namespace QaplaSearch {
 		NodeType getNodeType() const { return _nodeType; }
 
 		/**
-		 * The type a child node gets from its parent. Available before setFromParentNode has run,
-		 * which is what the code above the move loop needs. The non PV child of a PV node is a cut
-		 * node (Knuth/Moore): the later moves of a PV node are expected to be
-		 * refuted. Up to 0.5.0-066 it was typed as an all node, which swapped cut and all nodes in
+		 * The opposite type (Knuth/Moore): the child of a cut node is an all node, the child of an all node a cut
+		 * node, the non PV child of a PV node a cut node - the later moves of a PV node are expected to be refuted.
+		 * Up to 0.5.0-066 the non PV child of a PV node was typed as an all node, which swapped cut and all nodes in
 		 * every subtree below (measured: the "cut" nodes failed high in 50 %, the "all" nodes in 72 %).
 		 */
-		static constexpr NodeType childNodeType(NodeType parentType, bool isPVNode) {
-			return isPVNode ? NodeType::PV : parentType == NodeType::CUT ? NodeType::ALL : NodeType::CUT;
+		NodeType oppositeNodeType() const {
+			return isCutNode() ? NodeType::ALL : NodeType::CUT;
 		}
 
 		/**
@@ -732,7 +749,6 @@ namespace QaplaSearch {
 		bool sideToMoveIsInCheck;
 		bool ttValueIsGreaterOrEqualBeta;
 		bool ttValueIsLessOrEqualAlpha;
-		bool isVerifyingNullmove;
 		bool isImproving;
 		value_t ttValue;
 		ply_t ttDepth;

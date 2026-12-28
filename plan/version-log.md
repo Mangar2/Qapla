@@ -2945,6 +2945,18 @@ nothing.
   games (LLR −1.92), continued to maxgames 30000: **H0 accepted after 22855 games**, LLR −2.95, W 6254 D 10223
   L 6378 (2026-12-09 22:31 – 2026-12-10 00:55).
 
+## 0.5.0-129 — null move only from eval >= beta - x * depth - y * improving + z
+
+Branch `dead/nullmove-margin`, on Qapla HCE 1.0 (release0.5). Proposed by Volker: the null move condition eval >= beta
+gets a margin that shrinks with the depth and when the position is improving (start values 5 / 20 / 130 cp, Stockfish's
+form, values of our own). Neutral at 0 / 0 / 0 (EPD 113104288 identical, also with optimizeNullmove = true).
+- CLOP (M4, 19.5+0.1, 8 engines, base 1.0, opponent the same binary at 0 / 0 / 0, 4 games a sample, seed/srand 113441):
+  stopped at sample 1855 of 2000 (no more movement): depth 5.00 (start 5, 1..9), improving 19.57 (20, 4..36), constant
+  74.1 (130, 30..230). Taken as 5 / 20 / 75: margin 70 cp at depth 1, below zero from depth 15.
+- EPD wmtest depth 18: 129714685 (1.0: 113104288).
+- SPRT 129 against Qapla HCE 1.0, 19.5+0.1 on the M4, 8 engines, bounds −2/+3, srand 113452: **H0 accepted after
+  9488 games**, LLR −2.95, W 2152 D 5059 L 2277 (2026-12-10 21:11 – 2026-12-11 12:58).
+
 ## Qapla HCE 1.0 and 1.0-time — the release candidates (Volker 2026-12-08)
 
 Engine name "Qapla HCE", release number 1.0: the play of 0.5.0-122 with Nalimov (126), Syzygy, Chess960
@@ -2961,3 +2973,464 @@ evaluation engine.
 - 2026-12-09 (Volker: 1.0 had not played anywhere yet): both tags moved to the commits with the Chess960 fix ad756fd
   (clear() rebuilds the castling rights mask) and ProbCut commented out - 1.0 = 5dbd2df on release0.5, 1.0-time =
   7d298fc on time-stretch; standard chess unchanged (EPD 113104288). Linux binaries rebuilt from the moved tags.
+
+## 1.0-005 — value 0 only for the draw by rule (bug fix, stopped)
+
+On 1.0-004. Volker's rule: no evaluation is 0, 0 stands for the repetition draw only, and that draw does not belong
+into the TT. (a) `CorrectionHistory::correct` returns ±1 (side of the uncorrected eval) instead of 0. (b) A node whose
+result is 0 is neither stored in the TT nor teaches the correction history.
+- EPD wmtest depth 18: 130440297 → 135192533, different.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 51207, the unchanged 1.0-004 as challenger against the
+  fix (bug fix rule): **stopped undecided by Volker after 15335 games**, LLR +2.61, W 4190 D 7095 L 4047 for 1.0-004
+  (2026-12-13 13:29 – 17:05). Reason: two more false zeros found - insufficient material and stalemate score 0 - and
+  (b) treated them as draws by rule as well. Followed by 1.0-006.
+
+## 1.0-006 — stalemate and insufficient material DRAW_VALUE, 0 never stored (bug fix, H0 for the fix)
+
+On 1.0-005. Stalemate and insufficient material score `DRAW_VALUE` instead of 0; the pv store and the root store skip
+a value 0 like the search node of 1.0-005; debug asserts `!= 0` in `Eval::eval` and `TT::setEntry`.
+- EPD wmtest depth 18: 135192533 → 135174129, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 73841, 1.0-004 as challenger against the fix:
+  **H1 accepted for 1.0-004 after 6763 games** (2026-12-13 17:29 – 19:04).
+- Cause found with Volker afterwards: the skips were a misreading of "0 does not enter the TT". Only the position of
+  the repetition or the fifty move rule itself must store nothing, and it never did (it returns in
+  `nonSearchingCutoff`). A node above that finds the draw has a searched result 0; since 1.0-005 such nodes stored no
+  entry at all, best move included. Followed by 1.0-007.
+
+## 1.0-007 — a searched 0 is stored and cuts off, only the draw by rule position itself stores nothing (bug fix, kept)
+
+On 1.0-006, replaces its store skips (Volker): the position where the repetition or the fifty move rule happens gets
+its 0 in `nonSearchingCutoff` and stores nothing, as before; a node above that finds the draw has a searched result 0,
+stores it like any value and the TT cutoff uses it (the exception for 0 in `probeTT` is gone); the correction history
+learns from it again. Kept from 005/006: the corrected eval is never 0, stalemate and insufficient material score
+`DRAW_VALUE`, assert in `Eval::eval`. Net change against 1.0-004: exactly these false zeros plus the cutoff on 0.
+- EPD wmtest depth 18: 130440297 → 133394104, different. 48 debug games without an assert.
+- SPRT on the M4 at 3.2+0.01, 8 engines, bounds −2/+3, srand 40619, 1.0-004 as challenger against the fix:
+  **H0 accepted for 1.0-004 after 8501 games** (2026-12-13 19:30 – 21:29). The fix stays.
+- SPRT on the M4 at tournament depth 19.5+0.1, 8 engines, bounds −2/+3, srand 62287, 1.0-004 as challenger against
+  the fix: **H0 accepted for 1.0-004 after 13048 games**, LLR −2.96, W 3000 D 6925 L 3123 for 1.0-004
+  (2026-12-13 21:30 – 2026-12-14 19:05). The fix stays.
+
+## 1.0-008 — root: only the first move gets a pv window at every depth; same-position replacement rule (stopped)
+
+On 1.0-007. At every root depth only the first root move is searched with a pv window (before: all root moves at
+depth <= 1). A new result for the same position replaces the stored one when it is exact and the old one is not, or
+when its depth + 2 per pv flag + 2 is at least the old depth + 2 per pv flag; otherwise it is discarded.
+- EPD wmtest depth 18: 133394104 → 138479314, different.
+- SPRT on the Studio at 202.3+0.68 (Linux 5 min + 1 s), 12 engines, Hash 32, bounds 0/+10, srand 90431, against
+  1.0-007: **stopped undecided by Volker after 796 games**, LLR −1.44, W 147 D 479 L 170 for 1.0-008
+  (2026-12-13 22:00 – 2026-12-14 06:30). Reason: the analysis behind it (points A–D, reuse of the tt when the same
+  position is searched twice) does not address the question; the long time control analysis restarts.
+
+## 1.1-001 — move count pruning separated from the late move reduction (reverted)
+
+Release 1.1, on 63d4c9b (Volker: separate move count pruning and LMR first, then tune the move count pruning).
+Before, a quiet move was skipped once its reduction exceeded the remaining depth (`lmr > depth`), so the pruning never
+started before move 9 and never in PV nodes above remaining depth 3. Now a quiet later move without check is skipped
+once `movesTried` reaches a threshold over the remaining depth - a monotone spline through depth 1 / 3 / 6 / 10 / 16
+in 1/16 moves - plus `mcpImprovingAdd` in an improving node; it reads neither the reduction nor the node type. The
+reduced search keeps at least depth 1, so a move the pruning keeps does not drop into the quiescence.
+- Start values fitted to where the coupled rule started in all nodes (176 / 208 / 320 / 480 / 720, improving 32);
+  EPD wmtest depth 18 133394104 → 122867495. A first form A + B · depth² was dropped unrun (Stockfish's form).
+- CLOP (Studio, 13.5+0.07, 12 engines, 5000 samples): 209.5 / 186.7 / 392.9 / 745.3 / 552.9, improving 63.8. Depth
+  16 set to 745 (the value of depth 10) instead of 553 - a threshold falling with depth would prune more where the
+  search is deepest. EPD 134721083.
+- **SPRT 1.1-001 against 63d4c9b** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  71933: **H0 accepted after 3427 games**, W 718 D 1862 L 847 (2026-12-16 13:59 – 16:35). Moved to
+  `dead/mcp-separated`, reverted on release1.1.
+
+## 1.1-002 — move count pruning redesigned: thresholds from a principle, improving bonus in proportion (postponed)
+
+Release 1.1, c315db3 on 63d4c9b, tuned values tagged 1.1-002. Redesign instead of 1.1-001's fit to the old values
+(Volker): a quiet later move without check is skipped once `movesTried` reaches a threshold over the remaining depth,
+a monotone spline through depth 1 / 3 / 6 / 10 / 16 in 1/16 moves, multiplied by (1024 + `mcpImprovingBonus`) / 1024
+in an improving node. Start values from the principle - a handful of moves next to the leaves, growing faster than
+the depth, beyond the number of legal moves from a middle depth on, twice the moves when improving: 4 / 10 / 24 /
+56 / 128 moves, bonus 1024. EPD wmtest depth 18 with the start values 126582351.
+- CLOP (Studio, 13.5+0.07, 12 engines, 5000 samples, 2026-12-17 05:52 – 21:08): 146.5 / 176.8 / 360.5 / 774.5 /
+  1372.9, bonus 1032.3; set to 146 / 177 / 361 / 774 / 1373 and 1032 (9 / 11 / 23 / 48 / 86 moves, twice when
+  improving). Checked against the idea: monotone, faster than the depth, beyond the legal moves from depth 10 on;
+  nothing adjusted. EPD 133542725 (different from the start values: active).
+- **SPRT 1.1-002 against 63d4c9b** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  52817: **H0 accepted after 2076 games**, LLR −2.95, W 432 D 1080 L 564 (2026-12-17 21:19 – 2026-12-18 01:37,
+  paused 22:33 – 01:19 for the branching measurements). Kept on release1.1 nevertheless, as agreed before the run
+  (Volker): the redesign counts only together with the planned change of the reduction of moves 2 to 8.
+- Postponed on 2026-12-18 (Volker): release 1.1 now works on the transposition table, the reduction of moves 2 to 8
+  is not next, and the version is weaker than its base. The three commits (redesign, tuned values, comment) were
+  taken off release1.1 and kept on the branch `parked/mcp-redesign-1.1-002` - not discarded, set aside.
+
+
+## 1.1-003 — transposition table: both slots of a bucket equal, the lighter entry is replaced (kept)
+
+Release 1.1, on the base without 1.1-002. Measured gap (`plan/release-1.1-tt-analysis.md`): once the table is
+overloaded, the old rule (a new entry with a move always takes the primary slot, the displaced one goes to an
+always-replace slot) loses the entries of the topmost nodes and the tree grows. New: every entry has a weight - 16 per
+ply of depth, +32 for pv entries; a new position replaces the lighter of the two slots; the same position is
+overwritten if the new value is exact, the old one is from an earlier search, or the new depth is at most 4 plies
+smaller; an entry used (read or written) neither in this nor in the previous search counts as empty (Volker). The
+quiescence stores nothing. Code behind switches (`optimizeTT`), all off: EPD identical (133394104); 1.1-003 EPD
+135712055 (active).
+- Preselection (base, WM positions, depth 32, nodes against the old rule, paired, 95 % range of the mean): bucket
+  layouts A 0.730, B 0.557, C 0.616 (20 positions); B over the loads with 40 positions: 4 MB 0.681 (0.543-0.855),
+  32 MB 0.679 (0.531-0.869), 512 MB 0.855 (0.593-1.232). Weights pv 0 / 32 / 128 / 384, move -64 / 0 / 256, bound
+  type -48 / 0 / +48, same position margin 0 / 4 / 8 / 64: the start values were best or not distinguishable.
+  Quiescence entries added nodes (B with them 1.34, without displacing 1.02 of B).
+- Game-like sequences (20 WM positions, 31 searches each, table kept between the moves, 32 MB): depth 24 B 0.989
+  (0.934-1.047) of the old rule; depth 28 (about 35 M nodes per move) **B 0.675 (0.627-0.727)**. Age: 8 plies off
+  for entries of the previous search 1.017 (0.947-1.092) of Volker's rule - no lever.
+- **SPRT 1.1-003 against the base** at 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 38261: **H1 accepted after
+  7076 games**, LLR 2.95, W 1958 D 3310 L 1808 (2026-12-19 00:35 – 02:12).
+- **SPRT 1.1-003 against the base** at tournament depth 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand
+  70913: **H1 accepted after 8980 games**, LLR 2.96, W 2118 D 4889 L 1973 (2026-12-19 00:33 – 07:27).
+- **SPRT 1.1-003 against the base** at 3 min + 1.5 s on Linux, 30 engines (Volker), bounds −2/+3, srand 91447:
+  **H1 accepted after 3781 games**, LLR 2.97, W 875 D 2164 L 742 (2026-12-19 06:57 – 2026-12-20 01:20).
+
+## 1.1-004 — transposition table: the lighter slot is replaced only by an entry at least as heavy (reverted)
+
+Release 1.1, on 1.1-003. One change: a new position takes the lighter of the two slots only if it weighs at least
+as much (layout C), otherwise it is dropped. Basis: game-like sequences (table kept between the moves, sum of the
+nodes of 31 searches, paired against 1.1-003's rule): depth 28 / 32 MB 0.921 (0.878-0.965, 40 sequences), depth 24
+0.927 (0.860-1.000), 4 MB depth 26 0.878 (0.827-0.931), 512 MB depth 28 1.009 (0.954-1.068). EPD 138611652.
+- SPRT 1.1-004 against 1.1-003 at 3.2+0.01 on the M4, 8 engines, bounds −2/+3, srand 64519: **undecided after 20000
+  games**, LLR −1.66, W 5290 D 9359 L 5351.
+- SPRT at 13.5+0.07 on the Studio, 12 engines, srand 27751: stopped without a decision after 13155 games, LLR −0.34,
+  W 2999 D 7154 L 3002 (32 MB is not overloaded at this time control, the run could not see the effect).
+- SPRT at 13.5+0.07 with Hash 1 for both (overloaded table), srand 55183: stopped without a decision after 8012 games,
+  LLR −2.29, W 1795 D 4331 L 1891.
+- SPRT at 3 min + 1.5 s on Linux, 30 engines, srand 18839: stopped after 245 games (Volker: the Studio runs all point
+  the same way, four days of Linux are not worth it).
+Fewer nodes per depth did not turn into strength. Moved to `dead/tt-replace-only-heavier`, reverted on release1.1.
+
+## 1.1-005 — quiescence stores its results in the transposition table, depth −1, without a move (kept)
+
+Release 1.1, on 1.1-003 (after the cleanup that removed the replacement variants, same behaviour). The quiescence
+stores its result at its three exits (stand pat cutoff, end of the capture loop, check evasion) with depth −1 and
+without a move: it does not try the tt move first (rejected in 0.4.0-057 and 0.5.0-021), and its captures must not
+replace the move of a main search entry. A quiescence entry never overwrites a main search entry of the same
+position, not even its move. The depth is stored with an offset of one so that −1 fits into the unsigned field; the
+quiescence probes with remaining depth −1. EPD wmtest depth 18: 131450394 (1.1-003: 135712055).
+- SPRT 1.1-005 against 1.1-003 at tournament depth on the Mac mini M6, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 60337: **H1 accepted after 18242 games**, LLR 2.95, W 4260 D 9874 L 4108 (2026-12-21 18:41 – 2026-12-22
+  08:02).
+
+## 1.1-006 — node types fixed: reduced LMR child cut, null move child all, singular verification of a PV node all (kept)
+
+Release 1.1, on 1.1-005 plus the refactoring that makes the node type a parameter of every search call (07b5e4c,
+node count identical to 1.1-005). Bug fix of the node types (Knuth/Moore, as the target assigns them): a reduced
+later move is expected to be refuted, its child is a cut node whatever the parent is (before: the opposite of the
+parent, so the reduced moves of a cut node led to all nodes); the child of the null move is an all node (before:
+the opposite of the parent); the singular verification of a PV node is an all node (before: cut; tried alone as
+0.5.0-068, H0). The null move verification keeps the node's own type. EPD wmtest depth 18: 129188936 (1.1-005:
+131450394). The refactoring costs 1.0 % speed (Studio, 50 positions depth 19, one thread, 4 rounds all 0.8-1.3 %).
+- Bug fix SPRT, the buggy version (07b5e4c, old types) as challenger against 1.1-006 at tournament depth on the Mac
+  mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 41729: **H0 accepted after 7889 games**, LLR −2.95, W 1778
+  D 4206 L 1905 for the buggy version (2026-12-22 12:54 – 18:39). The fix stays.
+
+## 1.1-007 — null move verification runs the move loop of negaMax, negaMaxPreSearch removed (kept)
+
+Release 1.1, on 1.1-006. The verification searches the node again with the move loop of negaMax - pruned, reduced,
+with its tt entry and the history updates (the part after the loop is storeMoveLoopResult, used by both) - instead of
+its own loop with every move at full depth and no tt entry, whose subtree filled the tt with values a normal search
+of the same positions would not find. The node checks before the loop are not repeated (Volker's reason for the
+separate function: they were made for the node already), so no null move at the node itself. EPD wmtest depth 18:
+131828121 (1.1-006: 129188936).
+- Bug fix SPRT, 1.1-006 as challenger against 1.1-007 at 11.2+0.05 on the Mac mini, 10 engines, bounds −2/+3, srand
+  72851: **H0 accepted after 15519 games**, LLR −2.96, W 3413 D 8577 L 3529 for 1.1-006 (2026-12-22 20:05 –
+  2026-12-23 07:22). The fix stays.
+- Bug found afterwards (2026-12-23), in 1.1-007 to 1.1-010: the second `probeTT` of the verification cleared the eval of
+  the node when the tt had no entry; its tt entry was stored without eval and the correction history learned nothing.
+  Rare (30 of 120847 stores in a traced search). Fixed on release1.1 without an SPRT (Volker: the effect is too small).
+
+## 1.1-008 — LMR divisors of cut and all nodes retuned for the fixed node types: cut 243, all 261 (kept)
+
+Release 1.1, on 1.1-007 (Volker: base 1.1-007, expecting it to win its bug fix SPRT). The divisors were tuned on the
+old node types (0.5.0-069: cut 207, all 280). CLOP on 1.1-006 at tournament depth, 13.5+0.07 on the Studio, 12
+engines, 3000 samples, ranges cut 133-300 / all 180-380: cut 242.5, all 260.5, rounded, no correction (PV 620 > tt pv
+432 > all > cut stays). EPD wmtest depth 18: 109270830 (1.1-007: 131828121).
+- SPRT 1.1-008 against 1.1-007 at 13.5+0.07 on the Studio, 12 engines, bounds −2/+3, srand 19463: **H1 accepted
+  after 6164 games**, LLR 2.96, W 1367 D 3560 L 1237 (2026-12-22 23:41 – 2026-12-23 04:23).
+
+## 1.1-009 — tt entry with the eval only, written as soon as the static eval is computed (reverted)
+
+Release 1.1, on 1.1-008. A node cut before its move loop stored nothing; now its eval goes into the tt at once, as an
+entry without a value (the free fourth value of the precision bits), with the lowest weight and never over an entry
+with a value. It replaces the lighter entry of the bucket. EPD wmtest depth 18: 103940001 (1.1-008: 109270830).
+- SPRT 1.1-009 against 1.1-008 at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3, srand 27581:
+  **H0 accepted after 18593 games**, LLR −2.96, W 3766 D 10951 L 3876 (2026-12-23 07:25 – 21:26).
+- Why (`plan/release-1.1-tt-analysis.md`): such an entry saves only an eval, in games 6.8 % of all evals, and all evals
+  together take about 13 % of the time; it searches 1.2 % fewer nodes per second than 1.1-008.
+Moved to `dead/tt-eval-only`, reverted on release1.1. With the eval fix of 1.1-007 release1.1 now has EPD 109372292;
+without that fix it is identical with 1.1-008.
+
+## 1.1-010 — tt entry with the eval only, only into free slots (not taken over)
+
+Variant of 1.1-009 on its own branch `tt-eval-only-free-slots` (Volker): the entry goes into an empty slot or replaces
+an entry used neither in this nor in the previous search, otherwise it is not stored. EPD wmtest depth 18: 101927969
+(1.1-009: 103940001, 1.1-008: 109270830).
+- SPRT 1.1-010 against 1.1-008 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 64187:
+  **undecided**, stopped after 19208 games (Volker), LLR −1.36, W 4077 D 11011 L 4120 (2026-12-23 08:30 – 22:19).
+- Why (`plan/release-1.1-tt-analysis.md`): in games 74 % of these entries find no free slot, 2.8 % of the evals are
+  saved, at most 0.4 % of the time.
+The best version stays 1.1-008 with the eval fix of the null move verification (release1.1).
+
+## 1.1-011 — the first later moves of cut and all nodes reduced more, move count pruning unchanged (reverted)
+
+Release 1.1, on 1.1-008 with the eval fix of the null move verification. Gap: with a neutral history the target reduces
+moves 2 to 6 by 7 to 9 plies in cut and 3 to 5 plies in all nodes, Qapla by 0 to 2. Volker: close about half of it. Moves
+2 to 6 get 3.5 plies more in cut and 1.75 plies more in all nodes, fading out to move 12; not in PV and tt pv nodes,
+quiet moves only, added before the cut at 0 (a good history takes it back), never below depth 0. computeLMR returns two
+reductions: move count and SEE pruning keep the one of today, only the search reads the larger one. With the extra at 0
+the node count is identical (109372292); EPD wmtest depth 18: 95134876.
+- SPRT 1.1-011 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds
+  −2/+3, srand 35603: **H0 accepted after 1733 games**, LLR −2.95, W 328 D 946 L 459 (2026-12-23 22:55 – 2026-12-24
+  00:10).
+- Volker, before the run: if half of the distance does not win, the full distance will not either. The separation from
+  the move count pruning was node-identical here, so this result is about the stronger reduction alone.
+Moved to `dead/lmr-early-moves`, reverted on release1.1.
+
+## 1.1-012 — losing captures reduced like quiet moves (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test the losing captures again how the target does it, after the node type fix of
+1.1-006). The target reduces a capture by the formula of the quiet moves, less for a more valuable captured piece; Qapla
+reduces a losing capture by 1 ply from the fourth move on. One change: a losing capture from the fourth move on gets the
+reduction of a quiet move without the history term, less 0.2 plies per 100 cp of the captured piece, at least 1 ply.
+Captures that do not lose are still not reduced. EPD wmtest depth 18: 104258985 (base 109372292).
+- SPRT 1.1-012 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds
+  −2/+3, srand 50227: **H0 accepted after 11360 games**, LLR −2.96, W 2335 D 6574 L 2451 (2026-12-24 04:01 – 12:12).
+Kept on `dead/lmr-losing-captures-quiet`.
+
+## 1.1-013 — null move only in cut nodes (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
+tries the null move only where the node is expected to fail high; Qapla in cut and all nodes. One change: no null move in
+all nodes. The target's shallower search after a null move that failed just below beta is not part of it. EPD wmtest
+depth 18: 118752009 (base 109372292).
+- SPRT 1.1-013 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds
+  −2/+3, srand 81649: **H0 accepted after 2024 games**, LLR −2.96, W 361 D 1178 L 485 (2026-12-24 04:01 – 05:32).
+Kept on `dead/nullmove-cut-nodes`.
+
+## 1.1-014 — internal iterative reduction only in PV and cut nodes (not taken over)
+
+On 1.1-008 with the eval fix (Volker: test again how the target does it, after the node type fix of 1.1-006). The target
+leaves the all nodes out and reduces PV and cut nodes without a tt move, from the same depth on as Qapla; Qapla reduces
+every node. One change: no reduction in all nodes. EPD wmtest depth 18: 181914539 (base 109372292).
+- SPRT 1.1-014 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  23993: **H0 accepted after 1843 games**, LLR −2.95, W 327 D 1061 L 455 (2026-12-24 04:02 – 05:15).
+- The same answer as before the node type fix (0.5.0-070 cut nodes only, H0; 0.5.0-075). Kept on
+  `dead/iir-not-all-nodes`.
+
+## 1.1-015 — reverse futility flatter and deeper (not taken over)
+
+On 1.1-008 with the eval fix. Gap: at remaining depth 12 the target ends 24 % of its nodes by this pruning, Qapla 9 %, from
+14 on none. One change: margin 30 per ply + 20 − 60 when improving instead of 90 / 84 / 122, up to depth 17 instead of 11.
+EPD wmtest depth 18: 54597224 (base 109372292).
+- SPRT 1.1-015 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  36913: **H0 accepted after 1508 games**, LLR −2.95, W 285 D 803 L 420 (2026-12-24 23:28 – 2026-12-25 00:27).
+- Volker: the null move acts on the same idea and lets the opponent answer first, so the margins must differ clearly. Here
+  the pruning asked for less than the null move at depth 1 (50 against 70 cp above beta) and for 15 cp more at depth 2.
+Kept on `dead/rfp-flat`.
+
+## 1.1-016 — 1.1-015 plus the tt entry with the eval only in free slots (not taken over)
+
+On 1.1-015 (Volker: the pair may win although the pruning alone does not). More nodes end before their move loop, so more of
+them leave nothing but their eval; the entries are those of 1.1-010. EPD wmtest depth 18: 53703873 (1.1-015: 54597224).
+- SPRT 1.1-016 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 48479: **H0 accepted after 1322 games**, LLR −2.96, W 228 D 729 L 365 (2026-12-24 23:29 – 2026-12-25 00:27).
+Kept on `dead/rfp-flat-tt-eval-only`.
+
+## 1.1-017 — reverse futility margin tied to the null move margin (not taken over)
+
+On 1.1-008 with the eval fix. Idea (Volker): this pruning and the null move act on the same condition, but the null move lets
+the opponent answer first; that answer must be worth clearly more than a few centipawns. The margin is the one the null move
+needs (75 − 5 per ply − 20 improving) plus 100 + 50 per ply, up to depth 17: larger than the tuned margin at depth 0 and 1,
+and at every low depth when improving, smaller above. EPD wmtest depth 18: 143836572 (base 109372292).
+- SPRT 1.1-017 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 95317: **H0 accepted after 2161 games**, LLR −2.95, W 396 D 1245 L 520 (2026-12-25 00:08 – 01:46).
+Kept on `dead/rfp-above-nullmove`.
+
+## 1.1-018 — reverse futility margin flat above depth 4 (not taken over)
+
+On 1.1-008 with the eval fix. The tuned margin (90 per ply + 84 − 122 improving) stays up to depth 4, above it 40 per ply
+instead of 90, up to depth 17 instead of 11: only the deep part of 1.1-015. EPD wmtest depth 18: 106816895 (base 109372292).
+- SPRT 1.1-018 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 61547: **undecided**, stopped after 3227 games, LLR 0.23, W 695 D 1850 L 682 (2026-12-25 00:27 – 02:46), to free the
+  machine for 1.1-021. The state file is kept, the run can be continued.
+Branch `rfp-deep-flat`.
+
+## 1.1-019 — no reverse futility pruning in nodes with the tt pv bit (not taken over)
+
+On 1.1-008 with the eval fix. The target prunes this way in no node that is or ever was on the PV; Qapla only leaves out the PV
+nodes. One line. EPD wmtest depth 18: 109533784 (base 109372292).
+- SPRT 1.1-019 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  73861: **undecided**, stopped after 5060 games, LLR 0.42, W 1096 D 2892 L 1072 (2026-12-25 00:29 – 03:46), to free the
+  machine for 1.1-023. The state file is kept, the run can be continued.
+Branch `rfp-not-ttpv`.
+
+## 1.1-021 — null move search two plies shallower (not taken over)
+
+On 1.1-008 with the eval fix. The constant of the null move reduction 4895 instead of 2847 (in 1/1024 plies); the target
+reduces by about three plies more than Qapla. EPD wmtest depth 18: 94491706 (base 109372292).
+- SPRT 1.1-021 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 58913: **undecided**, stopped after 3455 games, LLR 0.35, W 736 D 2003 L 716 (2026-12-25 02:47 – 05:16), to free the
+  machine for 1.1-022. The state file is kept, the run can be continued.
+Branch `nullmove-r-plus2`.
+
+## 1.1-020 — move loop futility pruning on the reduced depth (not taken over)
+
+On 1.1-008 with the eval fix. The futility pruning of the move loop takes the depth the move would be searched with (after its
+late move reduction) instead of the depth of the node, for the limit (below 7) and for the margin, as the target does. EPD
+wmtest depth 18: 93977214 (base 109372292).
+- SPRT 1.1-020 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 40127: **undecided**, stopped after 5981 games, LLR 0.69, W 1261 D 3494 L 1226 (2026-12-25 01:47 – 06:18), to free
+  the machine for 1.1-024; the change is part of 1.1-023. The state file is kept, the run can be continued.
+Branch `futility-reduced-depth`.
+
+## 1.1-022 — tt pv bit handed down on a fail low (not taken over)
+
+On 1.1-008 with the eval fix. A node that fails low below a parent with the tt pv bit (or a PV parent) stores the bit in its own
+tt entry, as the target does; such nodes are reduced less later. EPD wmtest depth 18: 112038295 (base 109372292).
+- SPRT 1.1-022 against 1.1-008 with the eval fix at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3,
+  srand 67409: **undecided**, stopped after 3522 games, LLR 0.05, W 738 D 2051 L 733 (2026-12-25 05:17 – 07:49), because
+  1.1-023 had become the best version.
+Branch `ttpv-inherited`.
+
+## 1.1-023 — deep flat reverse futility, not with the tt pv bit, move loop futility on the reduced depth (kept)
+
+1.1-018, 1.1-019 and 1.1-020 together, on 1.1-008 with the eval fix: reverse futility margin as tuned up to depth 4 and 40 per
+ply above, up to depth 17 instead of 11; no reverse futility in nodes with the tt pv bit; move loop futility with the reduced
+depth of the move. EPD wmtest depth 18: 95100350 (base 109372292).
+- SPRT 1.1-023 against 1.1-008 with the eval fix at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand
+  86243: **H1 accepted after 6065 games**, LLR 2.97, W 1349 D 3500 L 1216 (2026-12-25 03:47 – 07:45).
+- Each part alone was stopped undecided; which part carries the package is open.
+Merged into release1.1. Best version from here on.
+
+## 1.1-024 — reverse futility margin at least 100 above the null move margin (not taken over)
+
+On 1.1-008 with the eval fix. The hint of 1.1-017 alone: the tuned margin stays, but is never less than 100 cp above the
+margin the null move needs. It changes only the low depths, above all when improving. EPD wmtest depth 18: 143779066 (base
+109372292).
+- SPRT 1.1-024 against 1.1-008 with the eval fix at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3,
+  srand 24971: **H0 accepted after 1974 games**, LLR −2.96, W 359 D 1127 L 488 (2026-12-25 06:17 – 07:46). In the first
+  minute the ended run of 1.1-020 still played on the same machine.
+Kept on `dead/rfp-floor-above-nullmove`.
+
+## 1.1-025 — null move search two plies shallower, on 1.1-023 (not taken over)
+
+On 1.1-023. The change of 1.1-021 on the new base. EPD wmtest depth 18: 91670104 (1.1-023: 95100350).
+- SPRT 1.1-025 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 31957: **undecided**, stopped by Volker after 903
+  games, LLR −0.04, W 195 D 513 L 195 (2026-12-25 07:47 – 08:23): all three machines tune the reverse futility margin now.
+Branch `nullmove-r-plus2-on-023`.
+
+## 1.1-026 — reverse futility margin 25 per ply above depth 4 (not taken over)
+
+On 1.1-023. 25 instead of 40 per ply. EPD wmtest depth 18: 95198712 (1.1-023: 95100350).
+- SPRT 1.1-026 against 1.1-023 at tournament depth on the Studio, 13.5+0.07, 12 engines, bounds −2/+3, srand 77291: **undecided**, stopped by Volker after 767
+  games, LLR −0.18, W 149 D 461 L 157 (2026-12-25 07:48 – 08:23): all three machines tune the reverse futility margin now.
+Branch `rfp-deep-25`.
+
+## 1.1-027 — move loop futility up to a reduced depth of 11 (not taken over)
+
+On 1.1-023. 11 instead of 6. EPD wmtest depth 18: 91408429 (1.1-023: 95100350).
+- SPRT 1.1-027 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 53299: **undecided**, stopped by Volker after 786
+  games, LLR 0.01, W 172 D 443 L 171 (2026-12-25 07:50 – 08:23): all three machines tune the reverse futility margin now.
+Branch `futility-limit-12`.
+
+## 1.1-028 — reverse futility margin as a spline, values tuned on Linux (not taken over)
+
+On 1.1-023. The new shape of the margin described under 1.1-030. Values of the CLOP on Linux (2026-12-25, 5000 samples, seed
+38917), only rounded: rfpDepth0 87, rfpDepth4 434, rfpDepth17 1001, rfpImproving 136, rfpImprovingDepth 2,
+rfpNoTTHitDepth 1, rfpCorrection 418. EPD wmtest depth 18: 96057027 (1.1-023: 95100350).
+- SPRT 1.1-028 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 71843:
+  **H0 accepted after 12045 games**, LLR −2.97, W 2506 D 6915 L 2624 (2026-12-25 23:37 – 2026-12-26 07:27).
+Kept on `dead/rfp-spline-set-linux`.
+
+## 1.1-029 — reverse futility margin as a spline, values tuned on the Studio (not taken over)
+
+On 1.1-023. The new shape of the margin described under 1.1-030. Values of the CLOP on the Studio (2026-12-25, 5000 samples,
+seed 64403), only rounded: rfpDepth0 64, rfpDepth4 474, rfpDepth17 923, rfpImproving 133, rfpImprovingDepth 15,
+rfpNoTTHitDepth −1, rfpCorrection 349. EPD wmtest depth 18: 101525347 (1.1-023: 95100350).
+- SPRT 1.1-029 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 26519:
+  **undecided after 20000 games** (the limit), LLR 0.40, W 4199 D 11637 L 4164 (2026-12-25 23:37 – 2026-12-26 12:34).
+Branch `rfp-spline-set-studio`.
+
+## 1.1-030 — reverse futility margin as a spline, values tuned on the Mac mini (not taken over)
+
+On 1.1-023. The margin is a monotone spline through the depths 0, 4 and 17, less when improving (fixed and per ply) and
+without a tt hit (per ply), more the more the correction history changed the eval. Values of the CLOP on the Mac mini
+(2026-12-25, 5000 samples, seed 90217), only rounded: rfpDepth0 66, rfpDepth4 465, rfpDepth17 983, rfpImproving 86,
+rfpImprovingDepth 9, rfpNoTTHitDepth 7, rfpCorrection 539. EPD wmtest depth 18: 105278608 (1.1-023: 95100350).
+- SPRT 1.1-030 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 48067:
+  **H0 accepted after 8381 games**, LLR −2.96, W 1697 D 4866 L 1818 (2026-12-25 23:37 – 2026-12-26 05:37).
+Kept on `dead/rfp-spline-set-mini`.
+
+## 1.1-031 — reverse futility margin 10 per ply smaller when improving (H1 not confirmed, not taken over)
+
+On 1.1-023, one change: when improving the margin loses 122 + 10 per ply instead of 122. EPD wmtest depth 18: 96663969
+(1.1-023: 95100350).
+- SPRT 1.1-031 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 90371:
+  **H1 accepted after 9502 games**, LLR 2.95, W 2073 D 5491 L 1938 (2026-12-26 05:39 – 12:29).
+One of many similar tries at this margin (1.1-015 to 1.1-031), so it was played again with new opening seeds, the games of the
+first run not counted in:
+- Studio, 11.6+0.06, 12 engines, srand 36947: **undecided**, ended by Volker after 18220 games, LLR 0.41, W 3827 D 10601 L 3792
+  (2026-12-26 15:29 – 2026-12-27 03:16).
+- Mac mini, 11.2+0.05, 10 engines, srand 58213: **undecided after 20000 games** (the limit), LLR −2.73, W 4182 D 11535 L 4283
+  (2026-12-26 15:27 – 2026-12-27 05:51); it was still running when Volker decided.
+The H1 was not confirmed; Volker decided on 2026-12-27 not to take it over. 1.1-023 stays the best version. Kept on
+`dead/rfp-improving-per-ply`.
+
+## 1.1-032 — late move reduction reads all three histories, with a shift per node type (not taken over)
+
+On 1.1-023 with the move count pruning on values of its own and the tt pv fix at split points (both node-identical). The
+history term of the reduction is (shift − history) / divisor instead of the butterfly value alone; the history is the weighted
+mean of the butterfly and both continuation histories, as in the move ordering. New as well: a quiet move is not reduced into
+the quiescence search. Values of the CLOP on Linux (2026-12-26/27, 5000 samples, seed 40823), only rounded: shift cut 1670,
+all 4050, PV −4250, divisor 1380. No move is reduced more in a PV node than elsewhere. EPD wmtest depth 18: 84484782
+(1.1-023: 95100350).
+- SPRT 1.1-032 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 60427:
+  **H0 accepted after 4813 games**, LLR −2.96, W 942 D 2804 L 1067 (2026-12-27 12:12 – 15:20).
+The opponent in the CLOP was the same code with shift 0 and divisor 1260, not 1.1-023. This starting form, the common history
+together with the floor above the quiescence, has not been measured against 1.1-023. Kept on `dead/lmr-history-term-set-linux`.
+
+## 1.1-033 — the history term of 1.1-032 with the values of the CLOP on the Studio (no result, ended)
+
+Same code as 1.1-032, values of the second, independent CLOP (Studio, 2026-12-27, 5000 samples, seed 67291), only rounded:
+shift cut 2370, all 2850, PV −3890, divisor 1000. EPD wmtest depth 18: 89552333 (1.1-023: 95100350).
+- SPRT 1.1-033 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 74819:
+  **undecided**, ended by Volker after 7052 games, LLR −0.71, W 1458 D 4110 L 1483 (2026-12-27 16:18 – 20:51), to make room for
+  1.1-034.
+Not taken over. Kept on `lmr-history-term-set-studio`.
+
+## 1.1-034 — own reduction for cut nodes, as strong as in the reference (reverted)
+
+On 1.1-023 with the move count pruning on values of its own and the tt pv fix at split points (both node-identical). Cut nodes
+have a reduction of their own; PV and all nodes keep the common one. In a cut node every move from the second one on is reduced:
+the exceptions for early moves, good and losing captures and checks are gone. The history term is (shift − history) / divisor
+with the weighted mean of all three histories; captures count as 0. A search of depth 0 always remains. Futility and SEE pruning
+still read the common reduction. Shift 10000 and divisor 500, chosen so that the mean reduction is that of the reference (quiet
+moves 8.3 plies against 8.5, captures 6.2 against 7.4, checks 7.5 against 8.0). EPD wmtest depth 18: 227534369
+(1.1-023: 95100350).
+- SPRT 1.1-034 against 1.1-023 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 52963:
+  **H0 accepted after 1008 games**, LLR −2.95, W 175 D 518 L 316 (2026-12-27 20:52 – 21:32).
+Kept on `dead/lmr-cut-nodes-reference-values`. The two CLOPs of the shift and the divisor (branches `lmr-cut-nodes` and
+`lmr-cut-nodes-floor`) were still running at that time.
+
+## 1.1-035 — own reduction for cut nodes with the values of the CLOP (H1, not taken over in this form)
+
+Same code as 1.1-034 except that a cut node may reduce a move straight into the quiescence. Every later move of a cut node is
+reduced, captures and checks included; the history term is (shift − history) / divisor with the weighted mean of all three
+histories, captures count as 0. Values of the CLOP on Linux, ended at 2625 of 5000 samples (shift −497, divisor 516), rounded:
+shift −500, divisor 520. EPD wmtest depth 18: 96994339 (1.1-023: 95100350).
+- SPRT 1.1-035 against 1.1-023 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 31847: **H1 accepted
+  after 15491 games**, LLR 2.95, W 3373 D 8882 L 3230 (2026-12-28 02:56 – 13:01).
+Merged into release1.1 and taken out again on the same day (Volker): the separate function for cut nodes was made for the tests
+only. The idea is to be integrated into the common reduction and has to win again there. 1.1-023 stays the best version. Kept on
+`lmr-cut-nodes`.
+
+## 1.1-036 — as 1.1-035, but a search of depth 0 always remains (without result)
+
+Values of the finished CLOP on the Mac mini (5000 samples): shift −100, divisor 530. EPD wmtest depth 18: 99013177
+(1.1-023: 95100350).
+- SPRT 1.1-036 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 63841:
+  **undecided**, ended by Volker after 6340 games, LLR 1.68, W 1377 D 3667 L 1299 (2026-12-28 10:35 – 15:09): the separate
+  function for cut nodes is not taken over anyway, see 1.1-035.
+Kept on `lmr-cut-nodes-floor`.

@@ -67,7 +67,8 @@ namespace QaplaSearch {
 		value_t checkForGameEnd(MoveGenerator& board, ply_t ply) {
 			value_t bestValue = -MAX_VALUE;
 			if (moveList.getTotalMoveAmount() == 0) {
-				bestValue = 0;
+				// A stalemate is a draw of the position, not a draw by rule: DRAW_VALUE, not 0 (see DRAW_VALUE)
+				bestValue = DRAW_VALUE;
 				if (board.isInCheck()) {
 					bestValue = -MAX_VALUE + ply;
 				}

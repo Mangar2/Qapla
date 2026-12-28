@@ -84,7 +84,7 @@ namespace {
 				resolveCaptures(position, negateWdl(beta), negateWdl(alpha));
 			position.undoMove(move, snapshot);
 			// undoMove does not restore the attack masks, and the move generation of the caller
-			// reads them - see the note at the end of negaMaxPreSearch in search.cpp.
+			// reads them.
 			position.computeAttackMasksForBothColors();
 
 			if (!replyValue) return std::nullopt;

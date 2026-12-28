@@ -68,6 +68,9 @@ bool Search::checkEvalReleatedCutoffsAndSetEval(MoveGenerator& position, SearchS
 	}
 	if (node.adjustedEval == NO_VALUE) {
 		if (node.eval == NO_VALUE) {
+			// Tested 1.1-009, storing the eval at once as a tt entry with the eval only: SPRT 13.5+0.07 H0 accepted after
+			// 18593 games, bounds -2/+3. Only into free slots (1.1-010): SPRT 11.2+0.05 undecided after 19208 games.
+			// Kept on dead/tt-eval-only and tt-eval-only-free-slots.
 			node.eval = Eval::eval(position, &_pawnTT);
 		}
 		// The static eval as the search has taught it for this pawn structure, material and previous move, see CorrectionHistory
@@ -313,9 +316,16 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 		result = false;
 	}
 	*/
-	else if (node.adjustedEval < node.beta) {
+	// The null move only from a margin above beta, shrinking with the depth and when the position is improving:
+	// eval >= beta - x * depth - y * improving + z, 5 / 20 / 75 from a CLOP (0 / 0 / 0 is the former eval >= beta).
+	// SPRT 0.5.0-129 against Qapla HCE 1.0 at 19.5+0.1: H0 accepted after 9488 games, bounds -2/+3. Taken into 1.0-003
+	// for the long time control: at 5 min + 1 s against Carp and Vajolet2 it recovered part of the loss (Volker).
+	else if (node.adjustedEval < node.beta
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalDepth", 5, 0, 20>() * depth
+		- tunable<SearchConfig::optimizeNullmove, "nullmoveEvalImproving", 20, 0, 80>() * node.isImproving
+		+ tunable<SearchConfig::optimizeNullmove, "nullmoveEvalConst", 75, 0, 400>()) {
 		return false;
-	} 
+	}
 	else if (position.getMaterialValue(position.isWhiteToMove()).midgame() + MaterialBalance::PAWN_VALUE_MG < node.beta) {
 		result = false;
 	}
@@ -325,6 +335,7 @@ bool Search::isNullmoveReasonable(MoveGenerator& position, SearchNode& node, ply
 	else if (node.noNullmove) {
 		result = false;
 	}
+	// Tested 1.1-013, the null move only in cut nodes: SPRT 13.5+0.07 H0 accepted after 2024 games, bounds -2/+3.
 	else if (!position.sideToMoveHasQueenRookBishop(position.isWhiteToMove())) {
 		result = false;
 	}
@@ -377,8 +388,9 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 
 	childNode.doMove(position, Move::NULL_MOVE);
 	// isNullmoveCutoff is only reached from an INNER node, see checkEvalReleatedCutoffsAndSetEval
+	// The null move is expected to fail high here, so its child is expected to fail low: an all node
 	node.bestValue = -searchChild<SearchRegion::INNER>(
-		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1);
+		position, stack, -node.beta, -node.beta + 1, depth - R - 1, ply + 1, NodeType::ALL);
 
 	WhatIf::whatIf.moveSearched(position, _computingInfo, stack, Move::NULL_MOVE, depth - R - 1, ply, node.bestValue, "null");
 	childNode.undoMove(position);
@@ -387,10 +399,29 @@ bool Search::isNullmoveCutoff(MoveGenerator& position, SearchStack& stack, ply_t
 	// A cutoff is verified by a search of the node itself from a minimum depth on
 	if (isCutoff && depth - R - 1 >= 0 && depth >= tunable<OPT, "nullmoveVerifyDepth", 10, 0, 20>()) {
 		position.computeAttackMasksForBothColors();
-		// The verification searches this node again and overwrites its state, see VerificationSnapshot
+		// The verification searches this node again at the depth of the null move search and overwrites its state, see
+		// VerificationSnapshot. It runs the move loop of negaMax - pruned, reduced, with its tt entry - but none of the
+		// node checks before it: they were made for this node already, and the null move must not be tried again, the
+		// side to move has to play a real move first. Below that move null moves are allowed again (0.5.0-094 searched
+		// the whole subtree without them, 0.5.0-138 removed it as a bug, Volker 2026-12-12).
+		// Before 1.1-007 it was a loop of its own with every move at full depth and no tt entry, so its subtree filled the
+		// tt with values a normal search of the same positions would not find. Bug fix SPRT, the old loop as challenger:
+		// 11.2+0.05 H0 accepted after 15519 games, bounds -2/+3; the fix stays.
 		const auto snapshot = node.saveBeforeVerification();
-		const auto verify = negaMaxPreSearch(position, stack, node.alpha, node.beta, depth - R - 1, ply);
-		node.isVerifyingNullmove = false;
+		const ply_t verifyDepth = depth - R - 1;
+		node.setFromParentNode(position, stack[ply - 1], node.alpha, node.beta, verifyDepth, node.getNodeType());
+		// setFromParentNode clears the eval of the node; it is the same position, and the move loop needs it
+		node.adjustedEval = snapshot.adjustedEval;
+		node.isImproving = snapshot.isImproving;
+		node.probeTT(false, node.alpha, node.beta, verifyDepth, ply);
+		// probeTT clears the eval when the tt has no entry; the tt entry and the correction history below need it
+		node.eval = snapshot.eval;
+		computeMoves(position, node);
+		node.computeCheckGivingSquares(position);
+		node.computeOpponentAttackMask(position);
+		moveLoop<SearchRegion::INNER, false>(position, stack, node, verifyDepth, 0, ply, Move::EMPTY_MOVE, false, 0);
+		storeMoveLoopResult(position, stack, node, verifyDepth, ply, false);
+		const value_t verify = node.bestValue;
 		node.restoreAfterVerification(snapshot);
 		isCutoff = verify >= node.beta;
 	}
@@ -478,13 +509,21 @@ namespace {
 	template <bool OPT>
 	std::array<int32_t, LmrBaseTable::POINTS> lmrDepthValues() {
 		return { tunable<OPT, "lmrDepth1", 9, 0, 14>(), tunable<OPT, "lmrDepth4", 19, 0, 26>(),
-			tunable<OPT, "lmrDepth8", 21, 0, 42>(), tunable<OPT, "lmrDepth15", 32, 0, 70>(),
+			tunable<OPT, "lmrDepth8", 21, 0, 42>(), tunable<OPT, "lmrDepth15", 23, 0, 70>(),
 			LmrBaseTable::DEPTH_LAST_VALUE };
 	}
 
 	const LmrBaseTable LMR_BASE_TABLE = [] {
 		LmrBaseTable table;
 		table.build(lmrMoveValues<false>(), lmrDepthValues<false>());
+		return table;
+	}();
+
+	// The curves of the move count pruning, see Search::isMoveCountPruned. Values of its own, not the ones of the
+	// reduction: a change of the reduction must not move the pruning.
+	const LmrBaseTable MOVE_COUNT_PRUNING_TABLE = [] {
+		LmrBaseTable table;
+		table.build({ -2, 10, 40, 70, 70 }, { 9, 19, 21, 23, 26 });
 		return table;
 	}();
 
@@ -513,7 +552,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move)
 {
 
 	// Ability to disable history for a ply
@@ -526,14 +565,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	if (ply <= MIN_PLY) return 0;
 
-	// Captures that SEE does not rate as loosing are never reduced. A loosing capture is reduced by 1 ply, whatever it
-	// takes. Tested 0.5.0-050 against 0.5.0-038: at 2+0.004 undecided after 20000 games, at tournament depth
-	// (13.5+0.07, 12 engines) H1 accepted after 7336 games, bounds -2/+3.
-	// Tested 0.5.0-047: reduced like a quiet move less one ply per 100 cp of the captured piece: H0 accepted,
-	// bounds -2/+3, 8391 games. Tested 0.5.0-048: pawn 2, knight and bishop 1, rook and queen 0: undecided,
-	// bounds -2/+3, 20000 games. Reducing the loosing ones by a tuned amount was tried in 0.4.0-049 and did not pay.
-	// Only from the fourth move on, as tested: the LMR of quiet moves starts at the second move since the spline base.
-	if (move.isCapture()) return losingCapture && moveNo > 3;
+	// Every later move is reduced by the same rule, captures and checks included.
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -542,13 +574,14 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	// One divisor per node type: PV, a node that ever was on the PV (tt pv bit), cut and all. PV is reduced least, then
 	// tt pv, all, cut most.
+	// 1.1-008, cut 243 / all 261 against 207 / 280 after the node type fix of 1.1-006: SPRT 13.5+0.07 H1 accepted after
+	// 6164 games, bounds -2/+3.
 	constexpr bool OPT_DIVISOR = SearchConfig::optimizeLmrDivisor;
 	int32_t divisor = node.isPVNode() ? tunable<OPT_DIVISOR, "lmrPvDivisor", 620, 256, 768>()
 		: node.ttPv ? tunable<OPT_DIVISOR, "lmrTtPvDivisor", 432, 133, 768>()
-		: node.isCutNode() ? tunable<OPT_DIVISOR, "lmrCutDivisor", 207, 133, 389>()
-		: tunable<OPT_DIVISOR, "lmrAllDivisor", 280, 133, 389>();
-	// A pawn no opponent pawn can stop is reduced less than another quiet move, and by the same
-	// value it is also skipped later, as the move count pruning reads the reduction. A promotion
+		: node.isCutNode() ? tunable<OPT_DIVISOR, "lmrCutDivisor", 243, 133, 389>()
+		: tunable<OPT_DIVISOR, "lmrAllDivisor", 261, 133, 389>();
+	// A pawn no opponent pawn can stop is reduced less than another quiet move. A promotion
 	// counts as such a push.
 	// Tested 0.4.0-051: +6.0 Elo, 8883 games
 	if (PassedPawn::isPassedPawnPush(position, move)) {
@@ -564,37 +597,75 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
 	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
-	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	// A capture has no history, it counts as 0.
+	const int32_t history = move.isCapture() ? 0 : _butterflyBoard->getValue(move);
+	numerator -= history * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
+	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
+	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
 	return static_cast<ply_t>(std::max(numerator, 0) / divisor);
 }
 
-value_t Search::negaMaxPreSearch(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
-	SearchNode& node = stack[ply];
-	SearchNode& childNode = stack[ply + 1];
-	node.setFromParentNode(position, stack[ply - 1], alpha, beta, depth, false);
-	// The verification of a null move cutoff: no null move in its whole subtree, the children take the flag over in
-	// setFromParentNode. Set here, as setFromParentNode copies the flag of the parent into this node.
-	// Bug fix SPRT 0.5.0-094, the old 092 (verification with null moves) as challenger, 19.5+0.1, bounds -2/+3:
-	// H1 accepted for the old 092 after 30918 games. Kept by Volker's decision: the verification is wanted.
-	node.isVerifyingNullmove = true;
-	// Must be after setFromParentNode
-	node.probeTT(false, alpha, beta, depth, ply);
-	computeMoves(position, node);
-	Move curMove;
-	while (!(curMove = selectNextMove(position, stack, node)).isEmpty()) {
+bool Search::isMoveCountPruned(const SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move) const
+{
+	constexpr ply_t MIN_PLY = 1;
+	constexpr int32_t PV_DIVISOR = 620;
+	constexpr int32_t TT_PV_DIVISOR = 432;
+	constexpr int32_t CUT_DIVISOR = 243;
+	constexpr int32_t ALL_DIVISOR = 261;
+	constexpr int32_t PASSED_PAWN_DIVISOR_ADD = 112;
+	constexpr int32_t NOT_IMPROVING_ADD = 133;
+	constexpr int32_t HISTORY_FACTOR = 52;
 
-		childNode.doMove(position, curMove);
-		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, ply + 1);
-		node.setSearchResult(result, childNode, curMove);
-		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, depth - 1, ply, result, "PRE");
-		childNode.undoMove(position);
+	if (ply <= MIN_PLY) return false;
 
-		if (node.isFailHigh()) break;
+	int32_t divisor = node.isPVNode() ? PV_DIVISOR
+		: node.ttPv ? TT_PV_DIVISOR
+		: node.isCutNode() ? CUT_DIVISOR
+		: ALL_DIVISOR;
+	if (PassedPawn::isPassedPawnPush(position, move)) {
+		divisor += PASSED_PAWN_DIVISOR_ADD;
 	}
+	int32_t lateness = MOVE_COUNT_PRUNING_TABLE.get(depth, static_cast<int32_t>(node.movesTried));
+	if (!node.isImproving && lateness >= divisor) {
+		lateness += NOT_IMPROVING_ADD;
+	}
+	lateness -= _butterflyBoard->getValue(move) * HISTORY_FACTOR / 1024;
+	return lateness >= (depth + 1) * divisor;
+}
 
-	// Attack masks are lazily computed. Dont forget to recreate them, if you search again
-	return node.bestValue;
+/**
+ * Stores what the move loop of a node found: the tt entry, the correction history, the killer and the history tables.
+ * Not if the search is aborted, as then bestValue and bestMove may be wrong. Every cutoff has returned before the move
+ * loop and the first move is always searched (pruning needs a bestValue), so the move loop leaves a real value.
+ * bestMove stays empty on a fail low. Used by negaMax and by the null move verification.
+ */
+void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, SearchNode& node, ply_t depth, ply_t ply,
+	bool isPV) {
+	if (isSearchStopped()) return;
+	assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
+	// The node owns the hash of its own position: it was stored on entry, and by the
+	// time the ply terminates every move tried below has been taken back.
+	assert(node.positionHash == position.computeBoardHash());
+	node.setTTEntry(node.positionHash, isPV);
+	updateCorrectionHistory(position, node, depth);
+	if (!node.bestMove.isEmpty()) {
+		node.killerMove.setKiller(node.bestMove);
+		// The best move of a node in check is an evasion: it says little about the quiet moves of the
+		// positions without check, so it does not enter the history tables (Volker 2026-11-19, 0.5.0-046)
+		// SPRT 0.5.0-046 against 038 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 13967 games
+		if (!node.sideToMoveIsInCheck) {
+			_butterflyBoard->newBestMove(node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+		}
+		// Quiet moves only: a capture would only take the place of a quiet answer, the
+		// capture stages order captures
+		if (!node.bestMove.isCaptureOrPromote()) {
+			_continuationHistory->setMove(stack, ply, node.bestMove);
+		}
+	}
 }
 
 /**
@@ -615,10 +686,12 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 		if (!node.getTTMove().isEmpty()) return 0;
 		if (node.hasPVMove()) return 0;
 		// Every node is reduced: PV, cut and all nodes. Up to 0.5.0-066 the node types were swapped (see
-		// childNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
+		// SearchNode::oppositeNodeType) and the condition here read "cut" - so the IIR reduced the real all nodes only, and
 		// 0.5.0-067 kept that with corrected types. Moving it to the cut nodes only
 		// lost: 0.5.0-070, H0 after 2503 games, with node count +57 %. In Qapla the reduction in all nodes saves
 		// most, as every move of an all node is searched.
+		// Tested again after the node type fix, 1.1-014: PV and cut nodes only: SPRT 29+0.15 H0 accepted after 1843 games,
+		// bounds -2/+3.
 		// TODO: test a reduction for all nodes in the LMR - it may do better what the IIR does in all nodes here,
 		// and then the IIR could leave all nodes out.
 		// Tested 0.4.0-060: PV nodes only, (real) all nodes left out: -8.4 Elo, 5597 games
@@ -629,7 +702,8 @@ ply_t Search::iir(const SearchStack& stack, ply_t depth, ply_t ply) {
 }
 
 template <Search::SearchRegion TYPE>
-ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
+ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+	NodeType nodeType) {
 	// Near leaf nodes are searched with a depth below the minimal depth required below
 	if constexpr (TYPE == SearchRegion::NEAR_LEAF) return 0;
 	constexpr bool IS_PV = TYPE == SearchRegion::PV;
@@ -651,7 +725,7 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 	// Limit maximal extension depth
 	if (ply + depth > std::min(stack[0].remainingDepth * 2, int(SearchConfig::MAX_SEARCH_DEPTH))) return 0;
 
-	node.setFromParentNode(position, parentNode, alpha, beta, depth, false);
+	node.setFromParentNode(position, parentNode, alpha, beta, depth, nodeType);
 	
 	// Must be after setFromParentNode
 	node.probeTT(false, alpha, beta, depth, ply);
@@ -700,7 +774,8 @@ ply_t Search::se(MoveGenerator& position, SearchStack& stack, value_t alpha, val
 		if (curMove == ttMove) continue;
 
 		childNode.doMove(position, curMove);
-		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1);
+		const auto result = -negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, seDepth - 1, ply + 1,
+			node.oppositeNodeType());
 		node.setSearchResult(result, childNode, curMove);
 		WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, seDepth - 1, ply, result, "SE");
 		childNode.undoMove(position);
@@ -746,8 +821,10 @@ bool Search::nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, Sea
 	else if (TYPE != SearchRegion::PV && beta <= -MAX_VALUE + value_t(ply)) {
 		node.setCutoff(Cutoff::FASTER_MATE_FOUND, -MAX_VALUE + value_t(ply));
 	}
+	// Insufficient material is a draw of the position: DRAW_VALUE. The repetition and the fifty move rule are the
+	// only draws by rule and the only sources of a 0 in the whole search; their 0 is never stored (see DRAW_VALUE).
 	else if (position.drawDueToMissingMaterial()) {
-		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, 0);
+		node.setCutoff(Cutoff::NOT_ENOUGH_MATERIAL, DRAW_VALUE);
 	}
 	else if (stack.isDrawByRepetitionInSearchTree(position, ply)) {
 		node.setCutoff(Cutoff::DRAW_BY_REPETITION, 0);
@@ -773,7 +850,9 @@ bool Search::nonSearchingCutoff(MoveGenerator& position, SearchStack& stack, Sea
  * Negamax algorithm for plys 1..n
  */
 template <Search::SearchRegion TYPE>
-value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply) {
+value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alpha, value_t beta, ply_t depth, ply_t ply,
+	NodeType nodeType) {
+	assert((TYPE == SearchRegion::PV) == (nodeType == NodeType::PV));
 
 	SearchNode& node = stack[ply];
 	node.pv.setEmpty(ply);
@@ -818,7 +897,12 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	_continuationHistory->setRows(stack, ply, node.continuationRows);
 
 	// 5. Singular extension for the tt move, computed for PV and non PV nodes, see se()
-	const auto seExtension = se<TYPE>(position, stack, alpha, beta, depth, ply);
+	// The verification searches the node itself without the tt move and expects every other move to stay below the
+	// singular beta: in a PV node an all node, a non PV node keeps its type.
+	// Tested 0.5.0-068 as a change (before the node types were set by the caller): H0 accepted, bounds -2/+3,
+	// 10852 games.
+	const auto seExtension = se<TYPE>(position, stack, alpha, beta, depth, ply,
+		TYPE == SearchRegion::PV ? NodeType::ALL : nodeType);
 
 	// se() cuts the node, if it finds a second move above beta, see multi cut in se().
 	// Must be before setFromParentNode, as that resets the cutoff
@@ -829,7 +913,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 
 	// 6. Setting node values from parent node, must be after seExtensions
 	// We need only stable information from parent node; the node type and the previous move.
-	node.setFromParentNode(position, parentNode, alpha, beta, depth, TYPE == SearchRegion::PV);
+	node.setFromParentNode(position, parentNode, alpha, beta, depth, nodeType);
 	
 
 	// 7. Check all kind of early cutoffs including futility, nullmove and others
@@ -839,6 +923,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 		return node.bestValue;
 	}
 
+	// Required before hasTablebaseCutoff, which needs the number of non silent moves
 	computeMoves(position, node);
 
 	// 7b. Ask the tablebases. It has to be here and not earlier: the move list decides whether
@@ -857,33 +942,7 @@ value_t Search::negaMax(MoveGenerator& position, SearchStack& stack, value_t alp
 	moveLoop<TYPE, false>(position, stack, node, depth, seExtension, ply, Move::EMPTY_MOVE, false, 0);
 
 	// 6. Update tt and killer, but not if search is aborted as then bestValue and bestMove may be wrong.
-	// Every cutoff has returned above and the first move is always searched (pruning needs a
-	// bestValue), so the move loop leaves a real value. bestMove stays empty on a fail low.
-	if (!isSearchStopped()) {
-		assert(node.cutoff == Cutoff::NONE && node.bestValue != -MAX_VALUE);
-		// The node owns the hash of its own position: it was stored on entry, and by the
-		// time the ply terminates every move tried below has been taken back.
-		assert(node.positionHash == position.computeBoardHash());
-		node.setTTEntry(node.positionHash, TYPE == SearchRegion::PV);
-		updateCorrectionHistory(position, node, depth);
-		if (!node.bestMove.isEmpty()) {
-			node.killerMove.setKiller(node.bestMove);
-			// The best move of a node in check is an evasion: it says little about the quiet moves of the
-			// positions without check, so it does not enter the history tables (Volker 2026-11-19, 0.5.0-046)
-			// SPRT 0.5.0-046 against 038 at 29+0.15 (Linux, tournament depth): H1 accepted, bounds -2/+3, 13967 games
-			if (!node.sideToMoveIsInCheck) {
-				_butterflyBoard->newBestMove(node.bestMove, depth,
-					node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
-				_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
-					node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
-			}
-			// Quiet moves only: a capture would only take the place of a quiet answer, the
-			// capture stages order captures
-			if (!node.bestMove.isCaptureOrPromote()) {
-				_continuationHistory->setMove(stack, ply, node.bestMove);
-			}
-		}
-	}
+	storeMoveLoopResult(position, stack, node, depth, ply, TYPE == SearchRegion::PV);
 	// The node is done, it has a best move and a value - the point an observer is
 	// interested in. Compiled away without QAPLA_GENERATE_NNUE_DATA.
 	if (!isSearchStopped()) SearchObserver::nodeFinished(stack, depth, ply);
@@ -989,33 +1048,35 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, futility and move count pruning from the fourth
-		const bool doLmr = node.movesTried > 1 && !node.isCheckMove(position, curMove);
-		const bool doMovePrunings = doLmr && node.movesTried > 3;
-		// lmr is needed for move count pruning and late move reduction search
-		const auto lmr = doLmr ? computeLMR(node, position, depth, ply, curMove, curLosingCapture) : 0;
+		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
+		// never for a check
+		const bool isLaterMove = node.movesTried > 1;
+		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
+		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
+		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
+		// move count pruning
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
 			// 1. Futility pruning: skip quiet moves in late move loop when position is too bad
-			if (node.canPruneFutility(position, curMove)) {
+			if (node.canPruneFutility(position, curMove, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}
 
 			// 2. Move count pruning, for quiet moves only: a loosing capture is reduced, never skipped
-			if (lmr > 0 && depth - lmr < 0 && !curMove.isCapture()) {
+			if (!curMove.isCapture() && isMoveCountPruned(node, position, depth, ply, curMove)) {
 				curMove.setEmpty();
 				continue;
 			}
 		}
 
-		// 3. SEE pruning, from the second move on and for checks as well. Within the second move
-		// on, doLmr is false exactly for a check.
+		// 3. SEE pruning, from the second move on and for checks as well
 		if constexpr (SearchConfig::DO_SEE_PRUNING_CAPTURES || SearchConfig::DO_SEE_PRUNING_CHECKS
 			|| SearchConfig::DO_SEE_PRUNING_QUIET) {
-			if (node.movesTried > 1 && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
-				&& seePrune(position, curMove, !doLmr, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
+			if (isLaterMove && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()
+				&& seePrune(position, curMove, isCheck, curLosingCaptureValue, node.opponentAttackMask, depth, lmr)) {
 				curMove.setEmpty();
 				continue;
 			}
@@ -1026,8 +1087,11 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		// 3. Late move reduction search
 		// We continue with the next move, if the lmr search returns a value less than alpha
 		if (lmr > 0) {
+			// A reduced later move is expected to be refuted, its child is a cut node whatever this node is
+			// 1.1-006 bug fix (with the null move child all and the PV singular verification all): the old types as
+			// challenger, SPRT 11.2+0.05 H0 accepted after 7889 games, bounds -2/+3; the fix stays.
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1);
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1 - lmr, ply + 1, NodeType::CUT);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1 - lmr, ply, result, "LMR");
 			if (result <= node.alpha) {
 				childNode.undoMove(position);
@@ -1055,7 +1119,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		bool isDirectPVWindowSearch = TYPE == SearchRegion::PV && (node.movesTried == 1 || depth <= 1);
 		if (!isDirectPVWindowSearch) {
 			result = -searchChild<TYPE>(
-				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1);
+				position, stack, -node.alpha - 1, -node.alpha, moveDepth - 1, ply + 1, node.oppositeNodeType());
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, moveDepth - 1, ply, result, TYPE == SearchRegion::PV ? "ZeroW" : "Std.");
 			if constexpr (SPLIT) node.alpha = splitNode.alpha;
 		}
@@ -1065,7 +1129,8 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 			if (!isDirectPVWindowSearch) {
 				position.computeAttackMasksForBothColors();
 			}
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1);
+			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, adjustedDepth - 1, ply + 1,
+				NodeType::PV);
 			WhatIf::whatIf.moveSearched(position, _computingInfo, stack, curMove, adjustedDepth - 1, ply, result, "PV");
 		}
 
@@ -1127,16 +1192,19 @@ bool Search::openSplitPoint(SearchStack& stack, SearchNode& node, ply_t depth, p
 	node.split.pvNode = pvNode;
 	node.helpers = 0;
 	node.isSplitPoint = true;
+	// Before the first thread is booked: a booked thread copies the split points of the owner at once, see
+	// takeSplitsFrom. The mutex of the booking makes the entry visible to it.
+	_self->addSplit(&node, ply);
 	// Every booked thread counts from now on, so that the node is not left before it has
 	// fetched what it reads here.
 	const int32_t booked = _threads->bookAll(*_self, node.split);
 	if (booked == 0) {
+		_self->removeSplitsAbove(ply - 1);
 		node.isSplitPoint = false;
 		node.owner = nullptr;
 		return false;
 	}
 	node.helpers.fetch_add(booked, std::memory_order_acq_rel);
-	_self->addSplit(&node, ply);
 	return true;
 }
 
@@ -1299,8 +1367,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		stack[1].doMove(position, curMove);
 		auto pvSearch = depth <= 1 || triedMoves <= skipMoves;
 		result = pvSearch ?
-			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1):
-			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1);
+			-negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1, NodeType::PV):
+			-negaMax<SearchRegion::INNER>(position, stack, -node.alpha - 1, -node.alpha, depth - 1, 1, node.oppositeNodeType());
 		stack[1].undoMove(position);
 
 		// AbortSearch must be checked first. If it is true, we do not have a valid search result
@@ -1311,7 +1379,7 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 			pvSearch = true;
 			node.setPVWindow();
 			stack[1].doMove(position, curMove);
-			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1);
+			result = -negaMax<SearchRegion::PV>(position, stack, -node.beta, -node.alpha, depth - 1, 1, NodeType::PV);
 			stack[1].undoMove(position);
 		}
 

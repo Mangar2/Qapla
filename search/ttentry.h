@@ -26,7 +26,7 @@
  * Depth, Nullmove thread, presions flags and age are packed in a 16 bit integer:
  * msb AAAAPPNDDDDDDDDD lsb
  * Where
- * - D is the calculated depth
+ * - D is the calculated depth + 1: the quiescence stores depth -1, the main search 0 and up
  * - N is the nullmove thread flags
  * - P are the precision flags
  * - A is the age indicator
@@ -35,9 +35,12 @@
 #pragma once
 
 #include <assert.h>
+#include <algorithm>
 #include "../basics/hashconstants.h"
 #include "../basics/move.h"
 #include "../basics/evalvalue.h"
+#include "search-config.h"
+#include "tunable.h"
 #include "searchdef.h"
 
 using namespace QaplaBasics;
@@ -53,7 +56,7 @@ namespace QaplaSearch {
 		 */
 		void initialize(
 			int32_t ageIndicator, bool isPV, hash_t hashKey, 
-			uint32_t computedDepth, ply_t ply, Move move, 
+			int32_t computedDepth, ply_t ply, Move move, 
 			value_t eval, value_t positionValue, value_t alpha, value_t beta, uint32_t nullmoveThreat)
 		{
 			setInfo(computedDepth, ageIndicator, nullmoveThreat);
@@ -93,10 +96,11 @@ namespace QaplaSearch {
 		/**
 		 * Sets the computed Depth, the entry age and the nullmove thread flag
 		 */
-		void setInfo(uint32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
+		void setInfo(int32_t computedDepth, uint32_t entryAge, uint32_t nullmoveThreat) {
 			_info &= PRECISION_MASK;
-			if (computedDepth > MAX_DEPTH) computedDepth = MAX_DEPTH;
-			_info += computedDepth;
+			// Stored with an offset of one, so that the quiescence depth -1 fits into the unsigned field
+			const int32_t storedDepth = std::clamp(computedDepth + 1, 0, int32_t(MAX_DEPTH));
+			_info += uint16_t(storedDepth);
 			_info += nullmoveThreat << NULLMOVE_THREAT_SHIFT;
 			setEntryAgeIndicator(entryAge);
 		}
@@ -182,10 +186,13 @@ namespace QaplaSearch {
 			return getComputedPrecision() == EXACT;
 		}
 
-		void updateEntryAgeIndicator(hash_t _ageIndicator)
+		/**
+		 * Marks the entry as used in the search with the given age indicator (read, not only written)
+		 */
+		void updateEntryAgeIndicator(int32_t ageIndicator)
 		{
-			_info &= ~(ENTRY_AGE_INDICATOR_MASK << ENTRY_AGE_INDICATOR_SHIFT);
-			_info += (_ageIndicator << ENTRY_AGE_INDICATOR_SHIFT) & ENTRY_AGE_INDICATOR_MASK;
+			_info &= ~ENTRY_AGE_INDICATOR_MASK;
+			_info |= (ageIndicator << ENTRY_AGE_INDICATOR_SHIFT) & ENTRY_AGE_INDICATOR_MASK;
 		}
 
 		constexpr Move getMove() const { return _move;  }
@@ -196,7 +203,7 @@ namespace QaplaSearch {
 		}
 
 		constexpr ply_t getComputedDepth() const {
-			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT);
+			return ply_t((_info & DEPTH_MASK) >> DEPTH_SHIFT) - 1;
 		}
 
 		constexpr bool isNullmoveThreadPosition() const { 
@@ -214,7 +221,42 @@ namespace QaplaSearch {
 		 * Check, if the value stored MUST be used always
 		 */
 		constexpr bool isMaxDephtEntry() const {
-			return getComputedDepth() == MAX_DEPTH;
+			return ((_info & DEPTH_MASK) >> DEPTH_SHIFT) == MAX_DEPTH;
+		}
+
+		/**
+		 * Number of searches since the entry was written, 0 for the current search
+		 */
+		int32_t relativeAge(int32_t ageIndicator) const {
+			return (ageIndicator - int32_t(getAgeIndicator())) & getAgeIndicatorRangeMask();
+		}
+
+		/**
+		 * Value of keeping an entry, the lighter entry of a bucket is replaced (TT::setEntry).
+		 * In 1/16 plies: the depth counts 16 per ply, every other influence has its own coefficient.
+		 */
+		static int32_t weight(int32_t depth, bool hasMove, bool isPV, uint32_t precision, int32_t relativeAge) {
+			int32_t result = 16 * depth;
+			if (hasMove) result += tunable<SearchConfig::optimizeTT, "ttWMove", 0, -256, 512>();
+			if (isPV) result += tunable<SearchConfig::optimizeTT, "ttWPv", 32, -256, 512>();
+			if (precision == EXACT) result += tunable<SearchConfig::optimizeTT, "ttWExact", 0, -256, 512>();
+			else if (precision == GREATER_OR_EQUAL) result += tunable<SearchConfig::optimizeTT, "ttWLower", 0, -256, 512>();
+			else if (precision == LESSER_OR_EQUAL) result += tunable<SearchConfig::optimizeTT, "ttWUpper", 0, -256, 512>();
+			result -= relativeAge * tunable<SearchConfig::optimizeTT, "ttWAge", 0, -256, 512>();
+			return result;
+		}
+
+		/**
+		 * Weight of this entry seen from the search with the given age indicator
+		 */
+		int32_t weight(int32_t ageIndicator) const {
+			// An entry neither used in the current nor in the previous search is worthless (Volker 18.12.): a position
+			// not visited in the search of the previous move will hardly be of use now. A draw entry of the game history
+			// (MAX_DEPTH, see MoveHistory) from an earlier search is worthless too: the position may no longer be part
+			// of the history. The age has 4 bits and wraps after 16 searches.
+			const int32_t age = relativeAge(ageIndicator);
+			if (age >= 2 || (age > 0 && isMaxDephtEntry())) return -0x7FFFFF;
+			return weight(getComputedDepth(), !getMove().isEmpty(), isPV(), getComputedPrecision(), age);
 		}
 
 		/** 
@@ -223,46 +265,6 @@ namespace QaplaSearch {
 		bool isEntryFromFormerSearch(int32_t ageIndicator) const {
 			return ageIndicator != getAgeIndicator();
 		}
-
-		/**
-		 * checks if the new entry is more valuable to store than the current entry
-		 * Tested, but not good: overwrite less, if no hash move is provided
-		 */
-		bool isNewBetterForPrimary(int32_t ageIndicator, bool sameHash, ply_t computedDepth, Move move, bool isNewPV) const {
-			// We always store entries calculated by pv nodes
-			if (isNewPV) {
-				if (!isExact()) return true;
-				if (!sameHash) return true;
-				if (computedDepth >= getComputedDepth()) return true;
-				// Try to not replace a pv entry for a position if it is computed shallower
-				return false;
-			} 			
-			// A new search for the same position will always overwrite the old search result
-			if (sameHash) return true;
-			// We never overwrite pv entries without fail high/fail low with a new non-pv entry
-			if (isExact()) return false;
-			// Former search entries are always overwritten
-			if (isEntryFromFormerSearch(ageIndicator)) return true;
-			// We always keep positions with a best move - having best moves gives a big advantage
-			if (!move.isEmpty()) return true;
-			int16_t newWeight = computedDepth; 
-			int16_t oldWeight = getComputedDepth() + !getMove().isEmpty() * 2;
-			return newWeight >= oldWeight;
-		}
-
-		/**
-		 * Checks if the new entry is valuable enough to replace the current always-replace entry.
-		 * Note: This is not a pure always-replace policy—some weak entries are preserved.
-		 */
-		constexpr bool isNewBetterForSecondary(
-			[[maybe_unused]] int32_t ageIndicator, 
-			[[maybe_unused]] bool sameHash, 
-			[[maybe_unused]] ply_t computedDepth, 
-			[[maybe_unused]] Move move, 
-			[[maybe_unused]] bool isNewPV) const {
-			return true; // Always replace secondary entries
-		}
-
 
 		/**
 		 * Gets the position value and adjusts mate values according

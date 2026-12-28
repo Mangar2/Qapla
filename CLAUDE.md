@@ -128,6 +128,12 @@ CLOP, a run that measures something the decision will need anyway, a pending con
 no such run exists is waiting the right decision, and the reason is written into
 `plan/decisions.md` and stated in the report.
 
+## Do not waste time
+
+Do nothing that is unnecessary from today's point of view: no extra run, no repetition, no safeguard whose result
+would not change the next step. When something is running that no longer gets us further, because a decision or a
+result has overtaken it, say so at once and propose to stop it.
+
 ## Mandatory: node-count comparison run for behaviour-neutral engine changes
 
 Any change to the engine that is **not supposed to change how it plays** (refactorings,
@@ -272,10 +278,15 @@ searches about 2.7 M nodes/s (qet `--systemtest`). The same depth per move is
 |---|---|---|
 | Linux, the tournament | 15 | 20+0.1 |
 | Linux | 30 | 29+0.15 |
-| Studio | 12 | 13.5+0.07 |
+| Studio | 12 | 11.6+0.06 |
 | M4 (fanless, throttles under sustained load) | 8 | 19.5+0.1 |
+| Mac mini M6 | 10 | 11.2+0.05 |
 
 Give it as `--each tc=...` before the `--engine` blocks, as described above.
+
+**Studio beside load Claude started itself: 13.5+0.07, short time control 2.1+0.01.** Only when Claude knows that a high load of its own runs on the
+Studio at the same time, a net training for example. Load from anybody else is ignored: use the values of the tables, do not ask and
+do not interrupt the work for it, because nobody can tell whether that load is short or lasting.
 
 **The short time control is scaled per machine in the same way.** The ini's 5+0.01 is meant for Linux
 with 30 engines; the other machines search more nodes per second per engine and need a shorter time
@@ -284,11 +295,12 @@ for the same depth, by the factor of the table above:
 | machine | engines in parallel | short time control |
 |---|---|---|
 | Linux | 30 | 5+0.01 |
-| Studio | 12 | 2.1+0.01 |
+| Studio | 12 | 1.8+0.01 |
 | M4 | 8 | 3.2+0.01 |
+| Mac mini M6 | 10 | 1.6+0.01 |
 
 qet takes the increment in steps of 10 ms (2.3+0.005 becomes 2.3+0.01), so the scaling goes into the base time:
-5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.47, M4 0.67),
+5 s + 40 moves × 0.01 s = 5.4 s per game on Linux, times the factor of the tournament table (Studio 0.40, M4 0.67, Mac mini 0.38),
 minus the 0.4 s of the increment.
 
 Runs on different machines that are to be compared — two CLOPs of the same question, a CLOP and its
@@ -476,15 +488,30 @@ tunable.
 When an existing expression has the wrong shape, reformulate it. Do not put a parameter into the
 old form.
 
+**First decide which of two things the change is: a reformulation or a redesign.** They start from
+different values.
+
+- A **reformulation** re-expresses behaviour that is meant to stay, only in a shape that can be
+  tuned. The question it answers is whether the same idea can be tuned better.
+- A **redesign** rebuilds a mechanism because a measurement showed it acts in the wrong place, at
+  the wrong depth or in the wrong direction. The question it answers is whether the mechanism
+  works better where the measurement says it falls short.
+
+**A redesign does not start at the old values.** Reproducing them would rebuild exactly the
+behaviour the redesign exists to change, and a tuning run started there has to travel the whole
+way back. A redesign starts at values taken from the measured target, with their source named, and
+its ranges reach both the target and the old behaviour. Before it is built, one sentence states
+which measured gap it closes and that the start values move it in that direction. The node count
+differs, as intended.
+
 **A reformulation starts at the values it replaces.** The new coefficients get the defaults that
 reproduce the old expression exactly, proven by an identical node count, and only then does a run
-tune them. Choosing "reasonable looking" new values and tuning from there mixes two changes that
-have to be measured separately — afterwards nobody can say whether a gain came from the new shape
-or from the new values.
+tune them. Choosing other new values and tuning from there mixes two changes that have to be
+measured separately — afterwards nobody can say whether a gain came from the new shape or from the
+new values.
 
-When the new form cannot reproduce the old values exactly — a monotone spline with a few control
-points through a table of eight values, say — its defaults are fitted **as close as possible** to
-the old values, and the tuning run starts from there. The node count is then not identical; state
+When the new form cannot reproduce the old values exactly, its defaults are fitted **as close as
+possible** to the old values, and the tuning run starts from there. The node count is then not identical; state
 the largest deviation from the old values with the change.
 
 If two of the new coefficients coincide at that starting point and a third one therefore has no

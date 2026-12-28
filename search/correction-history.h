@@ -113,13 +113,19 @@ namespace QaplaSearch {
 		value_t correct(value_t eval, const QaplaBasics::Board& position, QaplaBasics::Move previousMove) const {
 			if (eval == NO_VALUE || eval >= WINNING_BONUS || eval <= -WINNING_BONUS) return eval;
 			const bool whiteToMove = position.isWhiteToMove();
-			return eval + value_t(
-				_pawn.correction(whiteToMove, position.getPawnHash(),
+			// Without pawns the pawn hash is the same for every position: its entry would mix all pawnless endgames
+			const int32_t pawnCorrection = hasPawns(position)
+				? _pawn.correction(whiteToMove, position.getPawnHash(),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chPawnWeight", 654, 0, 1000>(), WEIGHT_DIVISOR)
+				: 0;
+			const value_t corrected = eval + value_t(pawnCorrection
 				+ _material.correction(whiteToMove, materialKey(position),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMaterialWeight", 565, 0, 1000>(), WEIGHT_DIVISOR)
 				+ _continuation.correction(whiteToMove, continuationKey(previousMove),
 					tunable<SearchConfig::optimizeCorrectionHistory, "chMoveWeight", 614, 0, 1000>(), WEIGHT_DIVISOR));
+			// A 0 comes only from the draws by rule, an evaluation is never 0: keep the side of the uncorrected value (see DRAW_VALUE)
+			if (corrected == 0) return eval < 0 ? -1 : 1;
+			return corrected;
 		}
 
 		/**
@@ -127,12 +133,16 @@ namespace QaplaSearch {
 		 */
 		void update(const QaplaBasics::Board& position, QaplaBasics::Move previousMove, value_t difference, ply_t depth) {
 			const bool whiteToMove = position.isWhiteToMove();
-			_pawn.update(whiteToMove, position.getPawnHash(), difference, depth);
+			if (hasPawns(position)) _pawn.update(whiteToMove, position.getPawnHash(), difference, depth);
 			_material.update(whiteToMove, materialKey(position), difference, depth);
 			_continuation.update(whiteToMove, continuationKey(previousMove), difference, depth);
 		}
 
 	private:
+		static bool hasPawns(const QaplaBasics::Board& position) {
+			return (position.getPieceBB(QaplaBasics::WHITE_PAWN) | position.getPieceBB(QaplaBasics::BLACK_PAWN)) != 0;
+		}
+
 		/**
 		 * Spreads the 24 bit material signature over the table index bits
 		 */

@@ -161,10 +161,12 @@ namespace QaplaSearch {
 		// moves, so scaling every constant of the update by one factor changes nothing, and one of them has
 		// to stay fixed for the others to be tunable. The cap is reached at depth 20 only, which test games
 		// at short time controls never search, so it cannot be tuned there and stays a constant.
+		// Test of the weakness at long time controls (Volker 2026-12-12): cap at depth 10 instead of 20, so a
+		// single update of a deep search moves an entry far less (about 9 % of the gravity instead of 17 %).
 		statistic_t computeChange(ply_t depth) {
 			constexpr bool OPT = SearchConfig::optimizeHistory;
 			return std::min<statistic_t>(128 * depth - tunable<OPT, "historyBonusOffset", 131, 0, 262>(),
-				128 * 20);
+				128 * 10);
 		}
 
 		// Gravity: every update pulls the entry towards zero by |change| / gravity of its value, the
