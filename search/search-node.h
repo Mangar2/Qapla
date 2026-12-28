@@ -302,6 +302,11 @@ namespace QaplaSearch {
 			ttValueIsGreaterOrEqualBeta = false;
 			ttValueIsLessOrEqualAlpha = false;
 			sideToMoveIsInCheck = position.isInCheck();
+#ifdef QAPLA_USE_NNUE
+			// The bottom of the accumulator stack, computed from nothing. Before the evaluation of the root:
+			// the stack still stands at the root of the search before.
+			QaplaNnue::accumulators.reset(position);
+#endif
 			eval = adjustedEval = sideToMoveIsInCheck ? NO_VALUE : Eval::eval(position, pawnTT); 
 			isImproving = false;
 		}
