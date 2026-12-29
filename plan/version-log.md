@@ -3430,10 +3430,10 @@ is one reduction only, the futility and the SEE pruning read it too. EPD wmtest 
   **undecided within 20000 games**, LLR −0.71, W 4227 D 11533 L 4240 (2026-12-28 17:59 – 2026-12-29 07:02).
 Kept on `lmr-cut-common`.
 
-## 1.1-041 — checking moves are the exception again, captures stay reduced (without result)
+## 1.1-041 — checking moves are the exception again, captures stay reduced (kept, undecided)
 
 On 1.1-039. A move that gives check, captures included, is not reduced; every other capture is reduced like a quiet move with a
 history of 0. EPD wmtest depth 18: 100544214 (1.1-039: 97081403).
 - SPRT 1.1-041 against 1.1-039 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 74521:
   **undecided within 20000 games**, LLR 0.51, W 4267 D 11506 L 4227 (2026-12-29 08:25 – 22:46).
-Kept on `lmr-captures-only`.
+Taken over as the best version by decision of Volker (2026-12-29), merged into release1.1 (b615585).
