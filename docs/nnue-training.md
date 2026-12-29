@@ -239,7 +239,7 @@ Halogen 11, Velvet 5.1.0 and Weiawaga 6.0.0, again 1,000 games per opponent at 2
 | Qapla 2.0.0-005, the current best net | 33.3 % | +33 | +52 |
 
 The gains, accurate to about ±7 Elo, are again smaller than those between our own versions: of the +52 of the
-current net 64 % remain, of the +29 of 2.0.0-004 less than half. The large step from the HCE to the first net kept more, about 85 %.
+current net 64 % remain, of the +29 of 2.0.0-004 less than half. The large step from the HCE to 2.0.0-001 kept more, about 85 %.
 Two thirds is the rule of thumb we use. The three versions differ
 in the net; their search is from September 2026, before the improvements of Qapla HCE 1.0 and 1.1.
 
