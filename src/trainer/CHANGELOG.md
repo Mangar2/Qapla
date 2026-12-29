@@ -1,6 +1,9 @@
 # Trainer changelog
 
-Every change to the trainer (`src/trainer`: train.py, gamedata.py, model.py, netfile.py, export.py,
+The trainer grew inside the repository of the chess engine Qapla. Commits, "learnings", `plan/` and other paths below
+refer to that repository, sets and nets to its training data; "Volker" is Volker Böhm, the author of the engine.
+
+Every change to the trainer (train.py, gamedata.py, model.py, netfile.py, export.py,
 ranger_lite.py, native/) gets an entry here and a new version in `version.py`, in the same commit.
 
 ## Versions: major.minor.patch
@@ -77,6 +80,19 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 (s8-skip 1.2.0 against sflike 1.3.0, s8-skip command) - the trainers are identical under the baseline's
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
+
+## 6.1.2 - 2026-12-29
+
+The trainer stands on its own: it no longer needs anything outside its directory and is documented like a project of its
+own, although it still lives in the repository of the engine.
+- New `README.md`; `FORMATS.md` describes game file, net file, features and integer evaluation.
+- New `test_trainer.py`, a quick test on the CPU. New `testdata/games.gam`, the 2000 games with results the
+  reproducibility test always used; the variant without results is made from it. Both have the md5 of the old fixtures.
+- `requirements.txt` is in the repository now - it had been ignored as a `*.txt`.
+- The compiled loader and all work files of the tests go to `build/` here, no longer to directories of the engine.
+- Licence: the Unlicense (`LICENSE`), except `ranger_lite.py`, which stays under the GPL 3 (`LICENSE-GPL-3.0`).
+- Patch: `test_reproducible.py`, run in a copy outside the repository, identical to 6.1.0 in every run but
+  `fixed-ranger-moe-layers` (not reproducible, see 6.1.0).
 
 ## 6.1.1 - 2026-11-14
 

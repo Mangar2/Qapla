@@ -5,7 +5,7 @@
 
 The trainer is versioned like the engine is checked by its node count (CHANGELOG.md): a patch must
 produce bit-identical nets under every setting, a minor changes the net under at least one. This test
-is the proof. It trains a small fixture - the first 2000 games of set 1 - on the CPU, once per entry of
+is the proof. It trains a small fixture - the 2000 games of testdata/games.gam - on the CPU, once per entry of
 RUNS, and compares the md5 of every net written with the record.
 
 On the CPU two runs with the same seed give the same bits, the workers included. On the GPU (mps) they
@@ -24,7 +24,6 @@ The fixture has no game results, so the blend has no effect on it. RUNS_WDL trai
 import argparse
 import glob
 import hashlib
-import itertools
 import json
 import os
 import re
@@ -35,11 +34,9 @@ import sys
 import format
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, '../../test/nnue/dataset/set1-hce-depth6-nowdl.gam')
-SOURCE_WDL = os.path.join(HERE, '../../test/nnue/dataset/set1-hce-depth6.gam')
-WORK = os.path.join(HERE, '../../tmp/reproducible')
+SOURCE = os.path.join(HERE, 'testdata', 'games.gam')
+WORK = os.path.join(HERE, 'build', 'reproducible')
 RECORD = os.path.join(HERE, 'reproducible.json')
-GAMES = 2000
 
 COMMON = ['--device', 'cpu', '--batch-size', '1024', '--report-every', '1000000']
 RUNS = {
@@ -97,11 +94,14 @@ def md5(path):
         return hashlib.md5(stream.read()).hexdigest()
 
 
-def fixture(source=SOURCE, name='fixture.gam'):
-    path = os.path.join(WORK, name)
+def fixture(work=WORK, results=False):
+    """The test games in a directory of the run's own, by default without the results of the games."""
+    path = os.path.join(work, 'fixture-wdl.gam' if results else 'fixture.gam')
     if not os.path.exists(path):
-        os.makedirs(WORK, exist_ok=True)
-        format.write_games(path, list(itertools.islice(format.read_games(source), GAMES)))
+        os.makedirs(work, exist_ok=True)
+        format.write_games(path, [[(move, value, result if results else format.RESULT_NONE)
+                                   for move, value, result in game]
+                                  for game in format.read_games(SOURCE)])
     return path
 
 
@@ -140,7 +140,7 @@ def run_all():
         raise SystemExit('%s failed:\n%s' % (name, done.stdout[-2000:] + done.stderr[-2000:]))
     result['runs'][name] = nets(out)
     print('%-30s %s' % (name, ' '.join(m[:8] for m in result['runs'][name])), flush=True)
-    data = fixture(SOURCE_WDL, 'fixture-wdl.gam')
+    data = fixture(results=True)
     result['fixture_wdl'] = md5(data)
     for name, options in RUNS_WDL.items():
         result['runs'][name] = nets(train(name, options, data))

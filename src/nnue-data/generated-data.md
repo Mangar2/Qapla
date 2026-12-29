@@ -619,7 +619,7 @@ costs one epoch instead of the run, and `aws-resume.sh` brings up a gpu machine 
 
 ## The compiled loader, 01.10.2026
 
-`src/trainer/native/batcher.cpp`, built on first use into `build/trainer/batcher` by `gamedata.py`.
+`src/trainer/native/batcher.cpp`, built on first use into `src/trainer/build/batcher` by `gamedata.py`.
 It reads the game files through `mmap`, so every stream of a training shares one copy in the page
 cache, replays the games, builds the HalfKA features and writes whole batches to a pipe. `train.py
 --loader native` is the default; `--loader python` keeps the old one for comparisons.

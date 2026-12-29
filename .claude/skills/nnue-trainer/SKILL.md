@@ -25,6 +25,9 @@ A change that "should not change anything" is a patch only once the test says `i
 rule as the node count for the engine. If it says `different`, it is a minor, whatever was intended,
 and the cause is understood before it is committed.
 
+`test_trainer.py` is the quick test (under a minute, CPU): does the trainer work on this machine at all. It does not
+prove a patch.
+
 ### The reproducibility test
 
 ```

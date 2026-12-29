@@ -1,6 +1,7 @@
 # Copied unchanged from nnue-pytorch (GPL 3, https://github.com/official-stockfish/nnue-pytorch),
 # model/optimizers/ranger_lite.py at commit e215624395d03ee3aeb9e7640c4d4570518b37ac - the optimizer Stockfish trains
-# its nets with. Qapla is AGPL 3, which may include GPL 3 code. Used by train.py --optimizer ranger.
+# its nets with. This file stays under the GPL 3 (LICENSE-GPL-3.0), the
+# rest of the trainer is under the Unlicense. Used by train.py --optimizer ranger, the default.
 
 # RangerLite Optimizer (2026)
 # A refactored, unbloated, and bug-fixed derivative of Ranger21.

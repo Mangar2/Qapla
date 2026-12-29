@@ -41,7 +41,7 @@ BUFFER_POSITIONS = 1 << 17          # the shuffle buffer of one worker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NATIVE_SOURCE = os.path.join(HERE, 'native', 'batcher.cpp')
-NATIVE_BINARY = os.path.join(HERE, '..', '..', 'build', 'trainer', 'batcher')
+NATIVE_BINARY = os.path.join(HERE, 'build', 'batcher')
 RECORD = 2 * SLOTS * 2 + 2 + 1          # the bytes of one position in a native batch
 CSR_STARTS = netfile.FEATURE_COUNT + 2   # the start[] of batcher --csr
 

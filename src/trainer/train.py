@@ -1,24 +1,16 @@
-"""Trains the net on the cache prepare.py wrote.
+"""Trains a net on packed game files.
 
-    python3 train.py ../../test/nnue/cache --epochs 20 --out ../../test/nnue
+    python3 train.py games.gam [more.gam ...] --stacks 8 --l1 16 --out nets
 
-Writes a checkpoint and a net file per epoch, so that a run can be stopped and the
-best epoch picked afterwards.
+An epoch is a fixed number of positions out of an endless stream of the games, and the run goes to
+--epochs; a net goes out every --save-every epochs. The older procedure, one pass over the data an
+epoch and a stop on the held back loss, is --epoch-size 0.
 
-With --validation it also measures the loss on games it does not train on, and stops
-when that has not improved for --patience epochs. Without it there is no stopping
-condition beyond the number of epochs somebody typed, and no way to tell a net that
-has learned from one that has memorised - the training loss falls in both cases.
+The loss on games it does not train on is measured at one fixed blend, --blend-end, and not at the
+blend of the epoch, which walks. Otherwise the epochs would not be comparable and the curve would
+show the blend rather than the net. It is not the last word on which net plays better: only games are.
 
-That loss is measured at one fixed blend, --blend-end, and not at the blend of the
-epoch, which walks. Otherwise the epochs would not be comparable and the curve would
-show the blend rather than the net.
-
-It is still not the last word on which net plays better. Only an SPRT of the engine is.
-
-On this machine the device is the MPS backend of the M4. It is a good deal slower
-than a graphics card but it is what there is, and for a net of this size it is
-enough.
+The device is MPS on a Mac, CUDA where there is one, the CPU otherwise.
 """
 
 import argparse
@@ -429,7 +421,7 @@ if __name__ == '__main__':
                         help='with --epoch-size: one blend per bucket for the whole run, comma separated, '
                              'bucket 0 (1-4 pieces) first - the bucket of the layer stack, (pieces - 1) // 4, '
                              'whatever --stacks is; replaces --blend-start/--blend-end, the held back loss '
-                             'too. E.g. 0.69,0.72,0.75,0.78,0.81,0.84,0.87,0.90 (Volker 2026-10-18)')
+                             'too. E.g. 0.69,0.72,0.75,0.78,0.81,0.84,0.87,0.90')
     parser.add_argument('--validation', default=None,
                         help='prefix of a cache of games not trained on, as prepare.py '
                              '--validation-every writes it')
@@ -465,7 +457,7 @@ if __name__ == '__main__':
                              'other one until another takes its place (Switch Transformer)')
     parser.add_argument('--moe-mix', choices=('sum', 'layers'), default='sum',
                         help='sum (5.x): experts in the first layer only, picked by a router, each counted with factor '
-                             'one; layers (Volker): experts in all three layers, 512 -> 16, 16 -> 32, 32 -> 1, 16 each, '
+                             'one; layers: experts in all three layers, 512 -> 16, 16 -> 32, 32 -> 1, 16 each, '
                              'the 3 x 16 logits straight from the accumulator (own plus opponent), the two chosen in each '
                              'layer mixed by their weights g1 = sigmoid(l1 - l2), g2 = 1 - g1. Writes the net format '
                              'QAPLANN6')
@@ -500,7 +492,7 @@ if __name__ == '__main__':
     parser.add_argument('--validate-every', type=int, default=10,
                         help='with --epoch-size: epochs between two measurements of the held back loss')
     parser.add_argument('--save-every', type=int, default=100,
-                        help='with --epoch-size: epochs between two nets written (nnue-pytorch: 20; ours 100, Volker 2026-10-05)')
+                        help='with --epoch-size: epochs between two nets written (nnue-pytorch: 20; ours 100)')
     parser.add_argument('--resume', action='store_true',
                         help='carry on from the newest checkpoint in --out instead of starting over')
     parser.add_argument('--device', default='auto')

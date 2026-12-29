@@ -27,7 +27,7 @@ MAGIC_SQR = b'QAPLANN4'
 # The mixture of experts (model.HalfKaNet._moe_heads): an accumulator MOE_ROUTER wider, a router, the experts' first
 # layer and a second layer read in expert blocks; no stacks. See write_moe() for the layout.
 MAGIC_MOE = b'QAPLANN5'
-# The mixture of experts in all three layers (6.0.0, model.HalfKaNet moe_mix='layers', Volker 2026-11-12): the accumulator
+# The mixture of experts in all three layers (6.0.0, model.HalfKaNet moe_mix='layers'): the accumulator
 # 3 x 16 values wider - the logits of the three choices, own plus opponent - and in each layer the two chosen of 16
 # experts mixed by their weights: 512 -> 16, 16 -> 32, 32 -> 1. See write_moe_layers() for the layout.
 MAGIC_MOE_LAYERS = b'QAPLANN6'

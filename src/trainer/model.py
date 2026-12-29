@@ -45,8 +45,8 @@ class HalfKaNet(nn.Module):
         self.moe = moe
         # How the router is trained, see _moe_heads(): 'pair' (5.0.0) or 'full'.
         self.moe_share = moe_share
-        # 'sum' (5.x): experts in the first layer only, chosen by a router, each counted with factor one. 'layers' (6.0.0,
-        # Volker): experts in all three layers, the logits straight from the accumulator, the two chosen mixed by their
+        # 'sum' (5.x): experts in the first layer only, chosen by a router, each counted with factor one. 'layers'
+        # (6.0.0): experts in all three layers, the logits straight from the accumulator, the two chosen mixed by their
         # weights - see _moe_layers().
         self.moe_mix = moe_mix
         # sqr: every output of the first dense layer activated twice, as Stockfish does - see
@@ -238,7 +238,7 @@ class HalfKaNet(nn.Module):
         return chosen, weights, share
 
     def _moe_layers(self, own, opponent):
-        """Experts in all three layers (Volker 2026-11-12): 512 -> 16, 16 -> 32, 32 -> 1, 16 experts each.
+        """Experts in all three layers (6.0.0): 512 -> 16, 16 -> 32, 32 -> 1, 16 experts each.
 
         The 3 x 16 values behind the transformed ones are the logits of the three choices, own plus opponent value - no
         router layer, the accumulator learns them directly. In each layer the two experts of the highest logits are

@@ -1,93 +1,148 @@
-# Training the net
+# Qapla NNUE trainer
 
-Five steps, each one a file the next one reads:
+Trains small HalfKA nets for a chess engine: it reads packed files of played games, trains with PyTorch
+and writes a quantized net file. It made the net of the chess engine
+[Qapla](https://github.com/Mangar2/Qapla) 2.0.
 
-| step | command | result |
+**Read this first**
+
+- **All of the code was written by an AI** (Claude Code), directed by Volker Böhm. The one exception is
+  `ranger_lite.py`, see [Licence](#licence).
+- **There is no support and no release.** This is the state one engine is trained with, published in case
+  parts of it are useful to somebody. Things change without notice.
+- **It is built for one engine.** Feature order, quantization and net file are Qapla's own. Another engine
+  has to implement [FORMATS.md](FORMATS.md) to play with these nets.
+
+## What it does
+
+- **Input:** HalfKA, 45,056 features per perspective (own king square x 11 piece planes x 64 squares).
+- **Net:** an accumulator of 256 neurons per perspective, then 512 -> 32 -> 32 -> 1 with clipped ReLU.
+  The first dense layer can be 16 wide (`--l1 16`), the dense layers can exist eight times, chosen by the
+  number of pieces (`--stacks 8`). Qapla plays with both.
+- **Labels:** the search value of the position and the result of the game, mixed.
+- **Data:** read straight from the game files by a small C++ loader, about three bytes a position. Positions
+  whose move is a capture, or in which the side to move is in check, are left out.
+- **Procedure:** epochs of a fixed number of positions, the RangerLite optimizer, a learning rate that falls
+  after every epoch.
+- **Reproducible:** on the CPU the same seed gives the same net, bit for bit. On a GPU it does not.
+
+## Setup
+
+Needed are Python 3, a C++17 compiler that answers to `c++`, and macOS or Linux; the loader uses `mmap`,
+so Windows is not supported. It is used and tested on Apple silicon, where training runs on the GPU (MPS) with
+two Metal kernels of its own. CUDA is chosen when it is there, but it is not tested with this version.
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python test_trainer.py
+```
+
+The test runs on the CPU in under a minute. It uses the 2000 games in `testdata/`, builds the loader into
+`build/`, trains a tiny net twice and checks that both are the same and that the net file evaluates like the
+model.
+
+## Training a net
+
+**1. Get games.** The input is a pgn in long algebraic notation (`e2e4`, `e7e8q`), started from the normal
+initial position, with the value of each move in a comment, in pawns and seen from the side to move:
+
+```
+1. e2e4 {+0.31} e7e5 {-0.25} 2. g1f3 {+0.28} ...
+```
+
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) writes such files.
+
+**2. Convert them.**
+
+```
+.venv/bin/python convert.py games.pgn games.gam              # with the results of the games
+.venv/bin/python convert.py games.pgn games.gam --wdl none   # values only
+```
+
+Use `--wdl none` for games between players of different strength: there the result says something about the
+players, not about the position. For large files the tool `gamefile` of
+[qapla-chess-tools](https://github.com/Mangar2/qapla-chess-tools) does the same much faster.
+
+**3. Train.**
+
+```
+.venv/bin/python -u train.py games.gam more-games.gam --out nets \
+    --stacks 8 --l1 16 --epoch-size 40000000 --epochs 800 \
+    --blend-start 0.75 --blend-end 0.75 --workers 6
+```
+
+These are the settings of Qapla's current net, which was trained on about 37 million games. For a first try
+leave out `--epoch-size` (10 million positions) and take fewer epochs. The output directory gets
+
+| file | what |
+|---|---|
+| `net-v<version>-epoch<n>.nnue` | the quantized net for the engine, every `--save-every` epochs (100) |
+| `state-v<version>-epoch<n>.pt` | the state of the training, kept every 100 epochs |
+| `last.pt` | the state after the last epoch; the same command with `--resume` goes on from it |
+
+**4. Measure it in games.** A lower loss does not mean a stronger net.
+
+## The options that matter
+
+| option | default | meaning |
 |---|---|---|
-| positions | `nnuebook leaves <n> out <book>` | a library of start positions |
-| games | `nnuegames book <book> out <games> threads <n>` | the played games, three bytes a move |
-| cache | `python3 prepare.py <games> <cache prefix>` | the feature indices, ready to train |
-| train | `python3 train.py <cache prefix> --out <dir>` | a checkpoint and a net per epoch |
-| play | `nnueeval net <net>` | the engine's value of a position |
+| `--stacks` | 1 | 8: one set of dense layers per range of piece counts |
+| `--accumulator`, `--l1` | 256, 32 | sizes of the net; the engine has to be built for the same ones |
+| `--epoch-size` | 10,000,000 | positions per epoch |
+| `--epochs` | 800 | the run always goes to the end |
+| `--learning-rate`, `--lr-gamma` | 8.75e-4, 0.992 | start value and the factor after every epoch |
+| `--blend-start`, `--blend-end` | 0.8, 0.7 | weight of the search value; the rest is the result of the game |
+| `--validation-every` | 100 | every n-th game is held back for the validation loss |
+| `--workers` | 2 | streams that read data; the order of the data depends on it |
+| `--seed` | 1 | initial weights, split and order |
 
-The first two steps are commands of the statistics interface of the engine, run as
-the first word on its standard input. The others need Python.
-
-## What must not drift
-
-Three things have a copy on both sides, and every one of them is a silent error if
-the copies disagree - the net still produces numbers, they are just not the numbers
-it was trained to produce.
-
-* **The feature index.** `src/nnue/nnue-features.h` and `features()` in
-  `format.py`. The order is ours: piece plane `(piece - WHITE_PAWN) ^ perspective`
-  with the own king left out, eleven planes, index
-  `(king * 11 + plane) * 64 + square`. No other engine uses this order and none
-  has to - a feature index is a column of the weight matrix, and only these two
-  places decide which column a piece gets.
-* **The quantization.** `nnue-arch.h` and `netfile.py`: QA 127, QB 64, shift 6.
-  QA is 127 and not 255 so that an activation fits in a signed byte, which is what
-  the dot product instruction of the processor takes.
-* **NET_VALUE_SCALE**, 400. The output of the net times 400 is the value in the
-  unit of the engine, where a pawn is 80 to 95. It is also the scale of the sigmoid
-  in the loss, which is why the loss can be written as `sigmoid(prediction)`.
-
-The shape number in the net file header covers the sizes and the two quantization
-scales, so a net of another shape is refused rather than read as noise. It does not
-cover the feature order - nothing can, which is why the check below matters.
-
-## Checking that both sides agree
-
-```
-python3 verify.py <net file>
-printf 'stat\nnew\nnnueeval net <net file>\nquit\n' | ./build/Release/Qapla
-```
-
-Both print the value of the start position and both compute in integers, so the two
-numbers have to be **equal**. A difference of one is a difference. With the net of
-random weights written by `nnuenet` this is a full test of the chain: the feature
-indices, the file layout and the arithmetic of every layer.
-
-`nnueeval` evaluates the position the board stands at. The statistics interface
-does not set one when it starts, so `new` or `setboard <fen>` has to come first -
-without it the value belongs to a position nobody chose.
-
-## The cache
-
-`prepare.py` replays every game once and writes the feature indices, two
-perspectives of 32 slots each, padded with the index 45056 that the model treats as
-nothing. 128 bytes a position, so the 11.9 million positions of a hundred thousand
-games are 1.5 GB - and the training then has no work to do but read memory. Without
-the cache every epoch would have to replay the games, because a packed move has no
-departure square.
-
-The cache belongs to the feature set it was written with. There is no version in it:
-the only honest answer to a stale cache is to write it again, and at 215000
-positions a second that is a minute.
+`train.py --help` lists all of them. `--psqt`, `--sqr`, `--moe`, `--neighbours`, `--future-weight` and
+`--skip-early` are experiments that are off by default.
 
 ## The loss
 
 ```
-target     = blend * sigmoid(value / 400) + (1 - blend) * result
+target     = blend * value + (1 - blend) * result     both as a win probability, 0 to 1
 prediction = sigmoid(net output)
-loss       = |prediction - target| ** 2.5
+loss       = mean(|prediction - target| ^ 2.5)
 ```
 
-Both labels of a position are brought into one win probability. `blend` is the
-lambda of the usual formulation, and for a first net trained on the games of a hand
-written evaluation it is **1.0**: the value of the search is the whole signal, the
-results of those games are too noisy to learn from. From the second generation on
-it goes down towards 0.7.
+A search value in the engine's unit becomes a probability with `sigmoid(value / 400)`. A position whose game
+has no result is trained on the value alone.
 
-## Environment
+## The files
 
-`numpy` and `torch` are not installed here, and the Homebrew Python is 3.14, which
-is newer than the interpreters PyTorch publishes wheels for. Everything except
-`model.py`, `dataset.py`, `train.py` and `export.py` runs on the standard library
-alone, which is why the check above works today. For the training:
+| file | purpose |
+|---|---|
+| `train.py` | the training |
+| `model.py`, `ranger_lite.py`, `fastft.py` | the net and its loss, the optimizer, the Metal kernels |
+| `gamedata.py`, `native/batcher.cpp` | the data loader; it is compiled on first use |
+| `format.py` | the game file, the packed move and the features |
+| `netfile.py`, `export.py` | the net file, its integer evaluation, and the quantization |
+| `convert.py`, `export-pgn.py` | pgn to game file and back |
+| `verify.py` | prints the value a single headed or stacked 256 x 32 net gives the start position, to compare with the engine |
+| `test_trainer.py` | the quick test |
+| `test_reproducible.py`, `reproducible.json` | proves that a change leaves the nets bit-identical, a few minutes |
+| `compare_trainers.py`, `trainer-comparisons.md` | compares the nets of two commits, and the results so far |
+| `prepare.py`, `dataset.py`, `upgrade.py` | older: a prepared cache instead of game files, and the first game file format |
 
-```
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-```
+## Changing it
 
-If 3.14 has no wheels, a virtual environment on an older interpreter does.
+[CHANGELOG.md](CHANGELOG.md) has the history and the rules of the version number: a patch leaves every net
+bit-identical, a minor changes at least one, a major changes the procedure or the net file.
+`test_reproducible.py` decides which of them a change is. Its record was made on Apple silicon; another CPU or
+another PyTorch version may round differently, so record it anew there before you change anything. One run,
+`fixed-ranger-moe-layers`, is known not to be reproducible and always reports a difference.
+
+If you change feature order, quantization or net file, change both sides. A mismatch gives no error, only
+wrong values. The value `verify.py` prints and the value of the engine have to be equal, not just close.
+
+## Licence
+
+The trainer is in the public domain under the [Unlicense](LICENSE), with **one exception**:
+`ranger_lite.py` is copied from [nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch) and stays
+under the [GNU GPL 3](LICENSE-GPL-3.0).
+
+The default training uses that file. So whoever passes on the trainer as a whole has to follow the GPL 3 for
+it; everything else can be used freely on its own. `--optimizer adam` trains without the file.

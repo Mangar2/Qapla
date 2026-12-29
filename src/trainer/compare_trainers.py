@@ -3,10 +3,9 @@
     .venv/bin/python compare_trainers.py <commit A> <commit B> -- <train.py options>
     .venv/bin/python compare_trainers.py 52dc531 ca34193 -- --epochs 2 --workers 2
 
-Both states come out of git (`git archive <commit> src/trainer`), never out of the working copy, into
-tmp/compare-trainers/<commit>/. Each trains the fixture of test_reproducible.py - the first 2000 games
-of set 1, a copy of its own so that no trainer touches another's index - on the CPU, with the same
-command: the given options plus --device cpu --batch-size 1024. The md5 of every net, in epoch order,
+Both states come out of git (`git archive`), never out of the working copy, into
+build/compare-trainers/<commit>/. Each trains the fixture of test_reproducible.py - a copy of its own so
+that no trainer touches another's index - on the CPU, with the same command: the given options plus --device cpu --batch-size 1024. The md5 of every net, in epoch order,
 decides: identical, or different from the first epoch on which they part.
 
 On the CPU one trainer with one command gives the same bits every time (measured 2026-10-07), so a
@@ -17,7 +16,6 @@ to trainer-comparisons.md, with both commits and the whole command.
 
 import glob
 import hashlib
-import itertools
 import os
 import re
 import shutil
@@ -25,12 +23,11 @@ import subprocess
 import sys
 import time
 
+import test_reproducible
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
-WORK = os.path.join(REPO, 'tmp', 'compare-trainers')
-SOURCE = os.path.join(REPO, 'test', 'nnue', 'dataset', 'set1-hce-depth6-nowdl.gam')
+WORK = os.path.join(HERE, 'build', 'compare-trainers')
 RECORD = os.path.join(HERE, 'trainer-comparisons.md')
-GAMES = 2000
 FIXED = ['--device', 'cpu', '--batch-size', '1024', '--report-every', '1000000']
 
 
@@ -39,31 +36,27 @@ def md5(path):
         return hashlib.md5(stream.read()).hexdigest()
 
 
+def git(*arguments):
+    return subprocess.run(['git', *arguments], cwd=HERE, check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
 def full(commit):
-    return subprocess.run(['git', 'rev-parse', '--short', commit], cwd=REPO, check=True,
-                          capture_output=True, text=True).stdout.strip()
+    return git('rev-parse', '--short', commit)
 
 
 def tree(commit):
-    """src/trainer of the commit, unpacked once."""
+    """The trainer of the commit, unpacked once - it may be a directory inside a larger repository."""
     root = os.path.join(WORK, commit)
-    trainer = os.path.join(root, 'src', 'trainer')
+    inside = git('rev-parse', '--show-prefix').rstrip('/')
+    trainer = os.path.join(root, inside)
     if not os.path.exists(os.path.join(trainer, 'train.py')):
         os.makedirs(root, exist_ok=True)
-        archive = subprocess.run(['git', 'archive', commit, 'src/trainer'], cwd=REPO, check=True,
+        archive = subprocess.run(['git', 'archive', commit] + ([inside] if inside else []),
+                                 cwd=git('rev-parse', '--show-toplevel'), check=True,
                                  capture_output=True).stdout
         subprocess.run(['tar', '-x', '-C', root], input=archive, check=True)
     return trainer
-
-
-def fixture():
-    path = os.path.join(WORK, 'fixture.gam')
-    if not os.path.exists(path):
-        sys.path.insert(0, HERE)
-        import format
-        os.makedirs(WORK, exist_ok=True)
-        format.write_games(path, list(itertools.islice(format.read_games(SOURCE), GAMES)))
-    return path
 
 
 def known_options(trainer):
@@ -83,7 +76,7 @@ def train(commit, options):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     data = os.path.join(out, 'fixture.gam')
-    shutil.copy(fixture(), data)
+    shutil.copy(test_reproducible.fixture(WORK), data)
     start = time.time()
     done = subprocess.run([sys.executable, '-u', 'train.py', data, '--out', out] + FIXED + options,
                           cwd=trainer, capture_output=True, text=True)
