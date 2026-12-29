@@ -1354,3 +1354,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Order: if it ends as it looks now, both limits (checks, captures) are taken out. An exception that is worth nothing only gets
   in the way of later tuning; without it the reduction is one rule for every move.
 - So: Mac mini undecided or H1 -> merge 1.1-039 into release1.1, it is the base from then on. H0 -> ask first.
+
+## 2026-12-29 05:40 — Mac mini: 1.1-039 taken over, the machine waits for Volker
+
+- Result: SPRT of 1.1-039 against 1.1-023 undecided after 20000 games. By the order of 2026-12-28 21:57 it is merged; the code of
+  release1.1 is identical to the tag 1.1-039.
+- No run is prepared or ordered for the Mac mini. What comes next in the search depends on 1.1-040 on Linux (end about 07:05) and
+  is Volker's choice; a repetition of a finished SPRT would not change a next step.
+- Cost of waiting: about 1390 games per hour.
