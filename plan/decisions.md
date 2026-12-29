@@ -1362,3 +1362,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - No run is prepared or ordered for the Mac mini. What comes next in the search depends on 1.1-040 on Linux (end about 07:05) and
   is Volker's choice; a repetition of a finished SPRT would not change a next step.
 - Cost of waiting: about 1390 games per hour.
+
+## 2026-12-29 — Mac mini: 1.1-041, checking moves are the exception again, captures stay reduced (Volker)
+
+- Order (Volker): a version that keeps the exception for moves that give check and reduces the winning captures.
+- Known: the exception for checks was slightly ahead in the only SPRT about it alone (1.1-023 against 1.1-037, undecided, LLR 1.31
+  for the exception); 1.1-039 without both exceptions ended undecided near H0 against 1.1-023 (LLR -2.29); reducing captures won on
+  the base of 1.1-035 (1.1-038). Captures alone were never tested on the common reduction.
+- 1.1-041 = branch lmr-captures-only: 1.1-039 plus "a move that gives check, captures included, is not reduced".
+- Opponent 1.1-039, the best version. SPRT 11.2+0.05 (the reduction depends on the depth: tournament depth), 10 engines, bounds
+  -2/+3, 20000 games, srand 74521.
