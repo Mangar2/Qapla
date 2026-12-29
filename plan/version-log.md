@@ -3394,6 +3394,14 @@ Values of the finished CLOP on the Mac mini (5000 samples): shift −100, diviso
   function for cut nodes is not taken over anyway, see 1.1-035.
 Kept on `lmr-cut-nodes-floor`.
 
+## 1.1-037 — no exception for checking moves in the late move reduction (without result)
+
+On 1.1-023. A checking move is reduced like any other move of its kind. EPD wmtest depth 18: 95829186 (1.1-023: 95100350).
+- SPRT 1.1-023 as challenger against 1.1-037 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 58213:
+  **undecided**, ended after 16206 games, LLR 1.31, W 3494 D 9287 L 3422 for 1.1-023, the version with the limit (2026-12-28
+  11:28 – 21:58).
+The change is part of 1.1-039. Kept on `lmr-checks`.
+
 ## 1.1-038 — no exception for captures in the late move reduction, on 1.1-035 (limit not needed there)
 
 On 1.1-035. A capture is reduced like a quiet move with a history of 0; before, good captures were never reduced and losing ones
@@ -3403,3 +3411,12 @@ futility pruning reads. EPD wmtest depth 18: 99885811 (1.1-035: 96994339).
   **H0 accepted after 7584 games**, LLR −2.94, W 1527 D 4412 L 1647 for 1.1-035, the version with the limit (2026-12-28 13:04 –
   17:58).
 The same change on 1.1-023 is part of 1.1-039. Kept on `lmr-captures`.
+
+## 1.1-039 — no exceptions for captures and checking moves in the late move reduction (taken over, new best version)
+
+On 1.1-023, the changes of 1.1-037 and 1.1-038 together: a capture is reduced like a quiet move with a history of 0, a checking
+move like any other move of its kind. EPD wmtest depth 18: 97081403 (1.1-023: 95100350).
+- SPRT 1.1-039 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3:
+  **undecided within 20000 games**, LLR −2.29, W 4176 D 11567 L 4257 (2026-12-28 15:11 – 2026-12-29 05:36).
+Taken over because it is the simpler code (Volker): the two limits are only kept if they prove to be needed.
+Merged from `lmr-checks-captures`.
