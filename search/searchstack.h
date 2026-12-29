@@ -100,9 +100,10 @@ namespace QaplaSearch {
 		 */
 		void replayLine(MoveGenerator& position, const Move* line, ply_t fromPly, ply_t ply) {
 #ifdef QAPLA_USE_NNUE
-			// This thread has no accumulator for the position it joins at, so the
-			// bottom of its stack is computed from nothing before the line is played.
-			QaplaNnue::accumulators.reset(position);
+			// A thread that joins from the root has no accumulator yet, the bottom of its stack is
+			// computed from nothing. One that helps from inside its own tree stands at the top of its
+			// stack already: a reset would drop the accumulators its own nodes still need.
+			if (fromPly == 0) QaplaNnue::accumulators.reset(position);
 #endif
 			if (fromPly == 0) _stack[0].positionHash = position.computeBoardHash();
 			for (ply_t index = fromPly + 1; index <= ply; index++) {
