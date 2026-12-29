@@ -3440,4 +3440,6 @@ Kept on `lmr-cut-nodes-floor`.
 1.1-039 merged into release2.0: the search is line for line the one of 1.1-039 plus the hooks of the net. The evaluation is the net;
 KQKQ and KRKR count as draws and the piece values of the search are those of 1.1. Bug fix: the net is set up before the evaluation
 of the root, not after it (the first iteration of a search used the state of the search before). EPD wmtest depth 18: 83643375,
-59 % (before: 100605681, 53 %). Tournament against the opponents of release20: see `plan/run-goals.md`, not played yet.
+59 % (before: 100605681, 53 %). Tournament against the 16 opponents of release20 (2026-12-29, Linux, 30+0.15, 30 engines, 16000 games): **47.81 %**, 2585 +- 4,
+rank 12 of 17. 2.0.0-005, the same net with the search of September, had 33.3 % against the same opponents (20+0.1, 15 in parallel,
+about the same depth): about +105 Elo from the search. Table in `plan/run-goals.md`.

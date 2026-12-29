@@ -11,7 +11,31 @@ hand written evaluation.
 Base of all three: the best net q1234-02abcd-03ab-l16-no16-b75 (2.0.0-005), its data, trainer and command; each experiment
 changes one factor. Every net is measured in one tournament on Linux: against the 16 opponents of release20, 30+0.15, 30 engines in
 parallel, 100 games x 10 rounds per opponent, `tmp/r20-tournament/`. First run there: **Qapla 2.0.0-007**, the search of 1.1-039
-with the best net - the reference for the three nets. It starts as soon as Linux is free (SPRT of 1.1-040).
+with the best net - the reference for the three nets.
+
+**Reference value: Qapla 2.0.0-007 47.81 %, 2585 +- 4** (finished 2026-12-29 18:35, 16000 games, 42.5 % draws, no loss on time).
+
+| opponent | Elo | score of the opponent |
+|---|---|---|
+| Tcheran 10.0 | 2813 +- 19 | 78.80 % |
+| akimbo 0.7.0 | 2687 +- 17 | 64.25 % |
+| Carp 3.0.0 | 2683 +- 17 | 63.65 % |
+| Koivisto 6.0 | 2660 +- 16 | 60.60 % |
+| Leorik 3.2.1 | 2656 +- 15 | 60.00 % |
+| Marvin 6.3.0 | 2641 +- 15 | 58.00 % |
+| Renegade 1.0.0 | 2640 +- 16 | 57.85 % |
+| Minic 3.24 | 2603 +- 16 | 52.60 % |
+| Weiawaga 6.0.0 | 2598 +- 16 | 51.85 % |
+| Halogen 11 | 2597 +- 16 | 51.75 % |
+| Velvet 5.1.0 | 2595 +- 16 | 51.35 % |
+| Stockfish 8 | 2569 +- 16 | 47.60 % |
+| Viridithas 8.1.0 | 2562 +- 17 | 46.65 % |
+| Avalanche 2.1.0 | 2466 +- 17 | 33.45 % |
+| Counter 5.5 | 2454 +- 17 | 31.95 % |
+| Black Marlin 7.0 | 2392 +- 20 | 24.70 % |
+
+Black Marlin lost 537 of its 1000 games on time, Avalanche 10, Renegade 2. The nets to come play under the same conditions, so
+the comparison between them stands; the absolute score of Qapla is a little too high through Black Marlin (45.98 % without it).
 
 1. **New HCE for a quarter:** quarter 1 of part 01 (2,252,716 games) is played anew by Qapla HCE 1.1-039 against itself, depth 9,
    and replaces the same quarter of the old HCE (53f972f). New games, not only new values, so that the WDL is new too - in the

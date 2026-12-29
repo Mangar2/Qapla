@@ -243,6 +243,10 @@ current net 64 % remain, of the +29 of 2.0.0-004 less than half. The large step 
 Two thirds is the rule of thumb we use. The three versions differ
 in the net; their search is from September 2026, before the improvements of Qapla HCE 1.0 and 1.1.
 
+With the search of HCE 1.1 the same net scores much better. Qapla 2.0.0-007, the net of 2.0.0-005 unchanged, reached
+**47.8 %** against the same 16 engines (16,000 games at 30+0.15 with twice as many engines in parallel, which gives
+about the same search depth). That is about 105 Elo more, all of it from the search.
+
 ## Tried, and no better
 
 Each against the best net of its day, differing in that point only.
