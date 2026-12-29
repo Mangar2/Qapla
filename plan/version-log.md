@@ -3420,3 +3420,12 @@ move like any other move of its kind. EPD wmtest depth 18: 97081403 (1.1-023: 95
   **undecided within 20000 games**, LLR −2.29, W 4176 D 11567 L 4257 (2026-12-28 15:11 – 2026-12-29 05:36).
 Taken over because it is the simpler code (Volker): the two limits are only kept if they prove to be needed.
 Merged from `lmr-checks-captures`.
+
+## 1.1-040 — the history of the move ordering in cut nodes, in the common reduction (without result, not taken over)
+
+On 1.1-039. The idea of 1.1-035 without a separate function: in cut nodes the history term reads the weighted mean of all three
+histories with the factor 126 instead of 52 and a shift of −500, the values of 1.1-035 converted, not tuned in this form. There
+is one reduction only, the futility and the SEE pruning read it too. EPD wmtest depth 18: 91778941 (1.1-039: 97081403).
+- SPRT 1.1-040 against 1.1-039 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 36191:
+  **undecided within 20000 games**, LLR −0.71, W 4227 D 11533 L 4240 (2026-12-28 17:59 – 2026-12-29 07:02).
+Kept on `lmr-cut-common`.
