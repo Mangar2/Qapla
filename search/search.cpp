@@ -552,8 +552,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool losingCapture,
-	bool isCheck)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move)
 {
 
 	// Ability to disable history for a ply
@@ -566,27 +565,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	if (ply <= MIN_PLY) return 0;
 
-	// A checking move - a checking capture included - has a reduction of its own: the base value less an offset,
-	// divided by a divisor of its own. Release 1.1 topic 1: later checks are searched at full depth today and carry a
-	// large share of the tree at high depth. At the default offset (above the largest base value) the reduction is 0,
-	// as it was before the formula existed.
-	if (isCheck) {
-		constexpr bool OPT_CHECK = SearchConfig::optimizeLmrCheck;
-		const int32_t checkNumerator = lmrBaseTable<OPT>().get(depth, moveNo)
-			- tunable<OPT_CHECK, "lmrCheckOffset", 2048, 0, 2048>();
-		return static_cast<ply_t>(std::max(checkNumerator, 0) / tunable<OPT_CHECK, "lmrCheckDivisor", 400, 133, 1024>());
-	}
-
-	// Captures that SEE does not rate as loosing are never reduced. A loosing capture is reduced by 1 ply, whatever it
-	// takes. Tested 0.5.0-050 against 0.5.0-038: at 2+0.004 undecided after 20000 games, at tournament depth
-	// (13.5+0.07, 12 engines) H1 accepted after 7336 games, bounds -2/+3.
-	// Tested 0.5.0-047: reduced like a quiet move less one ply per 100 cp of the captured piece: H0 accepted,
-	// bounds -2/+3, 8391 games. Tested 0.5.0-048: pawn 2, knight and bishop 1, rook and queen 0: undecided,
-	// bounds -2/+3, 20000 games. Reducing the loosing ones by a tuned amount was tried in 0.4.0-049 and did not pay.
-	// Tested 1.1-012: reduced like a quiet move less 0.2 plies per 100 cp of the captured piece, at least 1 ply:
-	// SPRT 11.2+0.05 H0 accepted after 11360 games, bounds -2/+3.
-	// Only from the fourth move on, as tested: the LMR of quiet moves starts at the second move since the spline base.
-	if (move.isCapture()) return losingCapture && moveNo > 3;
+	// Every later move is reduced by the same rule, captures and checks included.
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -618,7 +597,9 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
 	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
-	numerator -= _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	// A capture has no history, it counts as 0.
+	const int32_t history = move.isCapture() ? 0 : _butterflyBoard->getValue(move);
+	numerator -= history * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
@@ -1071,7 +1052,7 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
 		// move count pruning
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, curLosingCapture, isCheck) : 0;
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
