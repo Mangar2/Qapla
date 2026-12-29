@@ -77,7 +77,7 @@ void UCI::uciCommand() {
 	_clock.setTimeBetweenInfoInMilliseconds(1000);
 	println("id name " + getBoard()->getEngineInfo()["name"]);
 	println("id author " + getBoard()->getEngineInfo()["author"]);
-	println("option name ponder type check");
+	println("option name Ponder type check default false");
 	println("option name UCI_EngineAbout type string default " + getBoard()->getEngineInfo()["engine-about"]);
 
 	// Add options from the components that own them
