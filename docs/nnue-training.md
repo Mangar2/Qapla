@@ -18,6 +18,10 @@ differences smaller than that are not claimed. Each heading gives what a step ga
 and, in brackets, where it stands against the HCE - all from one reference table (October 18, 2026).
 The steps after Qapla 2.0.0-001 have a table of their own, see "After 2.0.0-001".
 
+**All these Elo gains were measured in games of Qapla against itself.** Against other engines only part of them
+remains. As a rule of thumb, multiply a gain on this page by **two thirds** to get the progress against other
+engines. The measurements behind it are in "Against other engines".
+
 ## The net
 
 A standard NNUE architecture, kept small:
@@ -234,7 +238,9 @@ Halogen 11, Velvet 5.1.0 and Weiawaga 6.0.0, again 1,000 games per opponent at 2
 | Qapla 2.0.0-004, the first games against Spike | 30.7 % | +13 | +29 |
 | Qapla 2.0.0-005, the current best net | 33.3 % | +33 | +52 |
 
-The gains, accurate to about ±7 Elo, are again smaller than those between our own versions. The three versions differ
+The gains, accurate to about ±7 Elo, are again smaller than those between our own versions: of the +52 of the
+current net 64 % remain, of the +29 of 2.0.0-004 less than half. The large step from the HCE to the first net kept more, about 85 %.
+Two thirds is the rule of thumb we use. The three versions differ
 in the net; their search is from September 2026, before the improvements of Qapla HCE 1.0 and 1.1.
 
 ## Tried, and no better
