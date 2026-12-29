@@ -53,6 +53,8 @@ Release 1.0, the engine now named **Qapla HCE** (hand crafted evaluation).
 
 ### Fixes
 
+- **UCI option `Ponder`.** Declared with a capital P and its default (`false`), as the UCI protocol
+  asks; before it was `option name ponder type check` (#13).
 - **Node count and tablebase hits** are reported as the sum over all threads.
 - **Chess960 castling rights** are rebuilt on every new position.
 - **Move generation** produces bishop moves before rook moves, so the cheaper attacker comes first.
