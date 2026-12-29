@@ -3,10 +3,12 @@
 This is how Qapla's neural network evaluation came about: what we did, in which order, and what each
 step was worth in playing strength. It describes principles and results, not every setting.
 
-**One rule for the whole project: no outside knowledge.** Every training position was played by
-Qapla, and every label comes from Qapla's own search. No evaluation of another engine went into the
-net. The net is meant to grow out of Qapla's hand-crafted evaluation (HCE), pulling itself up by its
-own bootstraps.
+**One rule for the whole project: no outside knowledge.** Every training position and every label comes
+from an engine of the author: from Qapla itself and, in the latest part of the data, from games of Qapla
+against Spike. Spike is the author's earlier engine, developed together with a friend and last released in
+2011; in those games its own evaluations label the positions after its moves. No evaluation of anybody
+else's engine went into the net. The net is meant to grow out of our own hand-crafted evaluations, above all Qapla's (HCE),
+pulling itself up by its own bootstraps.
 
 **How strength is measured.** Whether a step is better is decided by a sequential test (SPRT) of the new
 net against the previous one, differing in that step alone. How much it is worth is measured in a
@@ -14,6 +16,7 @@ reference field: tournaments at 10+0.05 seconds per game from a common opening b
 against a fixed reference. Those figures are typically accurate to within about ±6 to ±7 Elo per net;
 differences smaller than that are not claimed. Each heading gives what a step gained over the previous one
 and, in brackets, where it stands against the HCE - all from one reference table (October 18, 2026).
+The steps after Qapla 2.0.0-001 have a table of their own, see "After 2.0.0-001".
 
 ## The net
 
@@ -23,12 +26,13 @@ A standard NNUE architecture, kept small:
   45,056 features per perspective.
 - **Accumulator:** 256 neurons per perspective, updated incrementally as moves are made and unmade; the
   two perspectives are concatenated.
-- **Head:** 512 → 32 → 32 → 1 with clipped ReLU, in eight copies ("layer stacks"); the number of pieces
+- **Head:** 512 → 16 → 32 → 1 with clipped ReLU, in eight copies ("layer stacks"); the number of pieces
   on the board chooses which one evaluates a position.
 - **Quantized** to 16-bit accumulator weights and 8-bit dense weights for fast integer inference.
 
-A wider net (512 accumulator neurons, 1024 → 16 → 32 → 1) was tried and played no better at the same
-amount of training, so the cheaper one stayed.
+Up to Qapla 2.0.0-004 the first layer of the head had 32 neurons instead of 16. A wider net (512 accumulator
+neurons, 1024 → 16 → 32 → 1) was tried in October and played no better than 512 → 32 → 32 → 1 at the same amount of
+training, so the cheaper accumulator stayed.
 
 ## The training data
 
@@ -60,7 +64,8 @@ positions a strong engine would never reach, while the labels still come from a 
 | 5 | early net 2 - HCE | 2 M |
 | 6 | early net 1 - early net 2 | 2 M |
 
-Together **9 million games and about 1 billion labelled positions**.
+Together **9 million games and about 1 billion labelled positions**. They carried the net up to Qapla 2.0.0-001;
+the current net is trained without them, see "After 2.0.0-001".
 
 ### A larger book, one game per leaf
 
@@ -77,8 +82,18 @@ value is mixed with the score, with a weight that grows with the number of games
 for four, close to 100 % for many). An early lost rook, which these games lose practically always, thus
 counts like a lost queen - the meaning sits in the position, not in the piece.
 
-A book of 100 million leaves is being evaluated now; split into ten books that share the opening moves
-alike, it is the start of ten further sets that can be played independently of each other.
+The next book has 100 million leaves. It was evaluated in the same way and split into ten parts that share the
+opening moves alike, so that they can be played independently of each other. Lines that are long decided were
+pruned. Two parts were played HCE against HCE, about 18 million games, and half of a third one against Spike:
+
+### Games against Spike
+
+Nine million games Qapla HCE against Spike, two per book leaf with the colours exchanged. Qapla searched to
+depth 9, Spike to depth 8, which makes the two about equally strong. Each engine's own evaluation labels the
+positions after its moves, and the results of the games are used as in the other sets.
+
+The current net is trained on **about 37 million games**: 10 million from the first large book, 18 million HCE
+against HCE and 9 million against Spike, plus the 75 million positions of the 100 million leaf book, each once.
 
 ## The main line
 
@@ -148,11 +163,47 @@ than about the position.
 
 One net from all the choices that won: the new games with their results, the book once per position with
 the score of its games mixed in, sets 1 to 3 with results and 4 to 6 without, a fifth of the target from
-the result, and epochs of 40 million positions. It is the net Qapla 2.0 carries inside the engine.
+the result, and epochs of 40 million positions. It became Qapla 2.0.0-001.
+
+## After 2.0.0-001: +52
+
+From here on every net played 20,000 games at 10+0.05 against Qapla 2.0.0-001, all in one table. Each figure is
+accurate to about ±3 Elo, the difference between two nets to about ±4. The brackets give the distance to 2.0.0-001;
+these figures cannot be added to the ones against the HCE above, as opponent and table are different.
+
+### More games HCE against HCE, the old sets left out: +9 (+9 vs. 2.0.0-001)
+
+The 18 million new games were added in quarters, and each stage was trained with and without the six old sets.
+With one quarter of a part the old sets were still worth about 18 Elo; with a whole part that had shrunk to about
+7, and they were dropped. More games of the same kind then paid less and less: the last two quarters together
+brought less than one Elo.
+
+### A quarter of the target from the result: +4 (+13)
+
+25 % result instead of 20 %. The gain is no larger than the uncertainty of the comparison; the share was kept.
+
+### Games against Spike: +16 (+29)
+
+The first 4.5 million games against Spike gained more than the 9 million games of the second part HCE against HCE
+(+9). Two cross-checks show where it comes from:
+
+- **Other data, not more data.** With two quarters HCE against HCE taken out for them, the amount of data
+  unchanged, the gain was the same.
+- **Mostly the games, less the labels.** With Spike's evaluations replaced by those of Qapla's HCE, about 11 of the 16
+  Elo remained.
+
+### Another 4.5 million games against Spike: +5 (+34)
+
+A small gain, just outside the uncertainty. A third batch of the same size brought nothing more.
+
+### A smaller first layer: +18 (+52)
+
+16 instead of 32 neurons in the first layer of the head, everything else unchanged: 512 → 16 → 32 → 1. This is the **current best
+net**, carried by Qapla 2.0.0-005 and all later versions so far.
 
 ## Against other engines
 
-In a tournament against other engines the version with the current best net (Qapla 2.0.0-001) gained about **315 Elo over the HCE
+In a tournament against other engines Qapla 2.0.0-001 gained about **315 Elo over the HCE
 version, not the 364** our reference field measures - about 15 % less. The figures on this page are
 therefore not transferable one to one to play against other engines.
 
@@ -164,7 +215,7 @@ per opponent at 20+0.1 seconds, one thread each, from an 8-ply book:
 | | score | performance |
 |---|---|---|
 | Qapla 0.5.0-001, the HCE release | 37.7 % (16,000 games) | −87 |
-| Qapla 2.0.0-001, the current best net | 77.4 % (16,000 games) | +213 |
+| Qapla 2.0.0-001 | 77.4 % (16,000 games) | +213 |
 
 Over all 16 opponents the net version is **about 318 Elo stronger**. Two possible causes for the smaller gap:
 
@@ -173,9 +224,24 @@ Over all 16 opponents the net version is **about 318 Elo stronger**. Two possibl
 - **We optimise against ourselves.** Every step was decided by games between Qapla versions; what wins
   there does not have to win as much against engines that play differently.
 
+For the later nets a stronger field was needed: Stockfish 8, Counter 5.5, Leorik 3.2.1, Marvin 6.3.0, Avalanche 2.1.0,
+Carp 3.0.0, Tcheran 10.0, Minic 3.24, Koivisto 6.0, Viridithas 8.1.0, Renegade 1.0.0, akimbo 0.7.0, Black Marlin 7.0,
+Halogen 11, Velvet 5.1.0 and Weiawaga 6.0.0, again 1,000 games per opponent at 20+0.1:
+
+| | score (16,000 games) | gain over 2.0.0-001 | in our own table |
+|---|---|---|---|
+| Qapla 2.0.0-001 | 29.2 % | | |
+| Qapla 2.0.0-004, the first games against Spike | 30.7 % | +13 | +29 |
+| Qapla 2.0.0-005, the current best net | 33.3 % | +33 | +52 |
+
+The gains, accurate to about ±7 Elo, are again smaller than those between our own versions. The three versions differ
+in the net; their search is from September 2026, before the improvements of Qapla HCE 1.0 and 1.1.
+
 ## Tried, and no better
 
-Each against the best net of its day, differing in that point only:
+Each against the best net of its day, differing in that point only.
+
+Before 2.0.0-001:
 
 - **A wider label search** (less pruning, about three times the nodes per label): no difference once the
   training was today's.
@@ -185,3 +251,13 @@ Each against the best net of its day, differing in that point only:
 - **One head instead of eight**: no difference.
 - **First all data, then the new games only** (a fine tuning on the better set): no gain.
 - **The book values written into every game** instead of once per position: no gain.
+
+After 2.0.0-001:
+
+- **Mixture of experts** (16 small heads, a learned router picks two for each position, in place of the eight heads by
+  piece count), in three variants: 30 to 40 Elo weaker. Our unproven explanation is that a quiet move can change
+  the chosen heads and make the evaluation jump.
+- **The first layer activated twice**, squared and plain: 15 Elo weaker, partly perhaps because it is 5 to 8 % slower.
+- **Games evaluated again backwards**, so that each search knows how the game went on: no measurable difference.
+- **Each head trained on the positions of its neighbour with fewer pieces as well**: no gain, ended after 9,100 games.
+- **A third batch of games against Spike**: no gain, with either size of the first layer.
