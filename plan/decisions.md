@@ -1378,3 +1378,15 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Result: SPRT against 1.1-039 undecided after 20000 games (LLR 0.51).
 - Decision (Volker): 1.1-041 is taken as the best version, further work starts from it. Merged into release1.1.
 - Next step named by Volker: a history table for captures. The design goes to Volker before anything is built.
+
+## 2026-12-29 23:58 — Mac mini: CLOP of the capture history weight (Volker)
+
+- Order (Volker): capture history as designed, one change at a time: table, learning and the ordering of the captures, the same in
+  the main search and in the quiescence; the late move reduction stays unchanged. Tuned and tested on the Mac mini.
+- Known (branch capture-history, 84e5176, on 1.1-041): with weight 0 the node count is identical to 1.1-041 (100544214, EPD wmtest
+  depth 18). With weight 32 another capture comes first in 23 % of the lists with two or more captures in the main search, 22 % in
+  the quiescence (34 positions, depth 20); 83 % of these changes keep the captured piece.
+- Unknown: the best weight. Start value 32 (own estimate: a saturated entry counts a little over four pawns).
+- CLOP of captureHistoryWeight alone, 4..100, 2000 samples of 4 games, 11.2+0.05 (the table depends on the depth: tournament
+  depth), 10 engines, seed 48317, opening srand 90173. The tester has the corrected relevance (0.7.0 of 2026-12-29).
+- Next: SPRT of the value found against 1.1-041 on the same machine, after checking the value.
