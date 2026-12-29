@@ -141,6 +141,8 @@ namespace QaplaSearch {
 
 		// Set to true to make the history (butterfly board) bonus and gravity settable by UCI, see tunable.h
 		static constexpr bool optimizeHistory = false;
+		// Set to true to make the weight of the capture history in the ordering settable by UCI, see tunable.h
+		static constexpr bool optimizeCaptureHistory = false;
 
 		// Set to true to make the aspiration window size settable by UCI, see tunable.h
 		static constexpr bool optimizeAspiration = false;
