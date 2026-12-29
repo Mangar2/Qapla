@@ -1372,3 +1372,9 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - 1.1-041 = branch lmr-captures-only: 1.1-039 plus "a move that gives check, captures included, is not reduced".
 - Opponent 1.1-039, the best version. SPRT 11.2+0.05 (the reduction depends on the depth: tournament depth), 10 engines, bounds
   -2/+3, 20000 games, srand 74521.
+
+## 2026-12-29 23:30 — 1.1-041 is the best version from here on (Volker)
+
+- Result: SPRT against 1.1-039 undecided after 20000 games (LLR 0.51).
+- Decision (Volker): 1.1-041 is taken as the best version, further work starts from it. Merged into release1.1.
+- Next step named by Volker: a history table for captures. The design goes to Volker before anything is built.
