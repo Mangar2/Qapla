@@ -552,7 +552,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool isCheck)
 {
 
 	// Ability to disable history for a ply
@@ -565,7 +565,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	if (ply <= MIN_PLY) return 0;
 
-	// Every later move is reduced by the same rule, captures and checks included.
+	// A move that gives check is never reduced, a capture included. Every other later move is reduced by the same rule.
+	if (isCheck) return 0;
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -1045,14 +1046,14 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
-		// never for a check
+		// Late move reduction, futility and move count pruning never apply to a check: the reduction from the second move on,
+		// the prunings from the fourth
 		const bool isLaterMove = node.movesTried > 1;
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
 		// move count pruning
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove) : 0;
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
