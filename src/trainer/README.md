@@ -6,8 +6,7 @@ and writes a quantized net file. It made the net of the chess engine
 
 **Read this first**
 
-- **All of the code was written by an AI** (Claude Code), directed by Volker Böhm. The one exception is
-  `ranger_lite.py`, see [Licence](#licence).
+- **All of the code was written by an AI** (Claude Code), directed by Volker Böhm.
 - **There is no support and no release.** This is the state one engine is trained with, published in case
   parts of it are useful to somebody. Things change without notice.
 - **It is built for one engine.** Feature order, quantization and net file are Qapla's own. Another engine
@@ -22,8 +21,8 @@ and writes a quantized net file. It made the net of the chess engine
 - **Labels:** the search value of the position and the result of the game, mixed.
 - **Data:** read straight from the game files by a small C++ loader, about three bytes a position. Positions
   whose move is a capture, or in which the side to move is in check, are left out.
-- **Procedure:** epochs of a fixed number of positions, the RangerLite optimizer, a learning rate that falls
-  after every epoch.
+- **Procedure:** epochs of a fixed number of positions, Adam with positive-negative
+  momentum and lookahead, a learning rate that falls after every epoch.
 - **Reproducible:** on the CPU the same seed gives the same net, bit for bit. On a GPU it does not.
 
 ## Setup
@@ -116,7 +115,7 @@ has no result is trained on the value alone.
 | file | purpose |
 |---|---|
 | `train.py` | the training |
-| `model.py`, `ranger_lite.py`, `fastft.py` | the net and its loss, the optimizer, the Metal kernels |
+| `model.py`, `optimizer.py`, `fastft.py` | the net and its loss, the optimizer, the Metal kernels |
 | `gamedata.py`, `native/batcher.cpp` | the data loader; it is compiled on first use |
 | `format.py` | the game file, the packed move and the features |
 | `netfile.py`, `export.py` | the net file, its integer evaluation, and the quantization |
@@ -140,9 +139,7 @@ wrong values. The value `verify.py` prints and the value of the engine have to b
 
 ## Licence
 
-The trainer is in the public domain under the [Unlicense](LICENSE), with **one exception**:
-`ranger_lite.py` is copied from [nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch) and stays
-under the [GNU GPL 3](LICENSE-GPL-3.0).
+The trainer is in the public domain under the [Unlicense](LICENSE).
 
-The default training uses that file. So whoever passes on the trainer as a whole has to follow the GPL 3 for
-it; everything else can be used freely on its own. `--optimizer adam` trains without the file.
+The training procedure (epochs of a fixed size, the learning rate and its decay, the kind of optimizer) follows
+[nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch); its code is not used.

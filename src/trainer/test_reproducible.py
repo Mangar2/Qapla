@@ -13,9 +13,11 @@ do not, not even without workers (measured 2026-10-07), so this test cannot run 
 training carries a spread of its own that only games measure.
 
 RUNS is the smallest set that still reaches every option that changes a net: each procedure (one pass
-an epoch with Adam, fixed epochs with RangerLite or Adam), one and eight heads, the
+an epoch with Adam, fixed epochs with lookahead or plain Adam), one and eight heads, the
 filters, the sizes, the worker count (it changes the order), non-default values of every number, and a
 resumed run. A new option that changes nets gets a place in one of them, or a run of its own.
+
+"ranger" in the name of a run stands for the lookahead optimizer, after the one used up to 6.1.2.
 
 The fixture has no game results, so the blend has no effect on it. RUNS_WDL train a second fixture, the same
 2000 games with their results (3.3.0: before, no run reached the game result at all).

@@ -293,7 +293,7 @@ has no torch). Create the output directory first.
 - **Captures and checks are always skipped** (learning 7: about +75 Elo); from trainer 3.1.0 there is no
   option to keep them. The held back loss of a filtered run compares only with filtered runs.
 - **Stockfish's procedure is the default** (learning 8, about +44 to +53 Elo over our old way): epochs of
-  10 M positions out of an endless stream, RangerLite at lr 8.75e-4 falling by 0.992 an epoch, up to 800
+  10 M positions out of an endless stream, lookahead Adam (`optimizer.py`, up to trainer 6.1 RangerLite) at lr 8.75e-4 falling by 0.992 an epoch, up to 800
   epochs, no stopping rule, a net every 100 epochs (`--save-every`), held back loss every 10
   (`--validate-every`). `--epoch-size 0` gives the old way (one pass an epoch, Adam, `--patience`).
 - `--stacks 8` = 8 layer stacks (heads by piece count, one shared accumulator). Needs a lot of

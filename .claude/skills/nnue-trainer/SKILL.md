@@ -5,7 +5,7 @@ description: How to work with Qapla's NNUE trainer in src/trainer - running a tr
 
 # The NNUE trainer
 
-The trainer is `src/trainer` (train.py, gamedata.py, model.py, netfile.py, export.py, ranger_lite.py,
+The trainer is `src/trainer` (train.py, gamedata.py, model.py, netfile.py, export.py, optimizer.py,
 native/batcher.cpp). It runs on the Mac, from `src/trainer`, with `.venv/bin/python`. What the data
 is, how it is labelled and how nets are measured in games is in the skill `nnue-training`.
 
@@ -77,7 +77,7 @@ Nets from before 2026-10-07 have no version; CHANGELOG.md lists which commit was
 .venv/bin/python -u train.py <gam> [<gam> ...] --out <dir> --workers 6 --seed 1 --validation-every 100
 ```
 
-Defaults (2.2.1): Stockfish's procedure (`--epoch-size 10000000`, RangerLite, lr 8.75e-4, gamma 0.992,
+Defaults (2.2.1): Stockfish's procedure (`--epoch-size 10000000`, lookahead Adam, lr 8.75e-4, gamma 0.992,
 800 epochs, a net every 100), captures and checks skipped, `--accumulator 256 --l1 32`, one head.
 The old procedure (one pass an epoch, Adam 1e-3, stop on the held back loss) is `--epoch-size 0`.
 Write the whole command into the run's script or log; the defaults are part of the version, the

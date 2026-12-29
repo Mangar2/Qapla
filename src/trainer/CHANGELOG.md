@@ -4,7 +4,7 @@ The trainer grew inside the repository of the chess engine Qapla. Commits, "lear
 refer to that repository, sets and nets to its training data; "Volker" is Volker Böhm, the author of the engine.
 
 Every change to the trainer (train.py, gamedata.py, model.py, netfile.py, export.py,
-ranger_lite.py, native/) gets an entry here and a new version in `version.py`, in the same commit.
+optimizer.py, native/) gets an entry here and a new version in `version.py`, in the same commit.
 
 ## Versions: major.minor.patch
 
@@ -80,6 +80,17 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 (s8-skip 1.2.0 against sflike 1.3.0, s8-skip command) - the trainers are identical under the baseline's
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
+
+## 6.2.0 - 2026-12-29
+
+An optimizer of our own, `optimizer.py`, in place of `ranger_lite.py`, which was copied from nnue-pytorch (GPL 3). It is
+written from the published methods and has only the parts that were in use: Adam, positive-negative momentum and lookahead.
+Weight decay, norm loss and the switches for old errors were always off and are gone. With it the exception from the
+Unlicense is gone too, and `LICENSE-GPL-3.0` with it. The option is now `--optimizer lookahead` (was `ranger`), still the
+default.
+- The nets are bit-identical: `test_reproducible.py`, every run but `fixed-ranger-moe-layers` (not reproducible, see
+  6.1.0). Only the version in the record changed. On the GPU losses and speed are the same.
+- Still a minor and not a patch: the state in `last.pt` looks different, so a run of 6.1 cannot be resumed with 6.2.
 
 ## 6.1.2 - 2026-12-29
 

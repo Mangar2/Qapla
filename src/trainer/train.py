@@ -26,6 +26,7 @@ import version
 from dataset import PositionCache
 from gamedata import GameFile
 from model import HalfKaNet, loss_of, neighbour_loss_of
+from optimizer import LookaheadAdam
 
 
 # Every file a training writes carries the version of the trainer in its name (CHANGELOG.md), so that
@@ -119,15 +120,10 @@ def take_up(model, optimizer, out, device):
 
 
 def make_optimizer(model, arguments):
-    """Adam as before, or RangerLite with the settings nnue-pytorch gives it by default."""
+    """Plain Adam for the old procedure, ours with lookahead for the epochs of a fixed size."""
     if arguments.optimizer == 'adam':
         return torch.optim.Adam(model.parameters(), lr=arguments.learning_rate)
-    from ranger_lite import RangerLite
-    # As RangerLiteWrapper(legacy_mode=False) configures it: lookahead every 5 steps blended at
-    # 0.5, positive-negative momentum 1.0, no norm loss, no weight decay, betas and eps default.
-    return RangerLite(model.parameters(), lr=arguments.learning_rate, weight_decay=0.0,
-                      use_legacy_scoping_bug=False, normloss_active=False, pnm_activate=True,
-                      pnm_momentum=1.0, lookahead_blending_alpha=0.5, lookahead_mergetime=5)
+    return LookaheadAdam(model.parameters(), lr=arguments.learning_rate)
 
 
 def train_in_fixed_epochs(arguments, cache, validation, device):
@@ -149,7 +145,7 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
                       moe_mix=arguments.moe_mix).to(device)
     optimizer = make_optimizer(model, arguments)
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=1, gamma=arguments.lr_gamma)
-    ranger = arguments.optimizer == 'ranger'
+    lookahead = arguments.optimizer == 'lookahead'
     steps = arguments.epoch_size // arguments.batch_size
     print('epochs of %d positions (%d batches of %d), up to %d epochs, %s at lr %g falling by %g '
           'an epoch, device %s' % (steps * arguments.batch_size, steps, arguments.batch_size,
@@ -180,10 +176,9 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
                 yield from ((*batch, None) for batch in cache.batches(arguments.batch_size, device))
 
     def for_inference(on):
-        # RangerLite keeps its lookahead (slow) weights apart; measuring and writing a net use
-        # them, as nnue-pytorch does when it validates and saves.
-        if ranger:
-            optimizer.eval() if on else optimizer.train()
+        # Measuring and writing a net use the slow weights of the lookahead, the steps move the fast ones.
+        if lookahead:
+            optimizer.use_slow_weights() if on else optimizer.use_fast_weights()
 
     # --blend-buckets: one fixed blend per bucket for the whole run, in training and for the held back
     # loss alike; it replaces --blend-start and --blend-end.
@@ -308,7 +303,7 @@ def train(arguments):
             raise SystemExit('--epoch-size does not take --neighbours')
         return train_in_fixed_epochs(arguments, cache, validation, device)
     if arguments.optimizer != 'adam':
-        raise SystemExit('--optimizer ranger only with --epoch-size')
+        raise SystemExit('--optimizer lookahead only with --epoch-size')
     # The initial weights come from the seed too. Without it two runs on the same data started from
     # different nets, and their losses could not be compared step by step - which is how the
     # compiled loader was checked against the python one.
@@ -412,7 +407,7 @@ if __name__ == '__main__':
                         help='the feature transformer on fastft\'s Metal kernels: auto = on for mps '
                              '(trainer 3.2.0); off = EmbeddingBag as before')
     parser.add_argument('--learning-rate', type=float, default=None,
-                        help='8.75e-4 with ranger, 1e-3 with adam')
+                        help='8.75e-4 with lookahead, 1e-3 with adam')
     parser.add_argument('--blend-start', type=float, default=0.8,
                         help='weight of the search value at the first epoch')
     parser.add_argument('--blend-end', type=float, default=0.7,
@@ -486,8 +481,8 @@ if __name__ == '__main__':
     parser.add_argument('--lr-gamma', type=float, default=0.992,
                         help='with --epoch-size: the learning rate is multiplied by it after every '
                              'epoch (nnue-pytorch: 0.992)')
-    parser.add_argument('--optimizer', choices=['adam', 'ranger'], default=None,
-                        help='ranger: RangerLite as nnue-pytorch uses it - the default with --epoch-size; '
+    parser.add_argument('--optimizer', choices=['adam', 'lookahead'], default=None,
+                        help='lookahead: Adam with positive-negative momentum and lookahead (optimizer.py) - the default with --epoch-size; '
                              'adam: the default with --epoch-size 0, and the only choice there')
     parser.add_argument('--validate-every', type=int, default=10,
                         help='with --epoch-size: epochs between two measurements of the held back loss')
@@ -509,7 +504,7 @@ if __name__ == '__main__':
     if arguments.epochs is None:
         arguments.epochs = 800 if fixed else 20
     if arguments.optimizer is None:
-        arguments.optimizer = 'ranger' if fixed else 'adam'
+        arguments.optimizer = 'lookahead' if fixed else 'adam'
     if arguments.learning_rate is None:
-        arguments.learning_rate = 8.75e-4 if arguments.optimizer == 'ranger' else 1e-3
+        arguments.learning_rate = 8.75e-4 if arguments.optimizer == 'lookahead' else 1e-3
     train(arguments)
