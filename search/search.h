@@ -349,7 +349,7 @@ namespace QaplaSearch {
 		/**
 	 	 * @brief   
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move);
+		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool isCheck);
 
 		/**
 		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
