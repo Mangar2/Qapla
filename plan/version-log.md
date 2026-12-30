@@ -3437,3 +3437,14 @@ history of 0. EPD wmtest depth 18: 100544214 (1.1-039: 97081403).
 - SPRT 1.1-041 against 1.1-039 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 74521:
   **undecided within 20000 games**, LLR 0.51, W 4267 D 11506 L 4227 (2026-12-29 08:25 – 22:46).
 Taken over as the best version by decision of Volker (2026-12-29), merged into release1.1 (b615585).
+
+## 1.1-042 — capture history in the ordering of the captures (kept, H1)
+
+On 1.1-041. A table over captured piece type, moving piece and destination learns from the main search with the formula of the
+quiet history: bonus for the best capture, malus for the captures tried before the best move. Main search, root and quiescence
+now order their captures by the same function: captured value, recapture bonus and history · 51 / 1024. LMR unchanged.
+- With weight 0 the node count is identical to 1.1-041 (100544214). EPD wmtest depth 18 with weight 51: 99446778.
+- CLOP of the weight, 4..100, 2000 samples: 50.7, relevance 1 % (no measurable influence of the weight in this range).
+- SPRT 1.1-042 against 1.1-041 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 61847:
+  **H1 accepted after 4269 games**, LLR 2.96, W 961 D 2481 L 827 (2026-12-30 05:43 – 08:48).
+Merged into release1.1.
