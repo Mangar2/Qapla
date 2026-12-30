@@ -1445,3 +1445,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - H1 against 1.1-041, the best version so far (4269 games, bounds −2/+3): merged by the standing rule.
 - The next single step, the capture history in LMR in place of the history 0, is Volker's to release: agreed was to decide on it
   only with this result. No run is started on the Mac mini before that; the change is not built yet.
+
+## 2026-12-30 09:20 — Mac mini: CLOP of the capture history factor in LMR (Volker released the step)
+
+- Change on 1.1-042: a capture enters LMR with its capture history value instead of 0, with a factor of its own; nothing else.
+  Factor 0 gives identical nodes (99446778).
+- Reach (wmtest, depth 18 and 22 agree): 69 % of the later captures have a negative value, 4.5 to 4.8 % are reduced without the
+  factor. Changed reductions: factor 13 4 %, 26 14 %, 52 26 %, 104 37 %, 160 44 %, nearly all of them upwards. The factor mainly
+  makes bad captures be reduced; it hardly ever takes a reduction away from a good one.
+- Range 4..120: from hardly any effect to twice the factor of the quiet moves (52). Wide, because the value was never tuned.
+- Tournament depth (11.2+0.05, 10 engines), because the history values depend on the size of the search. 2000 samples, one value.
+- Afterwards the SPRT of the tuned value against 1.1-042, released together with the CLOP.
