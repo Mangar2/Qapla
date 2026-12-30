@@ -601,7 +601,7 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// A capture reads the capture history, with a factor of its own.
 	constexpr bool OPT_CAPTURE_HISTORY = SearchConfig::optimizeCaptureHistory;
 	const int32_t historyShift = move.isCapture()
-		? _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 0, 0, 160>()
+		? _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 55, 0, 160>()
 		: _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
 	numerator -= historyShift / 1024;
 
