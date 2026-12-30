@@ -1456,3 +1456,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Range 4..120: from hardly any effect to twice the factor of the quiet moves (52). Wide, because the value was never tuned.
 - Tournament depth (11.2+0.05, 10 engines), because the history values depend on the size of the search. 2000 samples, one value.
 - Afterwards the SPRT of the tuned value against 1.1-042, released together with the CLOP.
+
+## 2026-12-30 15:00 — Mac mini: SPRT 1.1-043 against 1.1-042 (released by Volker together with the CLOP)
+
+- CLOP lmrCaptureHistoryFactor 4..120, 2000 samples (09:10 – 14:55): 55.4 → 55, relevance 2 %, no measurable influence of the
+  exact value inside the range. Whether the step from 0 helps is open; that is what the SPRT asks.
+- Checked against the idea: positive, near the factor of the quiet moves (52), both tables have the same scale. Taken unchanged.
+- Settings: opponent the best version 1.1-042, 11.2+0.05 with 10 engines (history values depend on the depth), bounds −2/+3, 20000
+  games at most, new openings (srand 35927).
