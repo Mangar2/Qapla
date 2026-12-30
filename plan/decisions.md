@@ -1428,3 +1428,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   95569132, 53 %, with the embedded one 83643375, 59 %.
 - Settings of the reference run, the same openings (srand 61803) included, so that both nets play the same positions against the
   same opponents: 16 opponents, 16000 games, 30+0.15, 30 engines. Reference 47.81 %, 2585 +- 4.
+
+## 2026-12-30 07:20 — Linux: one tournament for all nets, without Black Marlin (Volker)
+
+- Order (Volker): the new net joins the tournament of 2.0.0-007 as a further engine with the gauntlet flag, no tournament of its
+  own. The separate run started at 07:09 was stopped after 111 games and removed.
+- Order (Volker): engines that lose on time falsify the result. Black Marlin 7.0 lost 654, 615 and 692 of 1000 games on time
+  against 2.0.0-001, -004 and -005 (20+0.1) and 537 of 1000 against 2.0.0-007 (30+0.15); it is out of the tournament.
+- The reference is now the score against the other 15 opponents: 2.0.0-007 45.98 % of 15000 games (with Black Marlin 47.81 %).
+  At 20+0.1, also without it: 2.0.0-001 26.17 %, -004 27.89 %, -005 30.25 %.
+- Others with losses on time against 2.0.0-005 at 20+0.1, of 1000: Minic 49, Marvin 34, Avalanche 30, Halogen 29, Stockfish 8 13,
+  Velvet 11; at 30+0.15 against 2.0.0-007 only Avalanche 10 and Renegade 2.
