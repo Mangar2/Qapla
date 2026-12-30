@@ -191,9 +191,11 @@ namespace QaplaSearch {
 		 * Sets the moves to be searched
 		 * @param position the current position
 		 * @param searchMoves the moves to be searched, if empty, all moves are searched
-		 * @param butterflyBoard the butterfly board
+		 * @param butterflyBoard orders the quiet moves
+		 * @param captureHistory orders the captures
 		 */
-		void setMoves(MoveGenerator& position, const std::vector<Move>& searchMoves, ButterflyBoard& butterflyBoard);
+		void setMoves(MoveGenerator& position, const std::vector<Move>& searchMoves,
+			const ButterflyBoard& butterflyBoard, const CaptureHistory& captureHistory);
 
 		/**
 		 * Classifies every move already in the list against the tablebases, if `position` is

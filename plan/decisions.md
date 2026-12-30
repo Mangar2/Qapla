@@ -1378,3 +1378,64 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Result: SPRT against 1.1-039 undecided after 20000 games (LLR 0.51).
 - Decision (Volker): 1.1-041 is taken as the best version, further work starts from it. Merged into release1.1.
 - Next step named by Volker: a history table for captures. The design goes to Volker before anything is built.
+
+## 2026-12-29 23:58 — Mac mini: CLOP of the capture history weight (Volker)
+
+- Order (Volker): capture history as designed, one change at a time: table, learning and the ordering of the captures, the same in
+  the main search and in the quiescence; the late move reduction stays unchanged. Tuned and tested on the Mac mini.
+- Known (branch capture-history, 84e5176, on 1.1-041): with weight 0 the node count is identical to 1.1-041 (100544214, EPD wmtest
+  depth 18). With weight 32 another capture comes first in 23 % of the lists with two or more captures in the main search, 22 % in
+  the quiescence (34 positions, depth 20); 83 % of these changes keep the captured piece.
+- Unknown: the best weight. Start value 32 (own estimate: a saturated entry counts a little over four pawns).
+- CLOP of captureHistoryWeight alone, 4..100, 2000 samples of 4 games, 11.2+0.05 (the table depends on the depth: tournament
+  depth), 10 engines, seed 48317, opening srand 90173. The tester has the corrected relevance (0.7.0 of 2026-12-29).
+- Next: SPRT of the value found against 1.1-041 on the same machine, after checking the value.
+
+## 2026-12-30 02:24 — Studio: training of the first NNUE experiment (Volker 2026-12-28)
+
+- The new quarter 1 (HCE 1.1-039 against itself, depth 9) is complete: 2252716 games, the same 2252716 start positions as the old
+  quarter, every game with values and a result; draws 22.61 % (old 23.26 %), 135.8 plies a game (old 140.5).
+- Training q1hce11039-q234-02abcd-03ab-l16-no16-b75: data, trainer 6.1.1 and command of the best net; the one factor is this
+  quarter, and with it the results in the book file.
+- Next: the net in the search of 2.0.0-007 in the same tournament on Linux.
+
+## 2026-12-30 05:45 — Mac mini: SPRT of 1.1-042, capture history (Volker 2026-12-29)
+
+- CLOP of captureHistoryWeight finished: 2000 samples, estimate 50.7, relevance 1 %: between 4 and 100 the weight has no measurable
+  influence; the estimate stayed between 46 and 51 from sample 600 on, close to the middle of the range (52).
+- Check of the value: positive, as the idea asks; a saturated entry counts about seven pawns. Taken unchanged: 51.
+- What the CLOP does not tell: whether the table is worth anything at all, both sides played with it. That is this SPRT.
+- 1.1-042 = 1.1-041 plus the capture history with weight 51 in the ordering of the captures, main search and quiescence.
+  SPRT against 1.1-041, 11.2+0.05 (tournament depth, the table depends on the depth), 10 engines, bounds -2/+3, 20000 games,
+  srand 61847.
+
+## 2026-12-30 07:06 — Studio: games of the second NNUE experiment, asymmetric Chess960 (Volker)
+
+- Order (Volker): the games for experiment 2 may start before experiment 1 is measured; nothing in them depends on its result.
+- Start positions: every pair of Chess960 set-ups with the kings on different files (758592), each two or three times (735532 of
+  them three times), every time after another random legal move of White and of Black; 2252716 positions, all different, shuffled,
+  seed 96023. The number is that of the first quarter, so that only the start positions differ from experiment 1.
+- Play as in experiment 1: HCE 1.1-039 against itself, depth 9, 12 engines, the values and results kept.
+- Checks: perft 3 of 600 positions of such games identical to python-chess; 4000 trial games replayed there without an illegal
+  move, 5570 castles; results 38.2 / 32.7 / 29.1 %, median |value| 1.31.
+- Still to do: the game file and the trainer know no start position, games from a fen are skipped so far.
+
+## 2026-12-30 07:10 — Linux: tournament of the net of the first NNUE experiment (Volker 2026-12-28)
+
+- Training finished 07:07 without interruption (800 epochs, trainer 6.1.1), net md5 3a98e034.
+- The program is the binary of 2.0.0-007 itself, the net is given by the option NnueFile: the only difference to the reference is
+  the net. Checked: the old net given as a file searches the same nodes as the embedded one; EPD wmtest depth 18 with the new net
+  95569132, 53 %, with the embedded one 83643375, 59 %.
+- Settings of the reference run, the same openings (srand 61803) included, so that both nets play the same positions against the
+  same opponents: 16 opponents, 16000 games, 30+0.15, 30 engines. Reference 47.81 %, 2585 +- 4.
+
+## 2026-12-30 07:20 — Linux: one tournament for all nets, without Black Marlin (Volker)
+
+- Order (Volker): the new net joins the tournament of 2.0.0-007 as a further engine with the gauntlet flag, no tournament of its
+  own. The separate run started at 07:09 was stopped after 111 games and removed.
+- Order (Volker): engines that lose on time falsify the result. Black Marlin 7.0 lost 654, 615 and 692 of 1000 games on time
+  against 2.0.0-001, -004 and -005 (20+0.1) and 537 of 1000 against 2.0.0-007 (30+0.15); it is out of the tournament.
+- The reference is now the score against the other 15 opponents: 2.0.0-007 45.98 % of 15000 games (with Black Marlin 47.81 %).
+  At 20+0.1, also without it: 2.0.0-001 26.17 %, -004 27.89 %, -005 30.25 %.
+- Others with losses on time against 2.0.0-005 at 20+0.1, of 1000: Minic 49, Marvin 34, Avalanche 30, Halogen 29, Stockfish 8 13,
+  Velvet 11; at 30+0.15 against 2.0.0-007 only Avalanche 10 and Renegade 2.

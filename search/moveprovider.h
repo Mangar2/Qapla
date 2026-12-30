@@ -28,6 +28,7 @@
 #include "see.h"
 #include "search-config.h"
 #include "butterfly-boards.h"
+#include "capture-history.h"
 #include "../movegenerator/movegenerator.h"
 
 
@@ -88,8 +89,20 @@ namespace QaplaSearch {
 		 * Gives every capture its ordering weight. Must come before selectGoodCapture.
 		 * @param previousMove the move before, a capture on its destination gets the recapture bonus
 		 */
-		void weightCaptures(const MoveGenerator& board, Move previousMove) {
-			computeAllCaptureWeight(board, previousMove);
+		void weightCaptures(const MoveGenerator& board, Move previousMove, const CaptureHistory& captureHistory) {
+			weightCaptures(moveList, board, previousMove, captureHistory);
+		}
+
+		/**
+		 * Gives every capture of the list its ordering weight, the same in the main search and in the quiescence: the value
+		 * of the captured piece plus its capture history. A promotion without a capture weighs 0.
+		 */
+		static void weightCaptures(MoveList& moveList, const MoveGenerator& board, Move previousMove,
+			const CaptureHistory& captureHistory) {
+			for (uint32_t moveNo = 0; moveNo < moveList.getNonSilentMoveAmount(); moveNo++) {
+				const Move move = moveList.getMove(moveNo);
+				moveList.setWeight(moveNo, move.isCapture() ? computeCaptureWeight(board, move, previousMove, captureHistory) : 0);
+			}
 		}
 
 		/**
@@ -234,29 +247,19 @@ namespace QaplaSearch {
 		}
 
 		/**
-		 * Calculate the weight (winning material in centi-pawn) of a capture move for more ordering
+		 * @returns the ordering weight of a capture in centipawns
 		 */
-		value_t computeCaptureWeight(const MoveGenerator& board, Move move, Move previousMove) {
+		static value_t computeCaptureWeight(const MoveGenerator& board, Move move, Move previousMove,
+			const CaptureHistory& captureHistory) {
+			constexpr bool OPT = SearchConfig::optimizeCaptureHistory;
 			value_t weight = board.getAbsolutePieceValue(move.getCapture());
-			if (previousMove.isCapture() && (previousMove.getDestination() == move.getDestination())) {
-				// order recaptures to the front
-				// Tested 0.4.0-039: real piece values, every recapture ahead of every other
-				// capture: -4.5 Elo, 10018 games
+			// Recaptures first among captures of the same value
+			// Tested 0.4.0-039, every recapture ahead of every other capture: H0 accepted, 10018 games
+			if (previousMove.isCapture() && previousMove.getDestination() == move.getDestination()) {
 				weight += 10;
 			}
+			weight += captureHistory.getValue(move) * tunable<OPT, "captureHistoryWeight", 51, 0, 128>() / 1024;
 			return weight;
-		}
-
-		/**
-		 * Computes the weight of all captures
-		 */
-		void computeAllCaptureWeight(const MoveGenerator& board, Move previousMove) {
-			for (uint32_t moveNo = 0; moveNo < moveList.getNonSilentMoveAmount(); moveNo++) {
-				Move move = moveList[moveNo];
-				if (move != Move::EMPTY_MOVE) {
-					moveList.setWeight(moveNo, computeCaptureWeight(board, move, previousMove));
-				}
-			}
 		}
 
 		/**
@@ -283,7 +286,7 @@ namespace QaplaSearch {
 		/**
 		 * Selects the next capture move, deferring the loosing captures according to SEE.
 		 * A deferred capture is invisible to findNextBestCaptureMove from here on, so every
-		 * move arriving in the loop still carries its original, non negative weight and no
+		 * move arriving in the loop still carries its original weight and no
 		 * move is ever tested by SEE twice.
 		 */
 		int32_t selectNextCaptureMoveHandlingLoosingCaptures(const MoveGenerator& board) {
@@ -348,9 +351,10 @@ namespace QaplaSearch {
 		static const value_t CAPTURE_DEFERRAL_MALUS = 50000;
 
 		// Largest weight computeCaptureWeight can produce: value of a queen plus the recapture
-		// bonus, with room to spare. Lowering the malus below this sum would silently bring the
-		// loosing captures back into the capture stage, ahead of the killer moves.
-		static const value_t MAX_CAPTURE_WEIGHT = 2000;
+		// bonus plus the largest capture history, with room to spare. Lowering the malus below this
+		// sum would silently bring the loosing captures back into the capture stage, ahead of the
+		// killer moves.
+		static const value_t MAX_CAPTURE_WEIGHT = 5000;
 		// The exchange value a deferred capture carries instead of its weight is not below -MAX_CAPTURE_WEIGHT either.
 		static_assert(CAPTURE_DEFERRAL_MALUS > MAX_VALUE + MAX_CAPTURE_WEIGHT,
 			"a deferred capture must fall below the -MAX_VALUE floor of findNextBestCaptureMove");

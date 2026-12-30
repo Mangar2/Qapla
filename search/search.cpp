@@ -119,7 +119,7 @@ Move Search::selectNextMove(MoveGenerator& position, const SearchStack& stack, S
 		[[fallthrough]];
 	case MoveType::WEIGHT_CAPTURES:
 		node.selectStage = MoveType::GOOD_CAPTURES;
-		provider.weightCaptures(position, node.previousMove);
+		provider.weightCaptures(position, node.previousMove, *_captureHistory);
 		[[fallthrough]];
 	case MoveType::GOOD_CAPTURES:
 		move = provider.selectGoodCapture(position);
@@ -659,6 +659,8 @@ void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, Se
 			_butterflyBoard->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 			_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_captureHistory->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 		}
 		// Quiet moves only: a capture would only take the place of a quiet answer, the
@@ -1409,6 +1411,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		// before it. One update per iteration cannot have a measurable effect on playing strength.
 		if (!node.bestMove.isEmpty()) {
 			_butterflyBoard->newBestMove(node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_captureHistory->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 		}
 	}

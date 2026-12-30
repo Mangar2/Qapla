@@ -108,8 +108,9 @@ namespace QaplaSearch {
 		/**
 		 * initializes data before starting to search
 		 */
-		void initNewSearch(MoveGenerator& position, const std::vector<Move>& searchMoves, ButterflyBoard& butterflyBoard) {
-			_rootMoves.setMoves(position, searchMoves, butterflyBoard);
+		void initNewSearch(MoveGenerator& position, const std::vector<Move>& searchMoves,
+			const ButterflyBoard& butterflyBoard, const CaptureHistory& captureHistory) {
+			_rootMoves.setMoves(position, searchMoves, butterflyBoard, captureHistory);
 			_castleRookStartSquare = { position.getQueenRookStartSquare<WHITE>(), position.getKingRookStartSquare<WHITE>(),
 				position.getQueenRookStartSquare<BLACK>(), position.getKingRookStartSquare<BLACK>() };
 			_nodesSearched = 0;
