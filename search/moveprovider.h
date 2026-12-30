@@ -258,7 +258,7 @@ namespace QaplaSearch {
 			if (previousMove.isCapture() && previousMove.getDestination() == move.getDestination()) {
 				weight += 10;
 			}
-			weight += captureHistory.getValue(move) * tunable<OPT, "captureHistoryWeight", 32, 0, 128>() / 1024;
+			weight += captureHistory.getValue(move) * tunable<OPT, "captureHistoryWeight", 51, 0, 128>() / 1024;
 			return weight;
 		}
 
