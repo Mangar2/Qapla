@@ -1390,3 +1390,11 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - CLOP of captureHistoryWeight alone, 4..100, 2000 samples of 4 games, 11.2+0.05 (the table depends on the depth: tournament
   depth), 10 engines, seed 48317, opening srand 90173. The tester has the corrected relevance (0.7.0 of 2026-12-29).
 - Next: SPRT of the value found against 1.1-041 on the same machine, after checking the value.
+
+## 2026-12-30 02:24 — Studio: training of the first NNUE experiment (Volker 2026-12-28)
+
+- The new quarter 1 (HCE 1.1-039 against itself, depth 9) is complete: 2252716 games, the same 2252716 start positions as the old
+  quarter, every game with values and a result; draws 22.61 % (old 23.26 %), 135.8 plies a game (old 140.5).
+- Training q1hce11039-q234-02abcd-03ab-l16-no16-b75: data, trainer 6.1.1 and command of the best net; the one factor is this
+  quarter, and with it the results in the book file.
+- Next: the net in the search of 2.0.0-007 in the same tournament on Linux.
