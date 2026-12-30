@@ -1446,7 +1446,7 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - The next single step, the capture history in LMR in place of the history 0, is Volker's to release: agreed was to decide on it
   only with this result. No run is started on the Mac mini before that; the change is not built yet.
 
-## 2026-12-30 09:20 — Mac mini: CLOP of the capture history factor in LMR (Volker released the step)
+## 2026-12-30 09:10 — Mac mini: CLOP of the capture history factor in LMR (Volker released the step)
 
 - Change on 1.1-042: a capture enters LMR with its capture history value instead of 0, with a factor of its own; nothing else.
   Factor 0 gives identical nodes (99446778).
