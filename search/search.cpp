@@ -598,9 +598,12 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
 	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
-	// A capture has no history, it counts as 0.
-	const int32_t history = move.isCapture() ? 0 : _butterflyBoard->getValue(move);
-	numerator -= history * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	// A capture reads the capture history, with a factor of its own.
+	constexpr bool OPT_CAPTURE_HISTORY = SearchConfig::optimizeCaptureHistory;
+	const int32_t historyShift = move.isCapture()
+		? _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 0, 0, 160>()
+		: _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
+	numerator -= historyShift / 1024;
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
