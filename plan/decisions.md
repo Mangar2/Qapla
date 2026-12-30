@@ -1398,3 +1398,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Training q1hce11039-q234-02abcd-03ab-l16-no16-b75: data, trainer 6.1.1 and command of the best net; the one factor is this
   quarter, and with it the results in the book file.
 - Next: the net in the search of 2.0.0-007 in the same tournament on Linux.
+
+## 2026-12-30 05:45 — Mac mini: SPRT of 1.1-042, capture history (Volker 2026-12-29)
+
+- CLOP of captureHistoryWeight finished: 2000 samples, estimate 50.7, relevance 1 %: between 4 and 100 the weight has no measurable
+  influence; the estimate stayed between 46 and 51 from sample 600 on, close to the middle of the range (52).
+- Check of the value: positive, as the idea asks; a saturated entry counts about seven pawns. Taken unchanged: 51.
+- What the CLOP does not tell: whether the table is worth anything at all, both sides played with it. That is this SPRT.
+- 1.1-042 = 1.1-041 plus the capture history with weight 51 in the ordering of the captures, main search and quiescence.
+  SPRT against 1.1-041, 11.2+0.05 (tournament depth, the table depends on the depth), 10 engines, bounds -2/+3, 20000 games,
+  srand 61847.
