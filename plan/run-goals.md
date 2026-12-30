@@ -37,9 +37,18 @@ with the best net - the reference for the three nets.
 Black Marlin lost 537 of its 1000 games on time, Avalanche 10, Renegade 2. The nets to come play under the same conditions, so
 the comparison between them stands; the absolute score of Qapla is a little too high through Black Marlin (45.98 % without it).
 
+**From 2026-12-30 on (Volker): all nets play in this one tournament**, each as a further engine with the gauntlet flag, the binary of
+2.0.0-007 with the option `NnueFile`, and without Black Marlin. The reference is therefore **45.98 % of 15000 games, 2574 +- 4**.
+
+| net | score, 15000 games | Elo | time losses of the opponents |
+|---|---|---|---|
+| 2.0.0-007, the best net | 45.98 % | 2574 +- 4 | |
+| experiment 1, quarter 1 by HCE 1.1-039 (md5 3a98e034) | 45.76 % | 2572.4 +- 4 | Avalanche 5, Renegade 1 |
+
 1. **New HCE for a quarter:** quarter 1 of part 01 (2,252,716 games) is played anew by Qapla HCE 1.1-039 against itself, depth 9,
    and replaces the same quarter of the old HCE (53f972f). New games, not only new values, so that the WDL is new too - in the
    games and in the book file. Playing on the Studio since 2026-12-28 22:58, see `src/nnue-data/generated-data.md`.
+   **Result 2026-12-30 18:06: no measurable difference**, the two nets lie within their error. The quarter is 6 % of the data.
 2. **Asymmetric Chess960:** an equal amount of games with 1.1-039 from Chess960 start positions in which the two sides differ and
    the kings do not stand opposite each other, for chaotic games. Replaces a quarter in the same way.
 3. **Positions with tactics left out:** a position whose own evaluation differs by more than 300 cp from its depth 9 value is not
