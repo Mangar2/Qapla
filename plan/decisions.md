@@ -1439,3 +1439,9 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   At 20+0.1, also without it: 2.0.0-001 26.17 %, -004 27.89 %, -005 30.25 %.
 - Others with losses on time against 2.0.0-005 at 20+0.1, of 1000: Minic 49, Marvin 34, Avalanche 30, Halogen 29, Stockfish 8 13,
   Velvet 11; at 30+0.15 against 2.0.0-007 only Avalanche 10 and Renegade 2.
+
+## 2026-12-30 08:50 — 1.1-042 is the best version, merged into release1.1
+
+- H1 against 1.1-041, the best version so far (4269 games, bounds −2/+3): merged by the standing rule.
+- The next single step, the capture history in LMR in place of the history 0, is Volker's to release: agreed was to decide on it
+  only with this result. No run is started on the Mac mini before that; the change is not built yet.
