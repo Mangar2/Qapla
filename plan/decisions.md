@@ -1408,3 +1408,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - 1.1-042 = 1.1-041 plus the capture history with weight 51 in the ordering of the captures, main search and quiescence.
   SPRT against 1.1-041, 11.2+0.05 (tournament depth, the table depends on the depth), 10 engines, bounds -2/+3, 20000 games,
   srand 61847.
+
+## 2026-12-30 07:06 — Studio: games of the second NNUE experiment, asymmetric Chess960 (Volker)
+
+- Order (Volker): the games for experiment 2 may start before experiment 1 is measured; nothing in them depends on its result.
+- Start positions: every pair of Chess960 set-ups with the kings on different files (758592), each two or three times (735532 of
+  them three times), every time after another random legal move of White and of Black; 2252716 positions, all different, shuffled,
+  seed 96023. The number is that of the first quarter, so that only the start positions differ from experiment 1.
+- Play as in experiment 1: HCE 1.1-039 against itself, depth 9, 12 engines, the values and results kept.
+- Checks: perft 3 of 600 positions of such games identical to python-chess; 4000 trial games replayed there without an illegal
+  move, 5570 castles; results 38.2 / 32.7 / 29.1 %, median |value| 1.31.
+- Still to do: the game file and the trainer know no start position, games from a fen are skipped so far.
