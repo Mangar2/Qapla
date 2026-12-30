@@ -1419,3 +1419,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Checks: perft 3 of 600 positions of such games identical to python-chess; 4000 trial games replayed there without an illegal
   move, 5570 castles; results 38.2 / 32.7 / 29.1 %, median |value| 1.31.
 - Still to do: the game file and the trainer know no start position, games from a fen are skipped so far.
+
+## 2026-12-30 07:10 — Linux: tournament of the net of the first NNUE experiment (Volker 2026-12-28)
+
+- Training finished 07:07 without interruption (800 epochs, trainer 6.1.1), net md5 3a98e034.
+- The program is the binary of 2.0.0-007 itself, the net is given by the option NnueFile: the only difference to the reference is
+  the net. Checked: the old net given as a file searches the same nodes as the embedded one; EPD wmtest depth 18 with the new net
+  95569132, 53 %, with the embedded one 83643375, 59 %.
+- Settings of the reference run, the same openings (srand 61803) included, so that both nets play the same positions against the
+  same opponents: 16 opponents, 16000 games, 30+0.15, 30 engines. Reference 47.81 %, 2585 +- 4.
