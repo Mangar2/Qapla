@@ -247,6 +247,32 @@ With the search of HCE 1.1 the same net scores much better. Qapla 2.0.0-007, the
 **47.8 %** against the same 16 engines (16,000 games at 30+0.15 with twice as many engines in parallel, which gives
 about the same search depth). That is about 105 Elo more, all of it from the search.
 
+## How good is our data? A net trained on Lc0 games
+
+**A comparison only.** This net uses outside knowledge, so it is no part of Qapla and never will be. It answers one question:
+how far does our own data carry, compared with the best that is freely available?
+
+We trained a second net from scratch, exactly like our best one: the same size, the same trainer and settings, 800 epochs of
+40 million positions, a quarter of the target from the result of the game. Only the data was exchanged, completely:
+
+| | our best net | comparison net |
+|---|---|---|
+| games | about 37 million: Qapla HCE against itself and against Spike | 44 million, the Leela Chess Zero project against itself (test80, April 2024) |
+| labels | our own searches, mostly at depth 9 | the evaluations of Lc0, taken unchanged as centipawns |
+| evaluated positions | 4.4 billion | 4.4 billion |
+
+Both nets played with the same engine, Qapla 2.0.0-007, against the same 15 engines (the stronger field above without Black
+Marlin 7.0, which lost many games on time) at 30+0.15:
+
+| net | score | games |
+|---|---|---|
+| our best net | 46.0 % | 15,000 |
+| trained on Lc0 games | **57.8 %** | 12,936 |
+
+**The net from our own games is about 80 Elo behind** (±6), and it is behind against every one of the 15 opponents. Net,
+training and search are the same, so the difference comes from the data. Whether it is the games or the evaluations was not
+separated. The tournament was stopped early because more games would not have changed the picture.
+
 ## Tried, and no better
 
 Each against the best net of its day, differing in that point only.
@@ -271,3 +297,5 @@ After 2.0.0-001:
 - **Games evaluated again backwards**, so that each search knows how the game went on: no measurable difference.
 - **Each head trained on the positions of its neighbour with fewer pieces as well**: no gain, ended after 9,100 games.
 - **A third batch of games against Spike**: no gain, with either size of the first layer.
+- **A newer HCE for a quarter of the first part**: 2.25 million games played again by Qapla HCE 1.1 instead of the HCE from
+  September 2026, 6 % of the data: no measurable difference (45.8 % against 46.0 % in the field of 15 engines, 15,000 games each).
