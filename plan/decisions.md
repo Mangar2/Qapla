@@ -1490,3 +1490,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - lmrCutQuietAdd −200..80 (start −61, that is −500 · 126 / 1024), lmrCutHistoryFactor 22..230 (start 126): about one ply of a cut
   node (243) to either side and from half the factor of the other nodes (52) to four times of it.
 - 3000 samples, tournament depth (11.2+0.05, 10 engines) as history depends on the size of the search. Then the SPRT against 1.1-043.
+
+## 2026-12-31 19:53 — Mac mini: SPRT 1.1-044 against 1.1-043, quiet moves in cut nodes
+
+- CLOP (11:15 – 19:53, 3000 samples): lmrCutQuietAdd −59.8, relevance 64 %; lmrCutHistoryFactor 157.4, relevance 28 %. Both have
+  hardly moved for the last 1500 samples.
+- Checked against the idea: a cut node trusts the history about three times as much as the other nodes (157 against 52), and the
+  constant stayed at its start value. Only rounded: −60 and 157.
+- Opponent is 1.1-043, the best version; 11.2+0.05 with 10 engines as in the CLOP, bounds −2/+3, 20000 games at most, new openings
+  (srand 44917).
