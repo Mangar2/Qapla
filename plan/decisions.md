@@ -1473,3 +1473,8 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - No other released run waits for the Mac mini, so continuing costs nothing. It decides nothing in advance: Volker may stop it
   and settle 1.1-043 as undecided at any time.
 - Command unchanged but for maxgames=30000; 10000 games take about 7 h, end at the latest about 12:35.
+
+## 2026-12-31 06:35 — 1.1-043 is the best version, merged into release1.1
+
+- H1 against 1.1-042, the best version so far (21676 games, bounds −2/+3): merged by the standing rule.
+- The Mac mini has no released next run; the next change of the search is Volker's to agree on first.
