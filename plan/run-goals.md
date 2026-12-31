@@ -53,6 +53,13 @@ the comparison between them stands; the absolute score of Qapla is a little too 
    the kings do not stand opposite each other, for chaotic games. Replaces a quarter in the same way.
 They are done in this order.
 
+**In front of 2, from 2026-12-31 on (Volker): the scale that turns values into win probabilities.** The loss used
+sigmoid(value / 400). The results of our own games say otherwise: +400 scores 97 % and not 73 %; 120 fits the games of the HCE
+(mean error 1 % against 17 %), 130 those against Spike. Value and result of the same position therefore contradicted each other. The
+best net is trained anew with `--value-scale 120` (trainer 6.3.0, branch `value-scale`), the book file mixed at the same scale,
+nothing else changed (`tmp/vs120/` on the Studio). Goal: does the net get stronger once both labels say the same? Then the tournament
+above. If it does, the share of the result is the next factor to look at: so far it may have made up for the scale.
+
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
 HCE that played the games were compared on 15.1 M positions of the training games. Read by hand, the outliers are not single
