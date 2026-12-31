@@ -600,9 +600,21 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
 	// A capture reads the capture history, with a factor of its own.
 	constexpr bool OPT_CAPTURE_HISTORY = SearchConfig::optimizeCaptureHistory;
-	const int32_t historyShift = move.isCapture()
-		? _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 55, 0, 160>()
-		: _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
+	constexpr bool OPT_CUT_HISTORY = SearchConfig::optimizeCutHistory;
+	int32_t historyShift = 0;
+	if (move.isCapture()) {
+		historyShift = _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 55, 0, 160>();
+	}
+	else if (node.isCutNode()) {
+		// A cut node is expected to be decided by its first move, so the history decides more about the later ones there:
+		// it is the one of the move ordering, with a factor of its own and a constant part.
+		numerator += tunable<OPT_CUT_HISTORY, "lmrCutQuietAdd", -61, -300, 300>();
+		historyShift = QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows)
+			* tunable<OPT_CUT_HISTORY, "lmrCutHistoryFactor", 126, 0, 252>();
+	}
+	else {
+		historyShift = _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
+	}
 	numerator -= historyShift / 1024;
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the

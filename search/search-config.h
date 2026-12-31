@@ -143,6 +143,8 @@ namespace QaplaSearch {
 		static constexpr bool optimizeHistory = false;
 		// Set to true to make the weight of the capture history in the ordering and its factor in LMR settable by UCI, see tunable.h
 		static constexpr bool optimizeCaptureHistory = false;
+		// The history of quiet moves in the late move reduction of cut nodes
+		static constexpr bool optimizeCutHistory = false;
 
 		// Set to true to make the aspiration window size settable by UCI, see tunable.h
 		static constexpr bool optimizeAspiration = false;
