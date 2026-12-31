@@ -3448,3 +3448,14 @@ now order their captures by the same function: captured value, recapture bonus a
 - SPRT 1.1-042 against 1.1-041 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 61847:
   **H1 accepted after 4269 games**, LLR 2.96, W 961 D 2481 L 827 (2026-12-30 05:43 – 08:48).
 Merged into release1.1.
+
+## 1.1-043 — capture history in LMR (kept, H1)
+
+On 1.1-042. A capture enters the late move reduction with its capture history value, factor 55 / 1024, in place of the history 0;
+quiet moves keep the factor 52 on their own history. Nothing else changed.
+- With factor 0 the node count is identical to 1.1-042 (99446778). EPD wmtest depth 18 with factor 55: 95941848.
+- CLOP of the factor, 4..120, 2000 samples: 55.4, relevance 2 % (no measurable influence of the exact value in this range).
+- SPRT 1.1-043 against 1.1-042 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 35927: undecided
+  within 20000 games (LLR 2.12), continued with the same state file, limit 30000: **H1 accepted after 21676 games**, LLR 2.95,
+  W 4608 D 12605 L 4463 (2026-12-30 14:57 – 2026-12-31 06:31).
+Merged into release1.1.
