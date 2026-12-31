@@ -56,8 +56,8 @@ They are done in this order.
 **Failed, 2026-12-31: the loss at value scale 120.** +400 scores 97 % in our games, not the 73 % of sigmoid(value / 400), so the best
 net was trained anew with `--value-scale 120`, everything else unchanged. The mistake: at 120 the values of a decided position are
 all close to one, the loss no longer tells them apart (700 for 1100 costs 5000 times less than at 400) and the net loses the values
-of the pieces: a missing queen 607 instead of 1104, queen and rook 671 instead of 1356. In the tournament behind the best net against
-each of the first five opponents (47.9 % against 52.4 %, 450 games). It could have been worked out beforehand: the output with the
+of the pieces: a missing queen 607 instead of 1104, queen and rook 671 instead of 1356. In the tournament clearly weaker than the best net,
+about 19 Elo (+-7): 43.4 % against 46.0 % after 9750 games, then stopped (Volker). It could have been worked out beforehand: the output with the
 smallest loss for a value of 1100 is 784 at scale 120 and 1208 at 400. The branch `value-scale` stays unmerged.
 
 **Planned for 2027-01-01, after the second stage below: the corrected target (Volker).** The result of a game counts only by what
