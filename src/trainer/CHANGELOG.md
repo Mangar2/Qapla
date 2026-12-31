@@ -81,6 +81,15 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
 
+## 6.6.0 - 2026-12-31
+
+The loader reads game files of version 4: a start position for every game, Chess960 included, and castling with a code of
+its own (`FORMATS.md`). Written by `gamefile --pgn2gam version=4` of chess-tools. Checked against python-chess on games of
+the first such file: every position, value and result alike. A game file of another version is refused now instead of being
+read as version 2.
+Minor: a new input. Nothing changes for files of version 2: `test_reproducible.py` identical to 6.5.0 in every run but
+`fixed-ranger-moe-layers`, which is not reproducible in itself.
+
 ## 6.5.0 - 2026-12-31
 
 `--result-scale S`: the result of a game counts only by what it differs from the usual result of the value,

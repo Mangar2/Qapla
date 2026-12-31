@@ -72,11 +72,12 @@ The value is seen from the side to move, in the unit of the search values the ne
 | part | type |
 |---|---|
 | magic `QAPLAGM2` | 8 bytes |
-| version, 2 | uint32 |
+| version, 2 or 4 | uint32 |
 | then for every game: number of plies, 1 to 255 | uint8 |
+| version 4 only: the start position, see below | 35 bytes |
 | and for every ply one record | 3 bytes |
 
-Every game starts at the initial position. A record belongs to the position **before** its move:
+In version 2 every game starts at the initial position. A record belongs to the position **before** its move:
 
 | bits | content |
 |---|---|
@@ -92,3 +93,15 @@ entry. For the others it is the first occupied square met when walking from the 
 entry. Castling is the king's move of two squares. Bit 10 marks a promotion; then bits 3 - 5 hold the piece
 instead of the rank: 0 - 3 for black (queen, rook, bishop, knight), 4 - 7 for white (knight, bishop, rook,
 queen).
+
+**Version 4** is for games that start anywhere, Chess960 included. The start position of a game:
+
+| bytes | content |
+|---|---|
+| 0 - 31 | the squares a1, b1 .. h8, four bits each, the lower square in the lower bits; the piece as in `format.py` |
+| 32 | 1 if white is to move |
+| 33 - 34 | the files of the castling rooks, three bits each: white king side, white queen side, black king side, black queen side |
+
+Castling has a code of its own there, because in Chess960 king and rook may each stay where they are: bit 10 together with a
+horizontal direction, which no promotion has - index 8 of `DIRECTIONS` for the king side, 9 for the queen side. Only the
+compiled loader reads this version.

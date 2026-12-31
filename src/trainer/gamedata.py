@@ -92,6 +92,8 @@ def build_index(path, quiet=False):
         header = f.read(12)
         if len(header) != 12:
             raise ValueError(f'{path} is not a game file')
+        if int.from_bytes(header[8:], 'little') != 2:
+            raise SystemExit(f'{path} is not of version 2, only the compiled loader reads it')
         offset = 12
         while True:
             head = f.read(1)

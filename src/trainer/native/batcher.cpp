@@ -78,6 +78,8 @@ namespace {
 		std::array<int8_t, 64> squares{};
 		int kings[2] = { 4, 60 };
 		bool whiteToMove = true;
+		/** The files of the castling rooks by color and side, only for games with a start position of their own. */
+		int rookFiles[2][2] = { { 7, 0 }, { 7, 0 } };
 
 		Board() {
 			const int back[8] = { ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK };
@@ -112,7 +114,38 @@ namespace {
 			squares[departure] = NO_PIECE;
 			whiteToMove = !whiteToMove;
 		}
+
+		/** Sets the start position of a game of a version 4 file, see FORMATS.md. */
+		void setStart(const uint8_t* bytes) {
+			for (int square = 0; square < 64; ++square) {
+				squares[square] = int8_t((bytes[square / 2] >> (4 * (square % 2))) & 0xF);
+				if ((squares[square] & ~1) == KING) kings[squares[square] & 1] = square;
+			}
+			whiteToMove = bytes[32] != 0;
+			const uint32_t files = uint32_t(bytes[33]) | (uint32_t(bytes[34]) << 8);
+			for (int at = 0; at < 4; ++at) rookFiles[at / 2][at % 2] = int((files >> (3 * at)) & 7);
+		}
+
+		/** Castling of a version 4 file: king and rook may each stay where they are. side: 0 king side, 1 queen side. */
+		void castle(int side) {
+			const int color = whiteToMove ? WHITE : BLACK;
+			const int first = kings[color] & ~7;
+			squares[kings[color]] = NO_PIECE;
+			squares[first + rookFiles[color][side]] = NO_PIECE;
+			kings[color] = first + (side == 0 ? 6 : 2);
+			squares[kings[color]] = int8_t(KING + color);
+			squares[first + (side == 0 ? 5 : 3)] = int8_t(ROOK + color);
+			whiteToMove = !whiteToMove;
+		}
 	};
+
+	/** The side a move castles to, 0 king side and 1 queen side, or -1: in a version 4 file castling is the promotion
+	 * flag with the direction of a horizontal move, which no promotion has. */
+	int castlingSide(uint32_t bits) {
+		if (!(bits & PROMOTION_FLAG)) return -1;
+		const uint32_t direction = (bits & DIRECTION_MASK) >> DIRECTION_SHIFT;
+		return direction == 8 ? 0 : (direction == 9 ? 1 : -1);
+	}
 
 	/** from, to and promotion of a packed move - unpack_move in format.py. */
 	void unpackMove(uint32_t bits, const Board& board, int& from, int& to, int& promotion) {
@@ -165,10 +198,15 @@ namespace {
 	struct File {
 		const uint8_t* bytes = nullptr;
 		size_t length = 0;
+		/** Bytes of the start position in front of the moves of every game: 0, or START_BYTES in version 4. */
+		uint32_t startBytes = 0;
 		const uint8_t* data() const { return bytes; }
 		size_t size() const { return length; }
 		uint8_t operator[](size_t at) const { return bytes[at]; }
 	};
+
+	constexpr uint32_t VERSION_MOVE11 = 2, VERSION_START = 4;
+	constexpr uint32_t START_BYTES = 35;
 
 	struct Game {
 		uint32_t file;
@@ -182,19 +220,26 @@ namespace {
 	}
 
 	/** Every game of every file, numbered across the files in the order given - load_indexes(). */
-	std::vector<Game> index(const std::vector<File>& files) {
+	std::vector<Game> index(std::vector<File>& files) {
 		std::vector<Game> games;
 		for (uint32_t f = 0; f < files.size(); ++f) {
-			const auto& data = files[f];
+			File& data = files[f];
 			if (data.size() < 12 || std::memcmp(data.data(), "QAPLAGM2", 8) != 0) {
 				fail("file " + std::to_string(f) + " is not a game file");
 			}
+			const uint32_t version = uint32_t(data[8]) | uint32_t(data[9]) << 8 | uint32_t(data[10]) << 16 | uint32_t(data[11]) << 24;
+			if (version != VERSION_MOVE11 && version != VERSION_START) {
+				fail("file " + std::to_string(f) + " is a game file of version " + std::to_string(version)
+					+ ", the training reads 2 and 4");
+			}
+			data.startBytes = version == VERSION_START ? START_BYTES : 0;
 			uint64_t offset = 12;
 			while (offset < data.size()) {
 				const uint32_t plies = data[offset];
-				if (offset + 1 + 3ull * plies > data.size()) fail("a file ends inside a game");
+				const uint64_t length = 1 + data.startBytes + 3ull * plies;
+				if (offset + length > data.size()) fail("a file ends inside a game");
 				games.push_back({ f, offset, plies });
-				offset += 1 + 3ull * plies;
+				offset += length;
 			}
 		}
 		return games;
@@ -280,14 +325,24 @@ namespace {
 	void replay(const File& data, const Game& game, std::vector<Position>& out) {
 		Board board;
 		const uint8_t* p = data.data() + game.offset + 1;
+		if (data.startBytes != 0) board.setStart(p);
+		p += data.startBytes;
 		for (uint32_t i = 0; i < game.plies; ++i, p += 3) {
 			const uint32_t record = uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16);
 			const uint32_t move = record & 0x7FF;
 			const uint32_t result = (record >> 11) & 0x3;
 			const uint32_t value = (record >> 13) & 0x7FF;
+			const int castling = data.startBytes != 0 ? castlingSide(move) : -1;
 			int from, to, promotion;
-			unpackMove(move, board, from, to, promotion);
-			if (value != NO_GAME_VALUE && !(skipTactical && tactical(board, from, to)) && !skippedEarly(i)) {
+			if (castling < 0) {
+				unpackMove(move, board, from, to, promotion);
+			}
+			else {
+				// Not tactical: it captures nothing, and nobody castles out of check.
+				from = to = promotion = 0;
+			}
+			const bool isTactical = castling < 0 && tactical(board, from, to);
+			if (value != NO_GAME_VALUE && !(skipTactical && isTactical) && !skippedEarly(i)) {
 				Position position;
 				const int own = board.whiteToMove ? WHITE : BLACK;
 				features(board, own, position.own);
@@ -296,7 +351,8 @@ namespace {
 				position.result = uint8_t(result);
 				out.push_back(position);
 			}
-			board.apply(from, to, promotion);
+			if (castling < 0) board.apply(from, to, promotion);
+			else board.castle(castling);
 		}
 	}
 
@@ -409,14 +465,14 @@ int main(int argc, char** argv) {
 
 	std::vector<File> files;
 	for (const char* path : paths) files.push_back(mapFile(path));
-	const std::vector<Game> games = index(files);
+	const std::vector<Game> games = index(files);   // also finds the format of every file
 	if (onlyIndex) {
 		// Three columns, one after the other, so that numpy can take each as it is.
 		std::vector<uint64_t> offsets;
 		std::vector<uint8_t> plies;
 		std::vector<uint16_t> usable;
 		for (const Game& game : games) {
-			const uint8_t* p = files[game.file].data() + game.offset + 1;
+			const uint8_t* p = files[game.file].data() + game.offset + 1 + files[game.file].startBytes;
 			uint32_t withValue = 0;
 			for (uint32_t i = 0; i < game.plies; ++i, p += 3) {
 				const uint32_t record = uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16);
