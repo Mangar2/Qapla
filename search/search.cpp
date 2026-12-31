@@ -608,9 +608,9 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	else if (node.isCutNode()) {
 		// A cut node is expected to be decided by its first move, so the history decides more about the later ones there:
 		// it is the one of the move ordering, with a factor of its own and a constant part.
-		numerator += tunable<OPT_CUT_HISTORY, "lmrCutQuietAdd", -61, -300, 300>();
+		numerator += tunable<OPT_CUT_HISTORY, "lmrCutQuietAdd", -60, -300, 300>();
 		historyShift = QuietHistory::weightedMean(move, *_butterflyBoard, node.continuationRows)
-			* tunable<OPT_CUT_HISTORY, "lmrCutHistoryFactor", 126, 0, 252>();
+			* tunable<OPT_CUT_HISTORY, "lmrCutHistoryFactor", 157, 0, 314>();
 	}
 	else {
 		historyShift = _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
