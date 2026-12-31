@@ -1445,3 +1445,31 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - H1 against 1.1-041, the best version so far (4269 games, bounds −2/+3): merged by the standing rule.
 - The next single step, the capture history in LMR in place of the history 0, is Volker's to release: agreed was to decide on it
   only with this result. No run is started on the Mac mini before that; the change is not built yet.
+
+## 2026-12-30 09:10 — Mac mini: CLOP of the capture history factor in LMR (Volker released the step)
+
+- Change on 1.1-042: a capture enters LMR with its capture history value instead of 0, with a factor of its own; nothing else.
+  Factor 0 gives identical nodes (99446778).
+- Reach (wmtest, depth 18 and 22 agree): 69 % of the later captures have a negative value, 4.5 to 4.8 % are reduced without the
+  factor. Changed reductions: factor 13 4 %, 26 14 %, 52 26 %, 104 37 %, 160 44 %, nearly all of them upwards. The factor mainly
+  makes bad captures be reduced; it hardly ever takes a reduction away from a good one.
+- Range 4..120: from hardly any effect to twice the factor of the quiet moves (52). Wide, because the value was never tuned.
+- Tournament depth (11.2+0.05, 10 engines), because the history values depend on the size of the search. 2000 samples, one value.
+- Afterwards the SPRT of the tuned value against 1.1-042, released together with the CLOP.
+
+## 2026-12-30 15:00 — Mac mini: SPRT 1.1-043 against 1.1-042 (released by Volker together with the CLOP)
+
+- CLOP lmrCaptureHistoryFactor 4..120, 2000 samples (09:10 – 14:55): 55.4 → 55, relevance 2 %, no measurable influence of the
+  exact value inside the range. Whether the step from 0 helps is open; that is what the SPRT asks.
+- Checked against the idea: positive, near the factor of the quiet moves (52), both tables have the same scale. Taken unchanged.
+- Settings: opponent the best version 1.1-042, 11.2+0.05 with 10 engines (history values depend on the depth), bounds −2/+3, 20000
+  games at most, new openings (srand 35927).
+
+## 2026-12-31 05:20 — Mac mini: SPRT 1.1-043 continued to 30000 games
+
+- Undecided after 20000 games against 1.1-042 (50.27 %, W 4229 D 11650 L 4121, LLR +2.12, bounds ±2.94, −2/+3).
+- CLAUDE.md: an LLR still close to a bound is continued with a raised limit and the same state file. It has been above +2.0 for
+  most of the last 3500 games.
+- No other released run waits for the Mac mini, so continuing costs nothing. It decides nothing in advance: Volker may stop it
+  and settle 1.1-043 as undecided at any time.
+- Command unchanged but for maxgames=30000; 10000 games take about 7 h, end at the latest about 12:35.
