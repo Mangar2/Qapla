@@ -81,6 +81,21 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
 
+## 6.5.0 - 2026-12-31
+
+`--result-scale S`: the result of a game counts only by what it differs from the usual result of the value,
+sigmoid(value / S): target = value + (1 - blend) * (result - usual). So far the target was a mix of the value at scale 400
+(+400 = 73 %) and of results that are far better for a side that is ahead (about 95 % for a static evaluation of +400), so
+the result pulled every advantage up: a net that fits the old target gives 148 for 100, 510 for 400 and 1208 for 1100;
+with S = 135 it gives 102, 390 and 1090. 135 is measured: the points the static evaluation of Qapla HCE scores in its
+own games (Volker: by the evaluation and not by the search value, as the net gives an evaluation). A book file mixed with
+results has to be made for the same scale: `gamefile --book2gam resultscale=S` of chess-tools.
+
+`--value-scale` of 6.3.0 is gone: comparing at a steep scale cannot tell large values apart, its net lost the values of
+the pieces (a queen 607 instead of 1104).
+Minor: options changed. At the defaults bit-identical to 6.4.0 in every run of `test_reproducible.py` but
+`fixed-ranger-moe-layers`, which is not reproducible in itself.
+
 ## 6.4.0 - 2026-12-31
 
 `--start-from NET`: the initial weights are those of a finished net of the same shape, for a further stage of training

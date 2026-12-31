@@ -86,12 +86,12 @@ RUNS_WDL = {
     'wdl-fixed-ranger-8heads-blendbuckets': ['--epoch-size', '100000', '--epochs', '2', '--save-every', '1',
                                              '--stacks', '8', '--blend-buckets',
                                              '0.69,0.72,0.75,0.78,0.81,0.84,0.87,0.90', '--workers', '2'],
-    # 6.3.0: value and prediction at another scale, in both losses.
-    'wdl-fixed-ranger-8heads-valuescale': ['--epoch-size', '100000', '--epochs', '2', '--save-every', '1',
+    # 6.5.0: the result counted by its difference from the usual one, in both losses.
+    'wdl-fixed-ranger-8heads-resultscale': ['--epoch-size', '100000', '--epochs', '2', '--save-every', '1',
                                            '--stacks', '8', '--blend-start', '0.75', '--blend-end', '0.75',
-                                           '--value-scale', '120', '--validate-every', '1', '--workers', '2'],
-    'wdl-pass-adam-8heads-neighbours-valuescale': ['--epoch-size', '0', '--epochs', '2', '--stacks', '8',
-                                                   '--neighbours', '--value-scale', '120', '--workers', '2'],
+                                           '--result-scale', '135', '--validate-every', '1', '--workers', '2'],
+    'wdl-pass-adam-8heads-neighbours-resultscale': ['--epoch-size', '0', '--epochs', '2', '--stacks', '8',
+                                                   '--neighbours', '--result-scale', '135', '--workers', '2'],
 }
 # A resumed run: one epoch, then --resume to the second. Its second net is recorded.
 RESUMED = ('fixed-ranger-resumed', ['--epoch-size', '100000', '--save-every', '1', '--workers', '2'])

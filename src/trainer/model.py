@@ -339,22 +339,27 @@ class HalfKaNet(nn.Module):
             self.psqt.weight[netfile.FEATURE_COUNT].zero_()
 
 
-def at_value_scale(prediction, value, value_scale):
-    """The prediction and the stored value as they enter the sigmoid at another scale (--value-scale).
+def target_of(value, result, counts, blend, result_scale=None):
+    """What the net is to learn: the value of the search, corrected by the result of the game.
 
-    A game file holds the probability sigmoid(value / NET_VALUE_SCALE), and the output of the net is in units of
-    NET_VALUE_SCALE. How often a value really wins depends on the engine that gave it, so the loss may turn both into
-    a probability with a scale of its own. The unit of the net stays what it is: the engine reads the same values.
+    Without result_scale the target is blend * value + (1 - blend) * result. value is sigmoid(v / NET_VALUE_SCALE), and
+    a side that is ahead wins far more often than that: +400 stands for 73 %, but scores about 95 %. So the result pulls
+    every advantage up, also when the games go as they always do.
+
+    With result_scale the result counts only by what it differs from the usual one, sigmoid(v / result_scale), the
+    points a side with this evaluation scores on average. Where the games go as usual the value stays as it is. The
+    comparison itself stays at NET_VALUE_SCALE; at a steeper scale the loss could not tell large values apart.
     """
-    if value_scale == netfile.NET_VALUE_SCALE:
-        return prediction, value
-    sharpness = netfile.NET_VALUE_SCALE / value_scale
-    # eps is half a step of the stored codes: the last code, a certain win, stays one.
-    return prediction * sharpness, torch.sigmoid(torch.logit(value, eps=1 / 4092) * sharpness)
+    weight = blend + (1.0 - blend) * (1.0 - counts)
+    if result_scale is None:
+        return weight * value + (1.0 - weight) * result
+    # eps is half a step of the stored codes, so that the last code, a certain win, has a finite logit.
+    usual = torch.sigmoid(torch.logit(value, eps=1 / 4092) * (netfile.NET_VALUE_SCALE / result_scale))
+    return value + (1.0 - weight) * (result - usual)
 
 
 def neighbour_loss_of(outputs, stack, value, result, counts, blend, lower_weight=1.0, upper_weight=1.0,
-                      value_scale=netfile.NET_VALUE_SCALE):
+                      result_scale=None):
     """The loss when every position trains its own head and the heads next to it.
 
     A position of stack i trains heads i-1, i and i+1, where they exist, so head i learns from the
@@ -375,14 +380,12 @@ def neighbour_loss_of(outputs, stack, value, result, counts, blend, lower_weight
     heads = stack.view(-1, 1) + offsets.view(1, -1)
     present = ((heads >= 0) & (heads < stacks)).float()
     weights = present * torch.tensor([lower_weight, 1.0, upper_weight], device=outputs.device).view(1, -1)
-    prediction, value = at_value_scale(outputs.gather(1, heads.clamp(0, stacks - 1)), value, value_scale)
-    predicted = torch.sigmoid(prediction)
-    weight = blend + (1.0 - blend) * (1.0 - counts)
-    target = (weight * value + (1.0 - weight) * result).view(-1, 1)
+    predicted = torch.sigmoid(outputs.gather(1, heads.clamp(0, stacks - 1)))
+    target = target_of(value, result, counts, blend, result_scale).view(-1, 1)
     return ((predicted - target).abs() ** 2.5 * weights).sum() / weights.sum()
 
 
-def loss_of(prediction, value, result, counts, blend, value_scale=netfile.NET_VALUE_SCALE):
+def loss_of(prediction, value, result, counts, blend, result_scale=None):
     """The loss of a batch.
 
     The target is a win probability, and the two labels of a position are brought into
@@ -400,10 +403,8 @@ def loss_of(prediction, value, result, counts, blend, value_scale=netfile.NET_VA
     players of different strength, where it says something about the players instead -
     and there the value of the search is the whole target, whatever blend says.
     """
-    prediction, value = at_value_scale(prediction, value, value_scale)
     predicted = torch.sigmoid(prediction)
-    weight = blend + (1.0 - blend) * (1.0 - counts)
-    target = weight * value + (1.0 - weight) * result
+    target = target_of(value, result, counts, blend, result_scale)
     # An exponent above two weighs the positions the net is most wrong about more
     # heavily than a mean square error would.
     return ((predicted - target).abs() ** 2.5).mean()

@@ -67,7 +67,7 @@ def blend_of(blend, own_features):
     return blend[(active // 4).clamp(max=len(blend) - 1)]
 
 
-def measure(model, cache, batch_size, device, blend, max_batches=None, value_scale=netfile.NET_VALUE_SCALE):
+def measure(model, cache, batch_size, device, blend, max_batches=None, result_scale=None):
     """The mean loss over a cache, without training on it."""
     model.eval()
     total, batches = 0.0, 0
@@ -75,7 +75,7 @@ def measure(model, cache, batch_size, device, blend, max_batches=None, value_sca
         for own, opponent, value, result, counts in cache.batches(
                 batch_size, device, shuffle=False):
             total += float(loss_of(model(own, opponent), value, result, counts,
-                                   blend_of(blend, own), value_scale))
+                                   blend_of(blend, own), result_scale))
             batches += 1
             if max_batches is not None and batches >= max_batches:
                 break
@@ -150,8 +150,9 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=1, gamma=arguments.lr_gamma)
     lookahead = arguments.optimizer == 'lookahead'
     steps = arguments.epoch_size // arguments.batch_size
-    if arguments.value_scale != netfile.NET_VALUE_SCALE:
-        print('value scale %g in the loss; the losses compare only with runs of the same scale' % arguments.value_scale)
+    if arguments.result_scale is not None:
+        print('the result counts by its difference from sigmoid(value / %g); the losses compare only with runs of the '
+              'same scale' % arguments.result_scale)
     print('epochs of %d positions (%d batches of %d), up to %d epochs, %s at lr %g falling by %g '
           'an epoch, device %s' % (steps * arguments.batch_size, steps, arguments.batch_size,
                                    arguments.epochs, arguments.optimizer, arguments.learning_rate,
@@ -213,10 +214,10 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
             if arguments.future_weight > 0:
                 outputs, stack = model.all_heads(own, opponent, csr)
                 loss = neighbour_loss_of(outputs, stack, value, result, counts, blend_of(blend, own),
-                                         0.0, arguments.future_weight, arguments.value_scale)
+                                         0.0, arguments.future_weight, arguments.result_scale)
             else:
                 loss = loss_of(model(own, opponent, csr), value, result, counts, blend_of(blend, own),
-                               arguments.value_scale)
+                               arguments.result_scale)
             reported = loss.detach()
             if arguments.moe:
                 # The balancing term trains the router; the loss printed is the loss of the values alone.
@@ -249,7 +250,7 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
         if validation is not None and epoch % arguments.validate_every == 0:
             line += ', held back %.6f' % measure(model, validation, arguments.batch_size, device,
                                                  arguments.blend_end if buckets is None else buckets,
-                                                 value_scale=arguments.value_scale)
+                                                 result_scale=arguments.result_scale)
         if epoch % arguments.save_every == 0 or epoch == arguments.epochs:
             export.export(model, os.path.join(arguments.out, file_name('net', epoch, 3, 'nnue')))
         state = {'epoch': epoch, 'model': model.state_dict(), 'optimizer': optimizer.state_dict(),
@@ -347,10 +348,10 @@ def train(arguments):
                 outputs, stack = model.all_heads(own, opponent)
                 loss = neighbour_loss_of(outputs, stack, value, result, counts, blend,
                                          arguments.neighbour_weight, arguments.neighbour_weight,
-                                         arguments.value_scale)
+                                         arguments.result_scale)
             else:
                 prediction = model(own, opponent)
-                loss = loss_of(prediction, value, result, counts, blend, arguments.value_scale)
+                loss = loss_of(prediction, value, result, counts, blend, arguments.result_scale)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
@@ -377,7 +378,7 @@ def train(arguments):
             continue
 
         held = measure(model, validation, arguments.batch_size, device, arguments.blend_end,
-                       value_scale=arguments.value_scale)
+                       result_scale=arguments.result_scale)
         improved = held < bestLoss
         if improved:
             bestLoss, bestEpoch, since = held, epoch, 0
@@ -429,10 +430,11 @@ if __name__ == '__main__':
                         help='weight of the search value at the first epoch')
     parser.add_argument('--blend-end', type=float, default=0.7,
                         help='and at the last one; what is left is the game result')
-    parser.add_argument('--value-scale', type=float, default=netfile.NET_VALUE_SCALE,
-                        help='the scale the loss turns a value into a win probability with, sigmoid(value / scale), '
-                             'for the label and the net alike; the unit of the net does not change. 400 is what the '
-                             'game files are written with; the results of our own depth 9 games fit 120')
+    parser.add_argument('--result-scale', type=float, default=None,
+                        help='the result of a game counts only by what it differs from the usual result of the value, '
+                             'sigmoid(value / scale), so that it does not pull every advantage up. The scale is '
+                             'measured in the games: 135 for the static evaluation of Qapla HCE in its own games. '
+                             'Default: the result itself counts')
     parser.add_argument('--blend-buckets', default=None,
                         help='with --epoch-size: one blend per bucket for the whole run, comma separated, '
                              'bucket 0 (1-4 pieces) first - the bucket of the layer stack, (pieces - 1) // 4, '
