@@ -1464,3 +1464,12 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 - Checked against the idea: positive, near the factor of the quiet moves (52), both tables have the same scale. Taken unchanged.
 - Settings: opponent the best version 1.1-042, 11.2+0.05 with 10 engines (history values depend on the depth), bounds −2/+3, 20000
   games at most, new openings (srand 35927).
+
+## 2026-12-31 05:20 — Mac mini: SPRT 1.1-043 continued to 30000 games
+
+- Undecided after 20000 games against 1.1-042 (50.27 %, W 4229 D 11650 L 4121, LLR +2.12, bounds ±2.94, −2/+3).
+- CLAUDE.md: an LLR still close to a bound is continued with a raised limit and the same state file. It has been above +2.0 for
+  most of the last 3500 games.
+- No other released run waits for the Mac mini, so continuing costs nothing. It decides nothing in advance: Volker may stop it
+  and settle 1.1-043 as undecided at any time.
+- Command unchanged but for maxgames=30000; 10000 games take about 7 h, end at the latest about 12:35.
