@@ -81,6 +81,20 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
 
+## 6.3.0 - 2026-12-31
+
+`--value-scale S`: the loss turns values into win probabilities with sigmoid(value / S), for the label and for the
+output of the net alike; before it was always the 400 the game files are written with. The unit of the net and the
+files stay as they are, so the engine reads the net as before. How often a value wins depends on the engine that gave
+it: in our own depth 9 games a value of +400 scores 97 %, not the 73 % of the scale 400, so the two labels of a
+position, value and result, contradicted each other. The scale that fits the results is 120 for the games of the HCE
+against itself (mean error 1 % against 17 %) and 130 for those against Spike. A book file whose values are mixed with
+the results needs the same scale when it is made: `gamefile --book2gam valuescale=S` of chess-tools.
+
+Losses, held back ones included, compare only between runs of the same scale.
+Minor: new option. Without it bit-identical to 6.2.0 in every run of `test_reproducible.py` but
+`fixed-ranger-moe-layers`, which is not reproducible in itself; two runs with the option added to the test.
+
 ## 6.2.0 - 2026-12-29
 
 An optimizer of our own, `optimizer.py`, in place of `ranger_lite.py`, which was copied from nnue-pytorch (GPL 3). It is

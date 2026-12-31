@@ -92,6 +92,7 @@ leave out `--epoch-size` (10 million positions) and take fewer epochs. The outpu
 | `--epochs` | 800 | the run always goes to the end |
 | `--learning-rate`, `--lr-gamma` | 8.75e-4, 0.992 | start value and the factor after every epoch |
 | `--blend-start`, `--blend-end` | 0.8, 0.7 | weight of the search value; the rest is the result of the game |
+| `--value-scale` | 400 | win probability of a value = sigmoid(value / scale); fit it to the results of your games |
 | `--validation-every` | 100 | every n-th game is held back for the validation loss |
 | `--workers` | 2 | streams that read data; the order of the data depends on it |
 | `--seed` | 1 | initial weights, split and order |
@@ -103,11 +104,13 @@ leave out `--epoch-size` (10 million positions) and take fewer epochs. The outpu
 
 ```
 target     = blend * value + (1 - blend) * result     both as a win probability, 0 to 1
-prediction = sigmoid(net output)
+prediction = sigmoid(net output / value scale)
 loss       = mean(|prediction - target| ^ 2.5)
 ```
 
-A search value in the engine's unit becomes a probability with `sigmoid(value / 400)`. A position whose game
+A search value in the engine's unit becomes a probability with `sigmoid(value / value scale)`. The game files are written
+with 400; `--value-scale` lets the loss use another one, for the value and the net output alike. It should match how often a
+value really wins in the games trained on - otherwise the value and the result of the same position contradict each other. A position whose game
 has no result is trained on the value alone.
 
 ## The files

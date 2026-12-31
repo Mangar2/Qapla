@@ -339,7 +339,22 @@ class HalfKaNet(nn.Module):
             self.psqt.weight[netfile.FEATURE_COUNT].zero_()
 
 
-def neighbour_loss_of(outputs, stack, value, result, counts, blend, lower_weight=1.0, upper_weight=1.0):
+def at_value_scale(prediction, value, value_scale):
+    """The prediction and the stored value as they enter the sigmoid at another scale (--value-scale).
+
+    A game file holds the probability sigmoid(value / NET_VALUE_SCALE), and the output of the net is in units of
+    NET_VALUE_SCALE. How often a value really wins depends on the engine that gave it, so the loss may turn both into
+    a probability with a scale of its own. The unit of the net stays what it is: the engine reads the same values.
+    """
+    if value_scale == netfile.NET_VALUE_SCALE:
+        return prediction, value
+    sharpness = netfile.NET_VALUE_SCALE / value_scale
+    # eps is half a step of the stored codes: the last code, a certain win, stays one.
+    return prediction * sharpness, torch.sigmoid(torch.logit(value, eps=1 / 4092) * sharpness)
+
+
+def neighbour_loss_of(outputs, stack, value, result, counts, blend, lower_weight=1.0, upper_weight=1.0,
+                      value_scale=netfile.NET_VALUE_SCALE):
     """The loss when every position trains its own head and the heads next to it.
 
     A position of stack i trains heads i-1, i and i+1, where they exist, so head i learns from the
@@ -360,13 +375,14 @@ def neighbour_loss_of(outputs, stack, value, result, counts, blend, lower_weight
     heads = stack.view(-1, 1) + offsets.view(1, -1)
     present = ((heads >= 0) & (heads < stacks)).float()
     weights = present * torch.tensor([lower_weight, 1.0, upper_weight], device=outputs.device).view(1, -1)
-    predicted = torch.sigmoid(outputs.gather(1, heads.clamp(0, stacks - 1)))
+    prediction, value = at_value_scale(outputs.gather(1, heads.clamp(0, stacks - 1)), value, value_scale)
+    predicted = torch.sigmoid(prediction)
     weight = blend + (1.0 - blend) * (1.0 - counts)
     target = (weight * value + (1.0 - weight) * result).view(-1, 1)
     return ((predicted - target).abs() ** 2.5 * weights).sum() / weights.sum()
 
 
-def loss_of(prediction, value, result, counts, blend):
+def loss_of(prediction, value, result, counts, blend, value_scale=netfile.NET_VALUE_SCALE):
     """The loss of a batch.
 
     The target is a win probability, and the two labels of a position are brought into
@@ -384,6 +400,7 @@ def loss_of(prediction, value, result, counts, blend):
     players of different strength, where it says something about the players instead -
     and there the value of the search is the whole target, whatever blend says.
     """
+    prediction, value = at_value_scale(prediction, value, value_scale)
     predicted = torch.sigmoid(prediction)
     weight = blend + (1.0 - blend) * (1.0 - counts)
     target = weight * value + (1.0 - weight) * result

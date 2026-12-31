@@ -51,7 +51,7 @@
     ],
     "fixed-ranger-moe-layers": [
       "a2f8c37cdedd5fd73307eedaff60907b",
-      "7affefb4c987755b6f877fc0de468c10"
+      "09e071ee1653ce005c3a429c62f833d0"
     ],
     "fixed-ranger-resumed": [
       "a413845ab94927625e7807eb4bf9443c",
@@ -64,8 +64,16 @@
     "wdl-fixed-ranger-8heads-blendbuckets": [
       "4f6523d3d5f3c01a2aff195a7570dc86",
       "27bbc39b0bb2d84fa9f66e20e99a56c3"
+    ],
+    "wdl-fixed-ranger-8heads-valuescale": [
+      "833b1566b77fb3bf272b32e263b0e332",
+      "a7ecbc81fcb8c45e49b5dbf912e72b27"
+    ],
+    "wdl-pass-adam-8heads-neighbours-valuescale": [
+      "4cc54859adbc0e20c672de3f76f9acdf",
+      "3c710ec2b8ff96318991a413bf6731ea"
     ]
   },
   "fixture_wdl": "4397def0b1bdf99906bde603e5341f84",
-  "version": "6.2.0"
+  "version": "6.3.0"
 }
