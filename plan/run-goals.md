@@ -60,6 +60,13 @@ of the pieces: a missing queen 607 instead of 1104, queen and rook 671 instead o
 each of the first five opponents (47.9 % against 52.4 %, 450 games). It could have been worked out beforehand: the output with the
 smallest loss for a value of 1100 is 784 at scale 120 and 1208 at 400. The branch `value-scale` stays unmerged.
 
+**Planned for 2027-01-01, after the second stage below: the corrected target (Volker).** The result of a game counts only by what
+it differs from the usual result of the value, so that it does not pull every advantage up any more. "Usual" is measured by the
+static evaluation of the HCE in its own games, sigmoid(value / 135): +400 scores 94.7 %. Worked out beforehand with the code of the
+trainer on real positions: 100 is learned as 104 instead of 148, 400 as 392 instead of 512, 1100 as 1096 instead of 1216. The best net
+is trained anew with `--result-scale 135` (trainer 6.5.0, branch `result-scale`) and the book file mixed on the same curve, nothing
+else changed. Goal: does the net get stronger when value and result no longer contradict each other?
+
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
 HCE that played the games were compared on 15.1 M positions of the training games. Read by hand, the outliers are not single
