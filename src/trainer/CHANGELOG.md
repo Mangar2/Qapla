@@ -81,6 +81,15 @@ What the comparisons say about the learnings: 7 (s8 1.0.0 against s8-skip 1.2.0,
 command, so each compared exactly one factor. 3, 4, 5, 6 compared nets from a 0.x trainer with nets
 from a 1.x trainer - two factors, and the 0.x side not even reproducible.
 
+## 6.4.0 - 2026-12-31
+
+`--start-from NET`: the initial weights are those of a finished net of the same shape, for a further stage of training
+on other data (Volker: the net of our own games first, the Lc0 games on top). Optimizer, learning rate and the count of
+the epochs start anew. The weights come from the net file, `export.load()`, the inverse of the export: written again they
+give the same file (`test_trainer.py`).
+Minor: new option. Without it bit-identical to 6.3.0 in every run of `test_reproducible.py` but
+`fixed-ranger-moe-layers`, which is not reproducible in itself; one run with the option added to the test.
+
 ## 6.3.0 - 2026-12-31
 
 `--value-scale S`: the loss turns values into win probabilities with sigmoid(value / S), for the label and for the

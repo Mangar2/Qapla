@@ -24,6 +24,7 @@ import numpy as np
 import torch
 
 import convert
+import export
 import format as fmt
 import gamedata
 import netfile
@@ -127,6 +128,11 @@ class Training(Workspace):
         model.load_state_dict(torch.load(os.path.join(first, 'last.pt'), map_location='cpu',
                                          weights_only=False)['model'])
         model.eval()
+        # A net file put into a model comes out of it unchanged - what --start-from rests on.
+        started, again = HalfKaNet(stacks=8), self.path('again.nnue')
+        export.load(started, nets[-1])
+        export.export(started, again)
+        self.assertEqual(content(nets[-1]), content(again))
         differences = []
         for board, _, _ in itertools.islice(fmt.read_positions(GAMES), 0, 400, 20):
             own = fmt.WHITE if board.white_to_move else fmt.BLACK

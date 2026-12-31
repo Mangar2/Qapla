@@ -92,6 +92,7 @@ leave out `--epoch-size` (10 million positions) and take fewer epochs. The outpu
 | `--epochs` | 800 | the run always goes to the end |
 | `--learning-rate`, `--lr-gamma` | 8.75e-4, 0.992 | start value and the factor after every epoch |
 | `--blend-start`, `--blend-end` | 0.8, 0.7 | weight of the search value; the rest is the result of the game |
+| `--start-from` | | a net file to start from, for a second stage of training on other data |
 | `--value-scale` | 400 | win probability of a value = sigmoid(value / scale); fit it to the results of your games |
 | `--validation-every` | 100 | every n-th game is held back for the validation loss |
 | `--workers` | 2 | streams that read data; the order of the data depends on it |

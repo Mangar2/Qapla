@@ -76,6 +76,37 @@ def quantize(model):
     return network
 
 
+def load(model, path):
+    """The inverse of export(): puts the weights of a net file into a model of the same shape.
+
+    The weights come back as the integers of the file over their scale, so exporting the model again gives the same
+    file. Only for the nets quantize() writes; a file of another shape is refused by netfile.read().
+    """
+    network = netfile.read(path)
+    stacks = getattr(model, 'stacks', 1)
+    if network.sqr != getattr(model, 'sqr', False) or (network.psqt_weight is None) != (model.psqt is None):
+        raise ValueError('%s is a net of another architecture' % path)
+    if stacks == 1 and any(head.l1_bias != network.heads[0].l1_bias for head in network.heads):
+        raise ValueError('%s has several heads, the model one' % path)
+    scale = netfile.QA * netfile.QB
+
+    def fill(parameter, values, divisor):
+        values = np.asarray(values, dtype=np.float32) / divisor
+        parameter.copy_(torch.from_numpy(values).view_as(parameter))
+
+    def heads(member):
+        return np.concatenate([np.atleast_1d(np.asarray(getattr(head, member))) for head in network.heads[:stacks]])
+
+    with torch.no_grad():
+        fill(model.feature_transformer.weight[:netfile.FEATURE_COUNT], network.feature_weight, netfile.QA)
+        fill(model.feature_bias, network.feature_bias, netfile.QA)
+        for layer, member in ((model.l1, 'l1'), (model.l2, 'l2'), (model.output, 'output')):
+            fill(layer.weight, heads(member + '_weight'), netfile.QB)
+            fill(layer.bias, heads(member + '_bias'), scale)
+        if model.psqt is not None:
+            fill(model.psqt.weight[:netfile.FEATURE_COUNT], network.psqt_weight, scale)
+
+
 def quantize_moe(model):
     """A mixture-of-experts model as netfile.write_moe() holds it."""
     network = netfile.MoeNetwork()

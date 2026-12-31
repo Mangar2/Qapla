@@ -143,6 +143,9 @@ def train_in_fixed_epochs(arguments, cache, validation, device):
     model = HalfKaNet(stacks=arguments.stacks, psqt=arguments.psqt, sqr=arguments.sqr,
                       moe=arguments.moe, moe_share=arguments.moe_share,
                       moe_mix=arguments.moe_mix).to(device)
+    if arguments.start_from:
+        export.load(model, arguments.start_from)
+        print('starting from the weights of %s' % arguments.start_from, flush=True)
     optimizer = make_optimizer(model, arguments)
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=1, gamma=arguments.lr_gamma)
     lookahead = arguments.optimizer == 'lookahead'
@@ -302,10 +305,14 @@ def train(arguments):
     if arguments.future_weight > 0 and (arguments.stacks == 1 or arguments.epoch_size <= 0 or arguments.psqt
                                         or arguments.moe or arguments.neighbours):
         raise SystemExit('--future-weight only with --stacks and --epoch-size, without --psqt, --moe, --neighbours')
+    if arguments.start_from and arguments.moe:
+        raise SystemExit('--start-from does not take --moe')
     if arguments.epoch_size > 0:
         if arguments.neighbours:
             raise SystemExit('--epoch-size does not take --neighbours')
         return train_in_fixed_epochs(arguments, cache, validation, device)
+    if arguments.start_from:
+        raise SystemExit('--start-from only with --epoch-size')
     if arguments.optimizer != 'adam':
         raise SystemExit('--optimizer lookahead only with --epoch-size')
     # The initial weights come from the seed too. Without it two runs on the same data started from
@@ -414,6 +421,10 @@ if __name__ == '__main__':
                              '(trainer 3.2.0); off = EmbeddingBag as before')
     parser.add_argument('--learning-rate', type=float, default=None,
                         help='8.75e-4 with lookahead, 1e-3 with adam')
+    parser.add_argument('--start-from', default=None, metavar='NET',
+                        help='with --epoch-size: the initial weights are those of this net file of the same shape, for '
+                             'a further stage of training on other data; optimizer and learning rate start anew. A run '
+                             'taken up with --resume goes on from its own state')
     parser.add_argument('--blend-start', type=float, default=0.8,
                         help='weight of the search value at the first epoch')
     parser.add_argument('--blend-end', type=float, default=0.7,

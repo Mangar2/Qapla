@@ -95,6 +95,10 @@ RUNS_WDL = {
 }
 # A resumed run: one epoch, then --resume to the second. Its second net is recorded.
 RESUMED = ('fixed-ranger-resumed', ['--epoch-size', '100000', '--save-every', '1', '--workers', '2'])
+# 6.4.0: a further stage of training, started from the last net of another run.
+SECOND_STAGE = ('fixed-ranger-8heads-second-stage', 'fixed-ranger-8heads-future',
+                ['--epoch-size', '100000', '--epochs', '1', '--save-every', '1', '--stacks', '8',
+                 '--learning-rate', '4.375e-4', '--lr-gamma', '0.995', '--workers', '2'])
 
 
 def md5(path):
@@ -147,6 +151,10 @@ def run_all():
     if done.returncode:
         raise SystemExit('%s failed:\n%s' % (name, done.stdout[-2000:] + done.stderr[-2000:]))
     result['runs'][name] = nets(out)
+    print('%-30s %s' % (name, ' '.join(m[:8] for m in result['runs'][name])), flush=True)
+    name, first, options = SECOND_STAGE
+    start = max(glob.glob(os.path.join(WORK, first, '*.nnue')), key=epoch_of)
+    result['runs'][name] = nets(train(name, options + ['--start-from', start], data))
     print('%-30s %s' % (name, ' '.join(m[:8] for m in result['runs'][name])), flush=True)
     data = fixture(results=True)
     result['fixture_wdl'] = md5(data)

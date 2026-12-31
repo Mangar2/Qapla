@@ -1,41 +1,33 @@
 {
   "fixture": "e284107fe2eb3f743495da5792b97bbd",
+  "fixture_wdl": "4397def0b1bdf99906bde603e5341f84",
   "runs": {
-    "pass-adam-1head": [
-      "ef2240a02563d94dc7bc0d37be019d80",
-      "55cb0439d052f441daf10a278845fdb9"
-    ],
-    "pass-adam-8heads-neighbours": [
-      "98c100a02da921828ce1593cc6a2b3f8",
-      "f3f30f34840db3267b74b8b88d43c922"
+    "fixed-adam-8heads-512x16": [
+      "4c309aec975bbe2660ade94c4ac8e09a",
+      "c279163c901d91bd3f35c7cb2bfe7dd4"
     ],
     "fixed-ranger-1head": [
       "a413845ab94927625e7807eb4bf9443c",
       "9b601bc1089a52fece74ef3f928328f2"
     ],
-    "fixed-adam-8heads-512x16": [
-      "4c309aec975bbe2660ade94c4ac8e09a",
-      "c279163c901d91bd3f35c7cb2bfe7dd4"
-    ],
     "fixed-ranger-1head-psqt": [
       "76aef382cae9cb8574d5e4e65f6d2c66",
       "51d631096a65cfaa2cfa561d863fc5f9"
-    ],
-    "pass-adam-8heads-psqt": [
-      "42308a9cbf72e2854a001207a19c42ff",
-      "5430125c731b14f7d4829d69ec392c74"
     ],
     "fixed-ranger-1head-sqr": [
       "5a5838489cae31ebb91fdf7f39a8ca9d",
       "69e9423bf7cb699e89d3d380f55a0626"
     ],
+    "fixed-ranger-8heads-future": [
+      "6e3ca602ba31a0e45aec6f1e5757e23c",
+      "6a22a3a84aee28d58455f4b4fdf6dd83"
+    ],
+    "fixed-ranger-8heads-second-stage": [
+      "086e51099c2bf8b6385863a4fda020bb"
+    ],
     "fixed-ranger-8heads-sqr": [
       "d5874df5eb37c9ada4090aa4e9238766",
       "389dc5a54914d044228067e967465ded"
-    ],
-    "pass-adam-8heads-neighbours-sqr": [
-      "c1b5e2cac3a8f06154c5a8468451e808",
-      "dfebac869baf6b6ebcdd637ceca1a23e"
     ],
     "fixed-ranger-moe": [
       "62f453f0d4b248f5dba05dffc83384fc",
@@ -45,10 +37,6 @@
       "7b5ac29d02d506a65a446d9a507e32fc",
       "828e8d01debb643e434879a658e3f809"
     ],
-    "fixed-ranger-8heads-future": [
-      "6e3ca602ba31a0e45aec6f1e5757e23c",
-      "6a22a3a84aee28d58455f4b4fdf6dd83"
-    ],
     "fixed-ranger-moe-layers": [
       "a2f8c37cdedd5fd73307eedaff60907b",
       "09e071ee1653ce005c3a429c62f833d0"
@@ -56,6 +44,22 @@
     "fixed-ranger-resumed": [
       "a413845ab94927625e7807eb4bf9443c",
       "e7005248f863b49c12641e6d44677a13"
+    ],
+    "pass-adam-1head": [
+      "ef2240a02563d94dc7bc0d37be019d80",
+      "55cb0439d052f441daf10a278845fdb9"
+    ],
+    "pass-adam-8heads-neighbours": [
+      "98c100a02da921828ce1593cc6a2b3f8",
+      "f3f30f34840db3267b74b8b88d43c922"
+    ],
+    "pass-adam-8heads-neighbours-sqr": [
+      "c1b5e2cac3a8f06154c5a8468451e808",
+      "dfebac869baf6b6ebcdd637ceca1a23e"
+    ],
+    "pass-adam-8heads-psqt": [
+      "42308a9cbf72e2854a001207a19c42ff",
+      "5430125c731b14f7d4829d69ec392c74"
     ],
     "wdl-fixed-ranger-8heads-blend": [
       "0329a4d2a96888b6f32410998ddcd87a",
@@ -74,6 +78,5 @@
       "3c710ec2b8ff96318991a413bf6731ea"
     ]
   },
-  "fixture_wdl": "4397def0b1bdf99906bde603e5341f84",
-  "version": "6.3.0"
+  "version": "6.4.0"
 }
