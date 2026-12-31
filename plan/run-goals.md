@@ -53,12 +53,12 @@ the comparison between them stands; the absolute score of Qapla is a little too 
    the kings do not stand opposite each other, for chaotic games. Replaces a quarter in the same way.
 They are done in this order.
 
-**In front of 2, from 2026-12-31 on (Volker): the scale that turns values into win probabilities.** The loss used
-sigmoid(value / 400). The results of our own games say otherwise: +400 scores 97 % and not 73 %; 120 fits the games of the HCE
-(mean error 1 % against 17 %), 130 those against Spike. Value and result of the same position therefore contradicted each other. The
-best net is trained anew with `--value-scale 120` (trainer 6.3.0, branch `value-scale`), the book file mixed at the same scale,
-nothing else changed (`tmp/vs120/` on the Studio). Goal: does the net get stronger once both labels say the same? Then the tournament
-above. If it does, the share of the result is the next factor to look at: so far it may have made up for the scale.
+**Failed, 2026-12-31: the loss at value scale 120.** +400 scores 97 % in our games, not the 73 % of sigmoid(value / 400), so the best
+net was trained anew with `--value-scale 120`, everything else unchanged. The mistake: at 120 the values of a decided position are
+all close to one, the loss no longer tells them apart (700 for 1100 costs 5000 times less than at 400) and the net loses the values
+of the pieces: a missing queen 607 instead of 1104, queen and rook 671 instead of 1356. In the tournament behind the best net against
+each of the first five opponents (47.9 % against 52.4 %, 450 games). It could have been worked out beforehand: the output with the
+smallest loss for a value of 1100 is 784 at scale 120 and 1208 at 400. The branch `value-scale` stays unmerged.
 
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
