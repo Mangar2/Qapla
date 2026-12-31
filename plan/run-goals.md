@@ -6,12 +6,12 @@ Every run that is going, paused or planned, with the goal it serves. The goal de
 Overall goal: Qapla's own net, at the level of the Stockfish net in Qapla - about 500-600 Elo over the
 hand written evaluation.
 
-## Three training experiments on the best net (Volker, 2026-12-28) - current order
+## Training experiments on the best net (Volker, 2026-12-28) - current order
 
-Base of all three: the best net q1234-02abcd-03ab-l16-no16-b75 (2.0.0-005), its data, trainer and command; each experiment
+Base of all: the best net q1234-02abcd-03ab-l16-no16-b75 (2.0.0-005), its data, trainer and command; each experiment
 changes one factor. Every net is measured in one tournament on Linux: against the 16 opponents of release20, 30+0.15, 30 engines in
 parallel, 100 games x 10 rounds per opponent, `tmp/r20-tournament/`. First run there: **Qapla 2.0.0-007**, the search of 1.1-039
-with the best net - the reference for the three nets.
+with the best net - the reference for the nets.
 
 **Reference value: Qapla 2.0.0-007 47.81 %, 2585 +- 4** (finished 2026-12-29 18:35, 16000 games, 42.5 % draws, no loss on time).
 
@@ -51,10 +51,14 @@ the comparison between them stands; the absolute score of Qapla is a little too 
    **Result 2026-12-30 18:06: no measurable difference**, the two nets lie within their error. The quarter is 6 % of the data.
 2. **Asymmetric Chess960:** an equal amount of games with 1.1-039 from Chess960 start positions in which the two sides differ and
    the kings do not stand opposite each other, for chaotic games. Replaces a quarter in the same way.
-3. **Positions with tactics left out:** a position whose own evaluation differs by more than 300 cp from its depth 9 value is not
-   trained: the net should not learn a forced win of material as a value of the position. Existing data, a new training only.
-
 They are done in this order.
+
+**Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
+300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
+HCE that played the games were compared on 15.1 M positions of the training games. Read by hand, the outliers are not single
+combinations the net foresees but values the HCE lacks: passed pawns before promotion and against a minor piece, won endgames, and
+with many pieces the sum of threats, pins and king attack. The filter would remove just what the net knows better than the HCE, and
+no rule was found that separates tactics from it. The examples are a list of gaps in the HCE.
 
 ## The strategy (Volker 2026-10-18): all methodology with HCE first, then generation 2
 
