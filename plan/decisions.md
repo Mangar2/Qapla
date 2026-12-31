@@ -1478,3 +1478,15 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 
 - H1 against 1.1-042, the best version so far (21676 games, bounds −2/+3): merged by the standing rule.
 - The Mac mini has no released next run; the next change of the search is Volker's to agree on first.
+
+## 2026-12-31 11:15 — Mac mini: CLOP of the reduction of quiet moves in cut nodes, on 1.1-043
+
+- The machine stood idle from 06:31 waiting for an answer. This run needs none: Volker's order of 2026-12-28 was to integrate the idea
+  of 1.1-035 into the common reduction, where it has to get an H1 again; untuned (1.1-040) it stayed undecided.
+- Branch lmr-cut-common-tuned: quiet moves of a cut node read the history of the move ordering with a factor of its own and a
+  constant. The constant replaces the shift of 1.1-040, which was multiplied by the factor, so the two values are independent.
+  Captures keep the capture history of 1.1-043. With the new branch switched off the nodes are those of 1.1-043 (95941848), with the
+  start values 94152866.
+- lmrCutQuietAdd −200..80 (start −61, that is −500 · 126 / 1024), lmrCutHistoryFactor 22..230 (start 126): about one ply of a cut
+  node (243) to either side and from half the factor of the other nodes (52) to four times of it.
+- 3000 samples, tournament depth (11.2+0.05, 10 engines) as history depends on the size of the search. Then the SPRT against 1.1-043.
