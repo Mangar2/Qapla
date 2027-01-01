@@ -119,7 +119,7 @@ Move Search::selectNextMove(MoveGenerator& position, const SearchStack& stack, S
 		[[fallthrough]];
 	case MoveType::WEIGHT_CAPTURES:
 		node.selectStage = MoveType::GOOD_CAPTURES;
-		provider.weightCaptures(position, node.previousMove);
+		provider.weightCaptures(position, node.previousMove, *_captureHistory);
 		[[fallthrough]];
 	case MoveType::GOOD_CAPTURES:
 		move = provider.selectGoodCapture(position);
@@ -552,7 +552,7 @@ namespace {
 	}
 }
 
-ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move)
+ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool isCheck)
 {
 
 	// Ability to disable history for a ply
@@ -565,7 +565,8 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 
 	if (ply <= MIN_PLY) return 0;
 
-	// Every later move is reduced by the same rule, captures and checks included.
+	// A move that gives check is never reduced, a capture included. Every other later move is reduced by the same rule.
+	if (isCheck) return 0;
 
 	// The base reduction is the product of a curve over the move number and one over the remaining depth, each a
 	// monotone spline through five points (LmrBaseTable). Shared by all node types; only the divisor tells PV nodes
@@ -597,9 +598,12 @@ ply_t Search::computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth,
 	// Tested on d225a32 (0.5.0-034 plus the futility cleanup): 40 against 0: H1 accepted, bounds -2/+3, 4257 games, 51.68 %
 	// At tournament depth (CLAUDE.md), on 0.5.0-036: 52 against 40 at 13.5+0.07: H1 accepted, bounds -2/+3, 10714 games.
 	constexpr bool OPT_HISTORY = SearchConfig::optimizeHistory;
-	// A capture has no history, it counts as 0.
-	const int32_t history = move.isCapture() ? 0 : _butterflyBoard->getValue(move);
-	numerator -= history * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>() / 1024;
+	// A capture reads the capture history, with a factor of its own.
+	constexpr bool OPT_CAPTURE_HISTORY = SearchConfig::optimizeCaptureHistory;
+	const int32_t historyShift = move.isCapture()
+		? _captureHistory->getValue(move) * tunable<OPT_CAPTURE_HISTORY, "lmrCaptureHistoryFactor", 55, 0, 160>()
+		: _butterflyBoard->getValue(move) * tunable<OPT_HISTORY, "lmrHistoryFactor", 52, 0, 104>();
+	numerator -= historyShift / 1024;
 
 	// Tested 1.1-011, moves 2 to 6 of cut / all nodes searched 3.5 / 1.75 plies shallower, fading out to move 12, the
 	// move count pruning unchanged: SPRT 11.2+0.05 H0 accepted after 1733 games, bounds -2/+3.
@@ -658,6 +662,8 @@ void Search::storeMoveLoopResult(MoveGenerator& position, SearchStack& stack, Se
 			_butterflyBoard->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 			_continuationHistory->newBestMove(node.continuationRows, node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_captureHistory->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 		}
 		// Quiet moves only: a capture would only take the place of a quiet answer, the
@@ -1048,14 +1054,14 @@ void Search::moveLoop(MoveGenerator& position, SearchStack& stack, SearchNode& s
 		const ply_t moveDepth = moveExtension > 0 ?
 			std::min(depth + moveExtension, stack[0].remainingDepth * 2) : depth;
 
-		// Late move reduction from the second move on, checks included; futility and move count pruning from the fourth,
-		// never for a check
+		// Late move reduction, futility and move count pruning never apply to a check: the reduction from the second move on,
+		// the prunings from the fourth
 		const bool isLaterMove = node.movesTried > 1;
 		const bool isCheck = isLaterMove && node.isCheckMove(position, curMove);
 		const bool doMovePrunings = isLaterMove && !isCheck && node.movesTried > 3;
 		// The reduction is read by the futility and the SEE pruning and by the late move reduction search, not by the
 		// move count pruning
-		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove) : 0;
+		const auto lmr = isLaterMove ? computeLMR(node, position, depth, ply, curMove, isCheck) : 0;
 		// Never skip moves when escaping from mate and in positions with pawns only.
 		if (doMovePrunings && node.bestValue > -MIN_MATE_VALUE && position.hasMoreThanPawns()) {
 			
@@ -1411,6 +1417,8 @@ void Search::negaMaxRoot(MoveGenerator& position, SearchStack& stack, uint32_t s
 		// before it. One update per iteration cannot have a measurable effect on playing strength.
 		if (!node.bestMove.isEmpty()) {
 			_butterflyBoard->newBestMove(node.bestMove, depth,
+				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
+			_captureHistory->newBestMove(node.bestMove, depth,
 				node.moveProvider.getTriedMoves(), node.moveProvider.getTriedMovesAmount());
 		}
 	}

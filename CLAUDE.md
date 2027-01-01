@@ -94,6 +94,13 @@ learnings. What has not been moved out is gone the next time `tmp/` is emptied -
 Before starting anything that writes gigabytes, check the free disk space; a full disk breaks a
 training run at its next checkpoint.
 
+**`tmp/` holds no more than 3 GB on the M4.** Whoever creates the data clears it away:
+
+- As soon as the result of a run or an experiment is written down, its bulk data leaves `tmp/`: what nothing needs any
+  more is deleted, what may still be needed is moved to `/Volumes/T7/qapla/`. Scripts and notes may stay.
+- Every status report measures `du -sh tmp`. Above 3 GB it is cleared at once, without asking, and the report says so.
+- Only data Claude created itself is deleted, and nothing a running job uses.
+
 **One working copy, one build directory.** Do not create git worktrees to build several versions
 side by side. Builds are cheap and sequential: build a version, copy its binary to `new-versions/`
 under a name that says which version it is, then build the next. Two runs that need two binaries at

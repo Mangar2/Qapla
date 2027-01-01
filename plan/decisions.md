@@ -1327,3 +1327,175 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   Then the change for cut nodes is integrated into the existing code and has to get an H1 again.
 - To be minded: 1.1-038 on Linux stands on 1.1-035, whose cut nodes reduce captures already. Its result covers PV and all nodes, not
   the cut nodes of 1.1-023.
+
+## 2026-12-28 15:11 — Mac mini: both limits removed together against 1.1-023, 1.1-039
+
+- Order (Volker): one version with both changes, captures reduced like quiet moves and checks like other moves, on the Mac mini as
+  the challenger against the best version 1.1-023.
+- 1.1-039 = branch lmr-checks-captures: the changes of 1.1-037 and 1.1-038 on the code of 1.1-023, here in cut nodes too. A capture
+  has no history, it counts as 0; the futility pruning reads the larger reduction of captures.
+- SPRT 11.2+0.05, 10 engines, bounds -2/+3, 20000 games, srand 27743.
+
+## 2026-12-28 17:59 — Linux: the idea for cut nodes in the common reduction, 1.1-040 against 1.1-039
+
+- Order (Volker): when Linux ends with H0, build the idea for cut nodes into the code of 1.1-039 without separate code and play it
+  as the challenger against 1.1-039. The condition is met: 1.1-038, H0 at 17:58 after 7584 games.
+- 1.1-040 = branch lmr-cut-common: in cut nodes the history term reads the history of the move ordering (weighted mean of all three)
+  with the factor 126 instead of 52 and a shift of -500, the values of 1.1-035 converted. There is one reduction only: unlike in
+  1.1-035 the futility and the SEE pruning read it too.
+- Known: 1.1-039 stands at 49.5 % against 1.1-023 after 3855 games on the Mac mini, undecided. A win of 1.1-040 against 1.1-039 is
+  therefore not yet one against the best version.
+- SPRT 29+0.15, 30 engines, bounds -2/+3, 20000 games, srand 36191.
+
+## 2026-12-28 21:57 — 1.1-039 becomes the new version if its SPRT stays even (Volker)
+
+- State: Mac mini 9090 games, 49.99 % for 1.1-039 against 1.1-023; Studio 15880 games, 50.20 % for the version with the limit of
+  the checks. Both undecided.
+- Order: if it ends as it looks now, both limits (checks, captures) are taken out. An exception that is worth nothing only gets
+  in the way of later tuning; without it the reduction is one rule for every move.
+- So: Mac mini undecided or H1 -> merge 1.1-039 into release1.1, it is the base from then on. H0 -> ask first.
+
+## 2026-12-29 05:40 — Mac mini: 1.1-039 taken over, the machine waits for Volker
+
+- Result: SPRT of 1.1-039 against 1.1-023 undecided after 20000 games. By the order of 2026-12-28 21:57 it is merged; the code of
+  release1.1 is identical to the tag 1.1-039.
+- No run is prepared or ordered for the Mac mini. What comes next in the search depends on 1.1-040 on Linux (end about 07:05) and
+  is Volker's choice; a repetition of a finished SPRT would not change a next step.
+- Cost of waiting: about 1390 games per hour.
+
+## 2026-12-29 — Mac mini: 1.1-041, checking moves are the exception again, captures stay reduced (Volker)
+
+- Order (Volker): a version that keeps the exception for moves that give check and reduces the winning captures.
+- Known: the exception for checks was slightly ahead in the only SPRT about it alone (1.1-023 against 1.1-037, undecided, LLR 1.31
+  for the exception); 1.1-039 without both exceptions ended undecided near H0 against 1.1-023 (LLR -2.29); reducing captures won on
+  the base of 1.1-035 (1.1-038). Captures alone were never tested on the common reduction.
+- 1.1-041 = branch lmr-captures-only: 1.1-039 plus "a move that gives check, captures included, is not reduced".
+- Opponent 1.1-039, the best version. SPRT 11.2+0.05 (the reduction depends on the depth: tournament depth), 10 engines, bounds
+  -2/+3, 20000 games, srand 74521.
+
+## 2026-12-29 23:30 — 1.1-041 is the best version from here on (Volker)
+
+- Result: SPRT against 1.1-039 undecided after 20000 games (LLR 0.51).
+- Decision (Volker): 1.1-041 is taken as the best version, further work starts from it. Merged into release1.1.
+- Next step named by Volker: a history table for captures. The design goes to Volker before anything is built.
+
+## 2026-12-29 23:58 — Mac mini: CLOP of the capture history weight (Volker)
+
+- Order (Volker): capture history as designed, one change at a time: table, learning and the ordering of the captures, the same in
+  the main search and in the quiescence; the late move reduction stays unchanged. Tuned and tested on the Mac mini.
+- Known (branch capture-history, 84e5176, on 1.1-041): with weight 0 the node count is identical to 1.1-041 (100544214, EPD wmtest
+  depth 18). With weight 32 another capture comes first in 23 % of the lists with two or more captures in the main search, 22 % in
+  the quiescence (34 positions, depth 20); 83 % of these changes keep the captured piece.
+- Unknown: the best weight. Start value 32 (own estimate: a saturated entry counts a little over four pawns).
+- CLOP of captureHistoryWeight alone, 4..100, 2000 samples of 4 games, 11.2+0.05 (the table depends on the depth: tournament
+  depth), 10 engines, seed 48317, opening srand 90173. The tester has the corrected relevance (0.7.0 of 2026-12-29).
+- Next: SPRT of the value found against 1.1-041 on the same machine, after checking the value.
+
+## 2026-12-30 02:24 — Studio: training of the first NNUE experiment (Volker 2026-12-28)
+
+- The new quarter 1 (HCE 1.1-039 against itself, depth 9) is complete: 2252716 games, the same 2252716 start positions as the old
+  quarter, every game with values and a result; draws 22.61 % (old 23.26 %), 135.8 plies a game (old 140.5).
+- Training q1hce11039-q234-02abcd-03ab-l16-no16-b75: data, trainer 6.1.1 and command of the best net; the one factor is this
+  quarter, and with it the results in the book file.
+- Next: the net in the search of 2.0.0-007 in the same tournament on Linux.
+
+## 2026-12-30 05:45 — Mac mini: SPRT of 1.1-042, capture history (Volker 2026-12-29)
+
+- CLOP of captureHistoryWeight finished: 2000 samples, estimate 50.7, relevance 1 %: between 4 and 100 the weight has no measurable
+  influence; the estimate stayed between 46 and 51 from sample 600 on, close to the middle of the range (52).
+- Check of the value: positive, as the idea asks; a saturated entry counts about seven pawns. Taken unchanged: 51.
+- What the CLOP does not tell: whether the table is worth anything at all, both sides played with it. That is this SPRT.
+- 1.1-042 = 1.1-041 plus the capture history with weight 51 in the ordering of the captures, main search and quiescence.
+  SPRT against 1.1-041, 11.2+0.05 (tournament depth, the table depends on the depth), 10 engines, bounds -2/+3, 20000 games,
+  srand 61847.
+
+## 2026-12-30 07:06 — Studio: games of the second NNUE experiment, asymmetric Chess960 (Volker)
+
+- Order (Volker): the games for experiment 2 may start before experiment 1 is measured; nothing in them depends on its result.
+- Start positions: every pair of Chess960 set-ups with the kings on different files (758592), each two or three times (735532 of
+  them three times), every time after another random legal move of White and of Black; 2252716 positions, all different, shuffled,
+  seed 96023. The number is that of the first quarter, so that only the start positions differ from experiment 1.
+- Play as in experiment 1: HCE 1.1-039 against itself, depth 9, 12 engines, the values and results kept.
+- Checks: perft 3 of 600 positions of such games identical to python-chess; 4000 trial games replayed there without an illegal
+  move, 5570 castles; results 38.2 / 32.7 / 29.1 %, median |value| 1.31.
+- Still to do: the game file and the trainer know no start position, games from a fen are skipped so far.
+
+## 2026-12-30 07:10 — Linux: tournament of the net of the first NNUE experiment (Volker 2026-12-28)
+
+- Training finished 07:07 without interruption (800 epochs, trainer 6.1.1), net md5 3a98e034.
+- The program is the binary of 2.0.0-007 itself, the net is given by the option NnueFile: the only difference to the reference is
+  the net. Checked: the old net given as a file searches the same nodes as the embedded one; EPD wmtest depth 18 with the new net
+  95569132, 53 %, with the embedded one 83643375, 59 %.
+- Settings of the reference run, the same openings (srand 61803) included, so that both nets play the same positions against the
+  same opponents: 16 opponents, 16000 games, 30+0.15, 30 engines. Reference 47.81 %, 2585 +- 4.
+
+## 2026-12-30 07:20 — Linux: one tournament for all nets, without Black Marlin (Volker)
+
+- Order (Volker): the new net joins the tournament of 2.0.0-007 as a further engine with the gauntlet flag, no tournament of its
+  own. The separate run started at 07:09 was stopped after 111 games and removed.
+- Order (Volker): engines that lose on time falsify the result. Black Marlin 7.0 lost 654, 615 and 692 of 1000 games on time
+  against 2.0.0-001, -004 and -005 (20+0.1) and 537 of 1000 against 2.0.0-007 (30+0.15); it is out of the tournament.
+- The reference is now the score against the other 15 opponents: 2.0.0-007 45.98 % of 15000 games (with Black Marlin 47.81 %).
+  At 20+0.1, also without it: 2.0.0-001 26.17 %, -004 27.89 %, -005 30.25 %.
+- Others with losses on time against 2.0.0-005 at 20+0.1, of 1000: Minic 49, Marvin 34, Avalanche 30, Halogen 29, Stockfish 8 13,
+  Velvet 11; at 30+0.15 against 2.0.0-007 only Avalanche 10 and Renegade 2.
+
+## 2026-12-30 08:50 — 1.1-042 is the best version, merged into release1.1
+
+- H1 against 1.1-041, the best version so far (4269 games, bounds −2/+3): merged by the standing rule.
+- The next single step, the capture history in LMR in place of the history 0, is Volker's to release: agreed was to decide on it
+  only with this result. No run is started on the Mac mini before that; the change is not built yet.
+
+## 2026-12-30 09:10 — Mac mini: CLOP of the capture history factor in LMR (Volker released the step)
+
+- Change on 1.1-042: a capture enters LMR with its capture history value instead of 0, with a factor of its own; nothing else.
+  Factor 0 gives identical nodes (99446778).
+- Reach (wmtest, depth 18 and 22 agree): 69 % of the later captures have a negative value, 4.5 to 4.8 % are reduced without the
+  factor. Changed reductions: factor 13 4 %, 26 14 %, 52 26 %, 104 37 %, 160 44 %, nearly all of them upwards. The factor mainly
+  makes bad captures be reduced; it hardly ever takes a reduction away from a good one.
+- Range 4..120: from hardly any effect to twice the factor of the quiet moves (52). Wide, because the value was never tuned.
+- Tournament depth (11.2+0.05, 10 engines), because the history values depend on the size of the search. 2000 samples, one value.
+- Afterwards the SPRT of the tuned value against 1.1-042, released together with the CLOP.
+
+## 2026-12-30 15:00 — Mac mini: SPRT 1.1-043 against 1.1-042 (released by Volker together with the CLOP)
+
+- CLOP lmrCaptureHistoryFactor 4..120, 2000 samples (09:10 – 14:55): 55.4 → 55, relevance 2 %, no measurable influence of the
+  exact value inside the range. Whether the step from 0 helps is open; that is what the SPRT asks.
+- Checked against the idea: positive, near the factor of the quiet moves (52), both tables have the same scale. Taken unchanged.
+- Settings: opponent the best version 1.1-042, 11.2+0.05 with 10 engines (history values depend on the depth), bounds −2/+3, 20000
+  games at most, new openings (srand 35927).
+
+## 2026-12-31 05:20 — Mac mini: SPRT 1.1-043 continued to 30000 games
+
+- Undecided after 20000 games against 1.1-042 (50.27 %, W 4229 D 11650 L 4121, LLR +2.12, bounds ±2.94, −2/+3).
+- CLAUDE.md: an LLR still close to a bound is continued with a raised limit and the same state file. It has been above +2.0 for
+  most of the last 3500 games.
+- No other released run waits for the Mac mini, so continuing costs nothing. It decides nothing in advance: Volker may stop it
+  and settle 1.1-043 as undecided at any time.
+- Command unchanged but for maxgames=30000; 10000 games take about 7 h, end at the latest about 12:35.
+
+## 2026-12-31 06:35 — 1.1-043 is the best version, merged into release1.1
+
+- H1 against 1.1-042, the best version so far (21676 games, bounds −2/+3): merged by the standing rule.
+- The Mac mini has no released next run; the next change of the search is Volker's to agree on first.
+
+## 2027-01-01 10:17 — 1.1-044 not taken over, the Mac mini evaluates the book for net 2.1
+
+- SPRT 1.1-044 against 1.1-043 undecided after 20000 games (49.84 %, LLR −1.88). Not continued to 30000 games: the version shows no
+  sign of a gain, and Volker assigned the Mac mini to the evaluation of the book as soon as it is free (2027-01-01).
+- The evaluation: `100m-pruned-dead50.bok`, 153,921,422 positions, from scratch, Qapla 2.0.0-007 with the net of the corrected target
+  (q1234-02abcd-03ab-l16-no16-b75-rs135), depth 9, 10 engines, `tmp/book21/eval.sh` on the Mac mini, resumable. Started before the
+  tournament of the net ends: after 3446 games it is ahead of the best net against all 15 opponents (49.4 % against 46.8 %), outside
+  the error of both.
+- 811 positions a second after the first minute, about 53 hours, end about 2027-01-03 15:00.
+
+## 2027-01-01 11:57 — the Studio takes a share of the book evaluation
+
+- The Studio was free after the last training with the old books (11:51); new trainings need the evaluated book, so nothing else was
+  waiting. Volker's order is the evaluation itself; sharing it changes only when it is done. It can be stopped at any time.
+- Every position is searched from a cold engine, its score depends neither on the order nor on the machine. Checked: 40,000 positions
+  the Mac mini had searched, searched again on the Studio, all 40,000 scores identical.
+- Shares by speed (Mac mini 810, Studio 1157 positions a second): nodes before 66,100,000 on the Mac mini (61,375,117 open), the others on
+  the Studio (87,821,421), 12 engines. `tmp/keep/book-split.py` (M4) marks the nodes of the other machine with a placeholder and joins
+  both parts at the end; the join refuses a book with an open node or a placeholder left.
+- Expected end about 2027-01-02 09:00 instead of 2027-01-03 15:00.

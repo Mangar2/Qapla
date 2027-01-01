@@ -32,6 +32,7 @@
 #include "tt.h"
 #include "butterfly-boards.h"
 #include "continuation-history.h"
+#include "capture-history.h"
 #include "../eval/pawntt.h"
 #include "quiescence.h"
 #include "isearch-totals.h"
@@ -79,15 +80,16 @@ namespace QaplaSearch {
 
 		/**
 		 * Hands the master search the history tables of the engine, see IterativeDeepening. There is
-		 * exactly one butterfly board, one continuation history and one correction history for all
+		 * exactly one butterfly board, continuation history, capture history and correction history for all
 		 * searches and threads.
 		 */
 		void setHistory(ButterflyBoard* butterflyBoard, ContinuationHistory* continuationHistory,
-			CorrectionHistory* correctionHistory) {
+			CaptureHistory* captureHistory, CorrectionHistory* correctionHistory) {
 			_butterflyBoard = butterflyBoard;
 			_continuationHistory = continuationHistory;
+			_captureHistory = captureHistory;
 			_correctionHistory = correctionHistory;
-			_quiescence.setCorrectionHistory(correctionHistory);
+			_quiescence.setHistory(captureHistory, correctionHistory);
 		}
 
 		/**
@@ -103,7 +105,7 @@ namespace QaplaSearch {
 		 */
 		void startNewSearch(MoveGenerator& position, const std::vector<Move>& searchMoves,
 			bool hasRepeatedPosition) {
-			_computingInfo.initNewSearch(position, searchMoves, *_butterflyBoard);
+			_computingInfo.initNewSearch(position, searchMoves, *_butterflyBoard, *_captureHistory);
 			_waitMicroseconds = 0;
 			_helpMicroseconds = 0;
 			// The tablebase settings cannot change during a search, and reading them at
@@ -187,7 +189,7 @@ namespace QaplaSearch {
 			_nalimovCardinality = master._nalimovCardinality;
 			_tbRootWin = master._tbRootWin;
 			_tbSearchableMoves = master._tbSearchableMoves;
-			setHistory(master._butterflyBoard, master._continuationHistory, master._correctionHistory);
+			setHistory(master._butterflyBoard, master._continuationHistory, master._captureHistory, master._correctionHistory);
 		}
 
 		/**
@@ -195,11 +197,11 @@ namespace QaplaSearch {
 		 * own clock and never prints. It shares the history tables of the engine.
 		 */
 		void initAsExtraSearch(ClockManager* clockManager, TT* tt, ButterflyBoard* butterflyBoard,
-			ContinuationHistory* continuationHistory, CorrectionHistory* correctionHistory) {
+			ContinuationHistory* continuationHistory, CaptureHistory* captureHistory, CorrectionHistory* correctionHistory) {
 			_isMaster = false;
 			_clockManager = clockManager;
 			_quiescence.setTT(tt);
-			setHistory(butterflyBoard, continuationHistory, correctionHistory);
+			setHistory(butterflyBoard, continuationHistory, captureHistory, correctionHistory);
 		}
 
 		/**
@@ -360,7 +362,7 @@ namespace QaplaSearch {
 		/**
 	 	 * @brief   
 		 */
-		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move);
+		ply_t computeLMR(SearchNode& node, MoveGenerator& position, ply_t depth, ply_t ply, Move move, bool isCheck);
 
 		/**
 		 * Move count pruning: true, if a later quiet move comes so late in the move order that it is skipped.
@@ -524,6 +526,7 @@ namespace QaplaSearch {
 		// only slows the learning.
 		ButterflyBoard* _butterflyBoard = nullptr;
 		ContinuationHistory* _continuationHistory = nullptr;
+		CaptureHistory* _captureHistory = nullptr;
 		CorrectionHistory* _correctionHistory = nullptr;
 	private:
 		// Exchange values of the non capturing moves for the SEE pruning. One per search and thus per thread: the

@@ -30,6 +30,7 @@
 #include "see.h"
 #include "../search/tt.h"
 #include "../eval/pawntt.h"
+#include "capture-history.h"
 #include "correction-history.h"
 #include "../movegenerator/movegenerator.h"
 #ifdef USE_STOCKFISH_EVAL
@@ -72,7 +73,10 @@ namespace QaplaSearch {
 		 */
 		void setTT(TT* tt) { _tt = tt; }
 		void setPawnTT(ChessEval::PawnTT* pawnTT) { _pawnTT = pawnTT; }
-		void setCorrectionHistory(CorrectionHistory* correctionHistory) { _correctionHistory = correctionHistory; }
+		void setHistory(const CaptureHistory* captureHistory, CorrectionHistory* correctionHistory) {
+			_captureHistory = captureHistory;
+			_correctionHistory = correctionHistory;
+		}
 
 		/**
 	     * Performs the quiescense search
@@ -93,27 +97,15 @@ namespace QaplaSearch {
 
 		/**
 		 * Generates the non silent moves of the position and weights them for the ordering.
-		 * The move providing side of the quiescence lives here and not in MoveProvider, so the
-		 * ordering can be changed without touching the main search.
+		 * The weights are those of the main search, see MoveProvider::weightCaptures.
 		 */
-		static void computeCaptures(MoveGenerator& board, QaplaBasics::MoveList& moveList, Move previousMove);
+		void computeCaptures(MoveGenerator& board, QaplaBasics::MoveList& moveList, Move previousMove);
 
 		/**
 		 * Provides the next capture, highest weight first, and an empty move once the list is used
 		 * up. curMoveNo is the amount of moves already provided and is advanced by one per call.
 		 */
 		static Move selectNextCapture(QaplaBasics::MoveList& moveList, uint32_t& curMoveNo);
-
-		/**
-		 * Calculate the weight (winning material in centi-pawn) of a capture move for more ordering
-		 */
-		static value_t computeCaptureWeight(const MoveGenerator& board, Move move, Move previousMove);
-
-		/**
-		 * Computes the weight of all captures
-		 */
-		static void computeAllCaptureWeight(const MoveGenerator& board, QaplaBasics::MoveList& moveList,
-			Move previousMove);
 
 		/**
 		 * Gets the index of the highest weighted capture from curMoveNo on, -1 if none is left
@@ -126,6 +118,7 @@ namespace QaplaSearch {
 
 		TT* _tt;
 		ChessEval::PawnTT* _pawnTT = nullptr;
+		const CaptureHistory* _captureHistory = nullptr;
 		CorrectionHistory* _correctionHistory = nullptr;
 
 	};

@@ -23,10 +23,9 @@
 
 #include <array>
 #include <cassert>
-#include <cstdlib>
 #include "searchdef.h"
 #include "search-config.h"
-#include "tunable.h"
+#include "history-update.h"
 #include "../basics/move.h"
 
 #include <iomanip>
@@ -34,8 +33,6 @@
 using namespace QaplaBasics;
 
 namespace QaplaSearch {
-
-	using statistic_t = int32_t;
 
 	/**
 	 * One entry of type T per moving piece and destination square of a move, in one flat array.
@@ -84,25 +81,14 @@ namespace QaplaSearch {
 			if (move.isCapture() || move.isEmpty()) {
 				return;
 			}
-			const auto change = computeChange(depth + 1);
-			if (change <= 0) {
-				return;
-			}
-			addToValue(move, change);
 			// Every quiet move tried before the best one gets the malus (0.5.0-034). At tournament depth
 			// (13.5+0.07 on the Studio) on 0.5.0-036 + contHist + lmrHistoryFactor 52, the malus for the first
 			// 7 tried moves only against all: H0 accepted, bounds -2/+3, 3074 games.
-			for (uint32_t i = 0; i < triedMoves; i++) {
-				const auto subMove = moves[i];
-				if (subMove == move) {
-					break;
-				}
-				if (!subMove.isCapture()) {
-					subFromValue(subMove, change);
-				}
-			}
+			HistoryUpdate::learn(move, depth, moves, triedMoves,
+				[](Move triedMove) { return !triedMove.isCapture(); },
+				[this](Move triedMove) -> statistic_t& { return _board[triedMove]; });
 		}
-	
+
 		statistic_t getValue(QaplaBasics::Move move) const {
 			return _board[move];
 		}
@@ -138,44 +124,6 @@ namespace QaplaSearch {
 
 
 	private:
-
-		// A change against the sign of the entry first halves it; then gravity pulls the entry towards
-		// zero by |change| / gravity of its value, so the entries saturate at +-gravity.
-		void addToValue(QaplaBasics::Move move, statistic_t value) {
-			statistic_t& entry = _board[move];
-			if (entry < 0) {
-				entry /= 2;
-			}
-			entry += value - entry * std::abs(value) / gravity();
-		}
-
-		void subFromValue(QaplaBasics::Move move, statistic_t value) {
-			statistic_t& entry = _board[move];
-			if (entry > 0) {
-				entry /= 2;
-			}
-			entry += -value - entry * std::abs(value) / gravity();
-		}
-
-		// The change grows linearly with the depth up to a cap. The slope 128 is fixed: the values only sort
-		// moves, so scaling every constant of the update by one factor changes nothing, and one of them has
-		// to stay fixed for the others to be tunable. The cap is reached at depth 20 only, which test games
-		// at short time controls never search, so it cannot be tuned there and stays a constant.
-		// Test of the weakness at long time controls (Volker 2026-12-12): cap at depth 10 instead of 20, so a
-		// single update of a deep search moves an entry far less (about 9 % of the gravity instead of 17 %).
-		statistic_t computeChange(ply_t depth) {
-			constexpr bool OPT = SearchConfig::optimizeHistory;
-			return std::min<statistic_t>(128 * depth - tunable<OPT, "historyBonusOffset", 131, 0, 262>(),
-				128 * 10);
-		}
-
-		// Gravity: every update pulls the entry towards zero by |change| / gravity of its value, the
-		// entries saturate at +-gravity.
-		statistic_t gravity() {
-			constexpr bool OPT = SearchConfig::optimizeHistory;
-			return tunable<OPT, "historyGravity", 14000, 7000, 21000>();
-		}
-
 		MoveKeyedTable<statistic_t> _board;
 
 	};

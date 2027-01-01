@@ -3435,6 +3435,82 @@ Values of the finished CLOP on the Mac mini (5000 samples): shift −100, diviso
   function for cut nodes is not taken over anyway, see 1.1-035.
 Kept on `lmr-cut-nodes-floor`.
 
+## 1.1-037 — no exception for checking moves in the late move reduction (without result)
+
+On 1.1-023. A checking move is reduced like any other move of its kind. EPD wmtest depth 18: 95829186 (1.1-023: 95100350).
+- SPRT 1.1-023 as challenger against 1.1-037 at tournament depth on the Studio, 11.6+0.06, 12 engines, bounds −2/+3, srand 58213:
+  **undecided**, ended after 16206 games, LLR 1.31, W 3494 D 9287 L 3422 for 1.1-023, the version with the limit (2026-12-28
+  11:28 – 21:58).
+The change is part of 1.1-039. Kept on `lmr-checks`.
+
+## 1.1-038 — no exception for captures in the late move reduction, on 1.1-035 (limit not needed there)
+
+On 1.1-035. A capture is reduced like a quiet move with a history of 0; before, good captures were never reduced and losing ones
+by 1 ply from the fourth move on. The cut nodes of 1.1-035 did so already, so this is about PV and all nodes and the reduction the
+futility pruning reads. EPD wmtest depth 18: 99885811 (1.1-035: 96994339).
+- SPRT 1.1-035 as challenger against 1.1-038 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 90437:
+  **H0 accepted after 7584 games**, LLR −2.94, W 1527 D 4412 L 1647 for 1.1-035, the version with the limit (2026-12-28 13:04 –
+  17:58).
+The same change on 1.1-023 is part of 1.1-039. Kept on `lmr-captures`.
+
+## 1.1-039 — no exceptions for captures and checking moves in the late move reduction (taken over, new best version)
+
+On 1.1-023, the changes of 1.1-037 and 1.1-038 together: a capture is reduced like a quiet move with a history of 0, a checking
+move like any other move of its kind. EPD wmtest depth 18: 97081403 (1.1-023: 95100350).
+- SPRT 1.1-039 against 1.1-023 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3:
+  **undecided within 20000 games**, LLR −2.29, W 4176 D 11567 L 4257 (2026-12-28 15:11 – 2026-12-29 05:36).
+Taken over because it is the simpler code (Volker): the two limits are only kept if they prove to be needed.
+Merged from `lmr-checks-captures`.
+
+## 1.1-040 — the history of the move ordering in cut nodes, in the common reduction (without result, not taken over)
+
+On 1.1-039. The idea of 1.1-035 without a separate function: in cut nodes the history term reads the weighted mean of all three
+histories with the factor 126 instead of 52 and a shift of −500, the values of 1.1-035 converted, not tuned in this form. There
+is one reduction only, the futility and the SEE pruning read it too. EPD wmtest depth 18: 91778941 (1.1-039: 97081403).
+- SPRT 1.1-040 against 1.1-039 at tournament depth on Linux, 29+0.15, 30 engines, bounds −2/+3, srand 36191:
+  **undecided within 20000 games**, LLR −0.71, W 4227 D 11533 L 4240 (2026-12-28 17:59 – 2026-12-29 07:02).
+Kept on `lmr-cut-common`.
+
+## 1.1-041 — checking moves are the exception again, captures stay reduced (kept, undecided)
+
+On 1.1-039. A move that gives check, captures included, is not reduced; every other capture is reduced like a quiet move with a
+history of 0. EPD wmtest depth 18: 100544214 (1.1-039: 97081403).
+- SPRT 1.1-041 against 1.1-039 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 74521:
+  **undecided within 20000 games**, LLR 0.51, W 4267 D 11506 L 4227 (2026-12-29 08:25 – 22:46).
+Taken over as the best version by decision of Volker (2026-12-29), merged into release1.1 (b615585).
+
+## 1.1-042 — capture history in the ordering of the captures (kept, H1)
+
+On 1.1-041. A table over captured piece type, moving piece and destination learns from the main search with the formula of the
+quiet history: bonus for the best capture, malus for the captures tried before the best move. Main search, root and quiescence
+now order their captures by the same function: captured value, recapture bonus and history · 51 / 1024. LMR unchanged.
+- With weight 0 the node count is identical to 1.1-041 (100544214). EPD wmtest depth 18 with weight 51: 99446778.
+- CLOP of the weight, 4..100, 2000 samples: 50.7, relevance 1 % (no measurable influence of the weight in this range).
+- SPRT 1.1-042 against 1.1-041 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 61847:
+  **H1 accepted after 4269 games**, LLR 2.96, W 961 D 2481 L 827 (2026-12-30 05:43 – 08:48).
+Merged into release1.1.
+
+## 1.1-043 — capture history in LMR (kept, H1)
+
+On 1.1-042. A capture enters the late move reduction with its capture history value, factor 55 / 1024, in place of the history 0;
+quiet moves keep the factor 52 on their own history. Nothing else changed.
+- With factor 0 the node count is identical to 1.1-042 (99446778). EPD wmtest depth 18 with factor 55: 95941848.
+- CLOP of the factor, 4..120, 2000 samples: 55.4, relevance 2 % (no measurable influence of the exact value in this range).
+- SPRT 1.1-043 against 1.1-042 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 35927: undecided
+  within 20000 games (LLR 2.12), continued with the same state file, limit 30000: **H1 accepted after 21676 games**, LLR 2.95,
+  W 4608 D 12605 L 4463 (2026-12-30 14:57 – 2026-12-31 06:31).
+Merged into release1.1.
+
+## 1.1-044 — quiet moves in cut nodes read the history of the move ordering in LMR (undecided, not taken over)
+
+On 1.1-043. In cut nodes the history term of a quiet move in the common reduction reads the weighted mean of all three histories with
+a factor of its own, 157 / 1024, and a constant of −60; all other nodes and the captures are unchanged. The idea of 1.1-035 and
+1.1-040, this time tuned in this form. EPD wmtest depth 18: 97006754 (1.1-043: 95941848).
+- CLOP of both values, −200..80 and 22..230, 3000 samples: −59.8 (relevance 64 %) and 157.4 (28 %).
+- SPRT 1.1-044 against 1.1-043 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 44917:
+  **undecided within 20000 games**, LLR −1.88, W 4123 D 11691 L 4186 (2026-12-31 19:54 – 2027-01-01 10:16).
+Kept on `lmr-cut-common-tuned`.
+
 ## 2.0.0-007 — the search of 1.1-039 with the net of 2.0.0-005
 
 1.1-039 merged into release2.0: the search is line for line the one of 1.1-039 plus the hooks of the net. The evaluation is the net;

@@ -495,7 +495,8 @@ RootMove& RootMoves::findMove(Move move) {
 	return _moves[result];
 }
 
-void RootMoves::setMoves(MoveGenerator& position, const std::vector<Move>& searchMoves, ButterflyBoard& butterflyBoard) {
+void RootMoves::setMoves(MoveGenerator& position, const std::vector<Move>& searchMoves,
+	const ButterflyBoard& butterflyBoard, const CaptureHistory& captureHistory) {
 	MoveProvider moveProvider;
 	position.computeAttackMasksForBothColors();
 	moveProvider.computeMoves(position);
@@ -510,7 +511,7 @@ void RootMoves::setMoves(MoveGenerator& position, const std::vector<Move>& searc
 	};
 	// Good captures by weight, then the losing captures and the silent moves, the first of
 	// them sorted by the history
-	moveProvider.weightCaptures(position, Move::EMPTY_MOVE);
+	moveProvider.weightCaptures(position, Move::EMPTY_MOVE, captureHistory);
 	Move move;
 	while (!(move = moveProvider.selectGoodCapture(position)).isEmpty()) {
 		addMove(move);
