@@ -3459,3 +3459,13 @@ quiet moves keep the factor 52 on their own history. Nothing else changed.
   within 20000 games (LLR 2.12), continued with the same state file, limit 30000: **H1 accepted after 21676 games**, LLR 2.95,
   W 4608 D 12605 L 4463 (2026-12-30 14:57 – 2026-12-31 06:31).
 Merged into release1.1.
+
+## 1.1-044 — quiet moves in cut nodes read the history of the move ordering in LMR (undecided, not taken over)
+
+On 1.1-043. In cut nodes the history term of a quiet move in the common reduction reads the weighted mean of all three histories with
+a factor of its own, 157 / 1024, and a constant of −60; all other nodes and the captures are unchanged. The idea of 1.1-035 and
+1.1-040, this time tuned in this form. EPD wmtest depth 18: 97006754 (1.1-043: 95941848).
+- CLOP of both values, −200..80 and 22..230, 3000 samples: −59.8 (relevance 64 %) and 157.4 (28 %).
+- SPRT 1.1-044 against 1.1-043 at tournament depth on the Mac mini, 11.2+0.05, 10 engines, bounds −2/+3, srand 44917:
+  **undecided within 20000 games**, LLR −1.88, W 4123 D 11691 L 4186 (2026-12-31 19:54 – 2027-01-01 10:16).
+Kept on `lmr-cut-common-tuned`.
