@@ -97,6 +97,11 @@ Held back 0.001488. Piece values of the finished net: pawn 131, knight 450, bish
 against all 15 opponents. It is the new best net and the net of release 2.0 (2.0.0-008). The Chess960 net plays since 18:32,
 2.0.0-008 after it (Volker).
 
+**Both changes together (Volker 2027-01-01):** q1c960-q234-02abcd-03ab-l16-no16-b75-rs135, the corrected target and the Chess960 quarter,
+still on the old books, training on the Studio from 2027-01-01 21:55, about four hours. When it is done the tournament on Linux changes to
+it at once, even if the Chess960 net has not played all its games. Compares with 49.09 %: does the quarter still help with the corrected
+target?
+
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
 HCE that played the games were compared on 15.1 M positions of the training games. Read by hand, the outliers are not single
