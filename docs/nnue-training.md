@@ -87,8 +87,8 @@ for four, close to 100 % for many). An early lost rook, which these games lose p
 counts like a lost queen - the meaning sits in the position, not in the piece.
 
 The next book has 100 million leaves. It was evaluated in the same way and split into ten parts that share the
-opening moves alike, so that they can be played independently of each other. Lines that are long decided were
-pruned. Two parts were played HCE against HCE, about 18 million games, and half of a third one against Spike:
+opening moves alike, so that they can be played independently of each other. Start positions the games of the
+first large book had already run through were removed. Two parts were played HCE against HCE, about 18 million games, and half of a third one against Spike:
 
 ### Games against Spike
 

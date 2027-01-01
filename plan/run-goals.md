@@ -6,6 +6,23 @@ Every run that is going, paused or planned, with the goal it serves. The goal de
 Overall goal: Qapla's own net, at the level of the Stockfish net in Qapla - about 500-600 Elo over the
 hand written evaluation.
 
+## Release 2.0 and net 2.1 (Volker, 2027-01-01) - the plan
+
+1. **The experiments already agreed are finished with the old books:** the corrected target (in the tournament) and the Chess960
+   quarter (in training).
+2. **Release 2.0:** if the net with the corrected target proves better than the best net (45.98 %) in the tournament, it becomes the
+   official release 2.0, which is shipped.
+3. **Net 2.1 - only the book without the massively lost positions from here on:** `100m-pruned-dead50.bok` (87,655,180 leaves,
+   153,921,422 positions, `src/nnue-data/generated-data.md`, "The big book thinned"). It is evaluated from scratch by the net of release
+   2.0, depth 9, on the Mac mini as soon as that is free (`tmp/book21/eval.sh` there, 10 engines, resumable). The evaluation by
+   2.0.0-003, a third done, is not continued. The ten part books and the full 100 M book are no longer used for new trainings.
+
+**The quarters of a part are no cross-section of it.** The split into ten parts takes every tenth leaf, but the quarters were cut
+one after the other from a book sorted by the first move. Counted in all games of the parts 01 to 03: quarter 1 holds a3 b3 c3 d3 e3,
+quarter 2 f3 g3 h3 a4 b4, quarter 3 c4 d4 e4 f4 g4, quarter 4 Nc3 Nh3 Na3 Nf3 h4. So the best net saw games against Spike (03a, 03b)
+from ten first moves only, and a replaced quarter 1 replaces games with a3 to e3 only. A section of the next book has to be spread
+over the whole book.
+
 ## Training experiments on the best net (Volker, 2026-12-28) - current order
 
 Base of all: the best net q1234-02abcd-03ab-l16-no16-b75 (2.0.0-005), its data, trainer and command; each experiment
