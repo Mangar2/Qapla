@@ -2,11 +2,10 @@
 
 Qapla chess engine
 
-The current version is **Qapla HCE 1.0**.
+The current version is **Qapla NNUE 2.0**.
 
-Why 1.0: with the parallel search and, next to Syzygy, the Nalimov tablebases, Qapla is now a
-complete chess engine. Why HCE: it stands for hand crafted evaluation and shows at a glance that
-this version contains no NNUE network (yet).
+NNUE says how it evaluates: with a small neural network, trained on games and evaluations of Qapla itself and of Spike, an
+earlier engine co-written by the same author. Its predecessor with the hand crafted evaluation is Qapla HCE 1.0.
 
 ## What is a chess engine?
 
@@ -65,14 +64,21 @@ the transposition table.
 
 ## Playing strength
 
-Qapla 2.0 plays at **about 3440 Elo on the scale of the CCRL Blitz list**, roughly 240 Elo above Qapla HCE 1.0 (3204 in
-that list). This is an estimate from our own tournament, not an official rating; expect it to be off by 20 to 30 Elo.
+Qapla NNUE 2.0 is **about 200 Elo stronger than Qapla HCE 1.0**, somewhat more on the scale of the CCRL Blitz list, somewhat less on
+the one of CCRL 40/15:
+
+| | CCRL Blitz | CCRL 40/15 |
+| --- | --- | --- |
+| Qapla NNUE 2.0, our estimate | 3440 | 3380 |
+| Qapla HCE 1.0, in the list | 3204 | 3190 |
+
+The values of 2.0 come from our own tournament, they are no official ratings; expect them to be off by 20 to 30 Elo.
 
 How it was measured: more than 13,000 games against 15 other engines, up to 1000 against each, at 30 seconds plus 0.15 seconds
 per move, one thread and 32 MB hash per engine, no pondering, random openings of 8 plies, each played with both colours. Qapla
 scored 49 %. The net is the one of release 2.0, the search was slightly older. The estimate is the rating that fits this score
-best, given the ratings of the opponents in the list (single CPU, 2026-12-25). Checked on Qapla HCE 1.0 against other opponents,
-the same method gives 3188.
+best, given the ratings of the opponents in the list (single CPU; Blitz of 2026-12-25, 40/15 of 2027-01-01). Checked on Qapla HCE 1.0 against other
+opponents, the same method gives 3188 for Blitz and 3148 for 40/15.
 
 | opponent | CCRL Blitz | Qapla scored |
 | --- | --- | --- |
@@ -89,8 +95,8 @@ the same method gives 3188.
 | Viridithas 8.1.0 | 3422 | 56 % |
 | Avalanche 2.1.0 | 3391 | 67 % |
 | Counter 5.5 | 3361 | 68 % |
-| Minic 3.24 | not listed, left out of the estimate | 51 % |
-| Stockfish 8 | not listed, left out of the estimate | 54 % |
+| Minic 3.24 | not listed, left out of the Blitz estimate | 51 % |
+| Stockfish 8 | not listed, left out of the Blitz estimate | 54 % |
 
 ## Search
 

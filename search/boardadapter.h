@@ -72,7 +72,7 @@ namespace QaplaSearch {
 		virtual map<string, string> getEngineInfo() { 
 			return map<string, string>{
 #ifdef QAPLA_USE_NNUE
-				{ "name", "Qapla " QAPLA_VERSION },
+				{ "name", "Qapla NNUE " QAPLA_VERSION },
 #else
 				{ "name", "Qapla HCE " QAPLA_VERSION },
 #endif

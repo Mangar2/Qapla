@@ -124,7 +124,7 @@ int main()
 #endif
 
 #ifdef QAPLA_USE_NNUE
-	std::cout << "Qapla " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
+	std::cout << "Qapla NNUE " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
 #else
 	std::cout << "Qapla HCE " QAPLA_VERSION " (C) 2025 Volker Boehm" << std::endl;
 #endif
