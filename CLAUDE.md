@@ -27,6 +27,18 @@ sides: the tool becomes `~/bin/qet`, and the engine `cmd=` becomes the path to
 `build/Release/Qapla` in the working copy. Everything else — the ini files, the relative paths
 inside them, the state files — is the same on all three systems.
 
+### Every tournament, SPRT and CLOP runs in the GUI, driven by remote control
+
+From 2027-01-01 on, on every machine: tournaments of every kind (many opponents or a single one), SPRTs and CLOP runs are played in
+**qcg**, started, watched and read out over its remote control. Volker can then look into every run at any time. Not qet on the command
+line any more; the qet command lines further down in this file describe the settings, not the program to use.
+
+- How to do it is in the skill `qapla-parameter-tuning` and in `docs/code-doku/REMOTE_CONTROL.md` of the GUI's repository.
+- **If the GUI cannot do something a run needs - a setting, a result, a way to control it - the GUI is extended**, not bypassed. The aim
+  is that it covers every such job completely.
+- **Exception: training data.** Playing, labelling and evaluating data for the nets (game sets, `--bookeval`, `--analysis`) stays with
+  qet on the command line; nobody needs to watch that.
+
 ## Everything a test produces stays inside the repository
 
 **Logs, state files, pgn files, builds, baseline binaries, scratch files — all of it lives under
