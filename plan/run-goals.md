@@ -11,10 +11,12 @@ hand written evaluation.
 1. **The experiments already agreed are finished with the old books:** the corrected target (in the tournament) and the Chess960
    quarter (in training).
 2. **Release 2.0:** if the net with the corrected target proves better than the best net (45.98 %) in the tournament, it becomes the
-   official release 2.0, which is shipped.
+   official release 2.0, which is shipped. Candidate (Volker 2027-01-01): **2.0.0-008**, this net with the
+   search of 1.1-043.
 3. **Net 2.1 - only the book without the massively lost positions from here on:** `100m-pruned-dead50.bok` (87,655,180 leaves,
    153,921,422 positions, `src/nnue-data/generated-data.md`, "The big book thinned"). It is evaluated from scratch by the net of release
-   2.0, depth 9, on the Mac mini as soon as that is free (`tmp/book21/eval.sh` there, 10 engines, resumable). The evaluation by
+   2.0, depth 9, on the Mac mini as soon as that is free (`tmp/book21/eval.sh` there, 10 engines, resumable). Shared with
+   the Studio since 2027-01-01 11:59, searched by 2.0.0-007 with the new net (Volker: goes on as it is). The evaluation by
    2.0.0-003, a third done, is not continued. The ten part books and the full 100 M book are no longer used for new trainings.
 
 **The quarters of a part are no cross-section of it.** The split into ten parts takes every tenth leaf, but the quarters were cut

@@ -3519,3 +3519,12 @@ of the root, not after it (the first iteration of a search used the state of the
 59 % (before: 100605681, 53 %). Tournament against the 16 opponents of release20 (2026-12-29, Linux, 30+0.15, 30 engines, 16000 games): **47.81 %**, 2585 +- 4,
 rank 12 of 17. 2.0.0-005, the same net with the search of September, had 33.3 % against the same opponents (20+0.1, 15 in parallel,
 about the same depth): about +105 Elo from the search. Table in `plan/run-goals.md`.
+
+## 2.0.0-008 — the search of 1.1-043 with the net trained with the corrected target (candidate for release 2.0)
+
+1.1-043 merged into release2.0 (new against 2.0.0-007: the learned history of the captures in their ordering and in LMR), and the
+embedded net is q1234-02abcd-03ab-l16-no16-b75-rs135 (trainer 6.5.0, `--result-scale 135`). 1.1-044 is not in it.
+- EPD wmtest depth 18, 57 %: 95319614, the same with the net read from its file. 2.0.0-007 with the new net 93880773, 2.0.0-008 with the
+  old net 84824363, 2.0.0-007 83643375 as before - both changes are in effect.
+- The net, played with the search of 2.0.0-007: see the tournament in `plan/run-goals.md`. The captures' history with a net has not
+  been measured in games yet; its SPRTs were played with the HCE.
