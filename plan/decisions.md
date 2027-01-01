@@ -1478,3 +1478,13 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
 
 - H1 against 1.1-042, the best version so far (21676 games, bounds −2/+3): merged by the standing rule.
 - The Mac mini has no released next run; the next change of the search is Volker's to agree on first.
+
+## 2027-01-01 10:17 — 1.1-044 not taken over, the Mac mini evaluates the book for net 2.1
+
+- SPRT 1.1-044 against 1.1-043 undecided after 20000 games (49.84 %, LLR −1.88). Not continued to 30000 games: the version shows no
+  sign of a gain, and Volker assigned the Mac mini to the evaluation of the book as soon as it is free (2027-01-01).
+- The evaluation: `100m-pruned-dead50.bok`, 153,921,422 positions, from scratch, Qapla 2.0.0-007 with the net of the corrected target
+  (q1234-02abcd-03ab-l16-no16-b75-rs135), depth 9, 10 engines, `tmp/book21/eval.sh` on the Mac mini, resumable. Started before the
+  tournament of the net ends: after 3446 games it is ahead of the best net against all 15 opponents (49.4 % against 46.8 %), outside
+  the error of both.
+- 811 positions a second after the first minute, about 53 hours, end about 2027-01-03 15:00.
