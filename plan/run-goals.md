@@ -60,12 +60,19 @@ of the pieces: a missing queen 607 instead of 1104, queen and rook 671 instead o
 about 19 Elo (+-7): 43.4 % against 46.0 % after 9750 games, then stopped (Volker). It could have been worked out beforehand: the output with the
 smallest loss for a value of 1100 is 784 at scale 120 and 1208 at 400. The branch `value-scale` stays unmerged.
 
-**Planned for 2027-01-01, after the second stage below: the corrected target (Volker).** The result of a game counts only by what
+**Result 2027-01-01, comparison only: our best net as the start, trained on with Lc0 games alone (Volker's idea).** 800 further epochs
+from the best net (`--start-from`, trainer 6.4.0, lr 4.375e-4, gamma 0.995) on the Lc0 games of `docs/nnue-training.md`. Stopped
+after 5810 games, when the next net was ready: 60.2 %, against the same mix of opponents 57.7 % for the net trained on the Lc0 games
+only and 45.9 % for the best net - about 18 Elo (+-9) before the first and about 100 before the second. So a start from our own
+games helps the net with the foreign ones. It learned from foreign evaluations and is never part of Qapla.
+
+**The corrected target (Volker), trained 2027-01-01 03:36 to 07:44, in the tournament since 07:46.** The result of a game counts only by what
 it differs from the usual result of the value, so that it does not pull every advantage up any more. "Usual" is measured by the
 static evaluation of the HCE in its own games, sigmoid(value / 135): +400 scores 94.7 %. Worked out beforehand with the code of the
 trainer on real positions: 100 is learned as 104 instead of 148, 400 as 392 instead of 512, 1100 as 1096 instead of 1216. The best net
 is trained anew with `--result-scale 135` (trainer 6.5.0, branch `result-scale`) and the book file mixed on the same curve, nothing
 else changed. Goal: does the net get stronger when value and result no longer contradict each other?
+Held back 0.001488. Piece values of the finished net: pawn 131, knight 450, bishop 480, rook 549, queen 995, queen and rook 1069.
 
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
