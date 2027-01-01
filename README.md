@@ -65,9 +65,32 @@ the transposition table.
 
 ## Playing strength
 
-Qapla HCE 1.0 is between 100 and 150 Elo stronger than 0.4.0.
+Qapla 2.0 plays at **about 3440 Elo on the scale of the CCRL Blitz list**, roughly 240 Elo above Qapla HCE 1.0 (3204 in
+that list). This is an estimate from our own tournament, not an official rating; expect it to be off by 20 to 30 Elo.
 
-Qapla has not played in official rating lists.
+How it was measured: more than 13,000 games against 15 other engines, up to 1000 against each, at 30 seconds plus 0.15 seconds
+per move, one thread and 32 MB hash per engine, no pondering, random openings of 8 plies, each played with both colours. Qapla
+scored 49 %. The net is the one of release 2.0, the search was slightly older. The estimate is the rating that fits this score
+best, given the ratings of the opponents in the list (single CPU, 2026-12-25). Checked on Qapla HCE 1.0 against other opponents,
+the same method gives 3188.
+
+| opponent | CCRL Blitz | Qapla scored |
+| --- | --- | --- |
+| Tcheran 10.0 | 3564 | 25 % |
+| Carp 3.0.0 | 3525 (as 3.0.1) | 41 % |
+| Leorik 3.2.1 | 3489 (as 3.2) | 44 % |
+| Koivisto 6.0 | 3488 | 41 % |
+| akimbo 0.7.0 | 3471 | 40 % |
+| Marvin 6.3.0 | 3459 | 45 % |
+| Renegade 1.0.0 | 3457 | 45 % |
+| Weiawaga 6.0 | 3439 | 53 % |
+| Velvet 5.1.0 | 3436 | 51 % |
+| Halogen 11 | 3426 | 53 % |
+| Viridithas 8.1.0 | 3422 | 56 % |
+| Avalanche 2.1.0 | 3391 | 67 % |
+| Counter 5.5 | 3361 | 68 % |
+| Minic 3.24 | not listed, left out of the estimate | 51 % |
+| Stockfish 8 | not listed, left out of the estimate | 54 % |
 
 ## Search
 
