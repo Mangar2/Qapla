@@ -1488,3 +1488,14 @@ other run would be my choice of a new direction. Cost: about 12 engine hours per
   tournament of the net ends: after 3446 games it is ahead of the best net against all 15 opponents (49.4 % against 46.8 %), outside
   the error of both.
 - 811 positions a second after the first minute, about 53 hours, end about 2027-01-03 15:00.
+
+## 2027-01-01 11:57 — the Studio takes a share of the book evaluation
+
+- The Studio was free after the last training with the old books (11:51); new trainings need the evaluated book, so nothing else was
+  waiting. Volker's order is the evaluation itself; sharing it changes only when it is done. It can be stopped at any time.
+- Every position is searched from a cold engine, its score depends neither on the order nor on the machine. Checked: 40,000 positions
+  the Mac mini had searched, searched again on the Studio, all 40,000 scores identical.
+- Shares by speed (Mac mini 810, Studio 1157 positions a second): nodes before 66,100,000 on the Mac mini (61,375,117 open), the others on
+  the Studio (87,821,421), 12 engines. `tmp/keep/book-split.py` (M4) marks the nodes of the other machine with a placeholder and joins
+  both parts at the end; the join refuses a book with an open node or a placeholder left.
+- Expected end about 2027-01-02 09:00 instead of 2027-01-03 15:00.
