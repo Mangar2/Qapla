@@ -74,7 +74,7 @@ the one of CCRL 40/15:
 
 The values of 2.0 come from our own tournament, they are no official ratings; expect them to be off by 20 to 30 Elo.
 
-How it was measured: more than 13,000 games against 15 other engines, up to 1000 against each, at 30 seconds plus 0.15 seconds
+How it was measured: 15,000 games against 15 other engines, 1000 against each, at 30 seconds plus 0.15 seconds
 per move, one thread and 32 MB hash per engine, no pondering, random openings of 8 plies, each played with both colours. Qapla
 scored 49 %. The net is the one of release 2.0, the search was slightly older. The estimate is the rating that fits this score
 best, given the ratings of the opponents in the list (single CPU; Blitz of 2026-12-25, 40/15 of 2027-01-01). Checked on Qapla HCE 1.0 against other
@@ -82,21 +82,21 @@ opponents, the same method gives 3188 for Blitz and 3148 for 40/15.
 
 | opponent | CCRL Blitz | Qapla scored |
 | --- | --- | --- |
-| Tcheran 10.0 | 3564 | 25 % |
-| Carp 3.0.0 | 3525 (as 3.0.1) | 41 % |
+| Tcheran 10.0 | 3564 | 24 % |
+| Carp 3.0.0 | 3525 (as 3.0.1) | 40 % |
 | Leorik 3.2.1 | 3489 (as 3.2) | 44 % |
-| Koivisto 6.0 | 3488 | 41 % |
+| Koivisto 6.0 | 3488 | 42 % |
 | akimbo 0.7.0 | 3471 | 40 % |
 | Marvin 6.3.0 | 3459 | 45 % |
 | Renegade 1.0.0 | 3457 | 45 % |
-| Weiawaga 6.0 | 3439 | 53 % |
+| Weiawaga 6.0 | 3439 | 54 % |
 | Velvet 5.1.0 | 3436 | 51 % |
 | Halogen 11 | 3426 | 53 % |
-| Viridithas 8.1.0 | 3422 | 56 % |
-| Avalanche 2.1.0 | 3391 | 67 % |
-| Counter 5.5 | 3361 | 68 % |
+| Viridithas 8.1.0 | 3422 | 57 % |
+| Avalanche 2.1.0 | 3391 | 68 % |
+| Counter 5.5 | 3361 | 69 % |
 | Minic 3.24 | not listed, left out of the Blitz estimate | 51 % |
-| Stockfish 8 | not listed, left out of the Blitz estimate | 54 % |
+| Stockfish 8 | not listed, left out of the Blitz estimate | 55 % |
 
 ## Search
 
