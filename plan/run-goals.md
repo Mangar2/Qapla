@@ -64,6 +64,7 @@ the comparison between them stands; the absolute score of Qapla is a little too 
 | 2.0.0-007, the best net | 45.98 % | 2574 +- 4 | |
 | experiment 1, quarter 1 by HCE 1.1-039 (md5 3a98e034) | 45.76 % | 2572.4 +- 4 | Avalanche 5, Renegade 1 |
 | **corrected target, 03ab-l16-no16-b75-rs135 (md5 8f6d1267)** | **49.09 %** | | Avalanche 7, others 3 |
+| experiment 2, quarter 1 by Chess960 games (md5 ab04e5a1), 11843 games | 46.55 %, the same mix for 2.0.0-007 45.95 % | | Avalanche 10, Renegade 1 |
 
 1. **New HCE for a quarter:** quarter 1 of part 01 (2,252,716 games) is played anew by Qapla HCE 1.1-039 against itself, depth 9,
    and replaces the same quarter of the old HCE (53f972f). New games, not only new values, so that the WDL is new too - in the
@@ -98,9 +99,13 @@ against all 15 opponents. It is the new best net and the net of release 2.0 (2.0
 2.0.0-008 after it (Volker).
 
 **Both changes together (Volker 2027-01-01):** q1c960-q234-02abcd-03ab-l16-no16-b75-rs135, the corrected target and the Chess960 quarter,
-still on the old books, training on the Studio from 2027-01-01 21:55, about four hours. When it is done the tournament on Linux changes to
+still on the old books, trained on the Studio 2027-01-01 21:55 to 2027-01-02 03:04 (held back 0.001565; pawn 131, knight 451, bishop 498, rook
+564, queen 999). In the tournament since 03:06, the first one played in the GUI by remote control (`tmp/keep/gui/nettour.py`). When it is done the tournament on Linux changes to
 it at once, even if the Chess960 net has not played all its games. Compares with 49.09 %: does the quarter still help with the corrected
 target?
+
+**The Chess960 quarter alone, stopped 2027-01-02 03:05 after 11843 games:** 0.6 points ahead of the net without it, about 4 Elo (+-6). No
+proven gain; a loss of any size is unlikely.
 
 **Dropped (Volker 2026-12-31): leaving out positions with tactics**, that is positions whose own evaluation differs by more than
 300 cp from the depth 9 value, so that the net does not learn a forced win of material. The static values of the best net and of the
