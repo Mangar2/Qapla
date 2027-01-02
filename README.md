@@ -18,17 +18,18 @@ Each release on GitHub comes with these binaries, all 64 bit:
 
 | file | for |
 | --- | --- |
-| `Qapla<version>-win-x64.exe` | Windows |
-| `Qapla<version>-win-x64-NO_POPCOUNT.exe` | Windows on x86 CPUs older than roughly SSE4.2 |
-| `Qapla<version>-linux-x64` | Linux, statically linked, no runtime dependencies |
-| `Qapla<version>-linux-x64-NO_POPCOUNT` | Linux on x86 CPUs older than roughly SSE4.2 |
+| `Qapla<version>-win-x64.exe` | Windows, processors with AVX2: nearly all since about 2015 |
+| `Qapla<version>-win-x64-NO_AVX2.exe` | Windows, older processors with SSE4.2 and popcount |
+| `Qapla<version>-win-x64-NO_POPCOUNT.exe` | Windows, still older ones |
+| `Qapla<version>-linux-x64` | Linux, processors with AVX2, statically linked, no runtime dependencies |
+| `Qapla<version>-linux-x64-NO_AVX2` | Linux, older processors with SSE4.2 and popcount |
+| `Qapla<version>-linux-x64-NO_POPCOUNT` | Linux, still older ones |
 | `Qapla<version>-macos-arm64` | macOS on Apple Silicon |
 
-Qapla uses the processor's popcount instruction, which every x86 processor of the last decade
-has. Only if the normal binary does not start on an old machine, take the `NO_POPCOUNT` one; it
-is slower. On Apple Silicon popcount is part of the architecture, so there is no such variant.
+Take the first one that starts. They all play the same moves at the same depth, but the neural network needs a processor's
+vector instructions to be fast: without AVX2 the engine is about a fifth slower, without popcount much slower still.
 
-The release binaries are profile guided (PGO) builds and are checked on all three platforms with
+The release binaries - those for older processors excepted - are profile guided (PGO) builds and are checked on all three platforms with
 the compliance suite of qapla-engine-tester before they are published.
 
 ## UCI options

@@ -74,6 +74,13 @@ else ifeq ($(BUILD_TYPE),WhatifRelease)
   CXXFLAGS_BT   := -DNDEBUG -DWHATIF_RELEASE -O2 -arch:AVX2
   CFLAGS_BT     := -DNDEBUG -DWHATIF_RELEASE -O2
   LDFLAGS_PLAT  := -MT -flto -fuse-ld=lld -link -SUBSYSTEM:CONSOLE
+else ifeq ($(BUILD_TYPE),Release_NO_AVX2)
+  # Release for processors with popcount but without avx2
+  CXXFLAGS_BASE := -std:c++20 -W3 -wd4100 -wd4101 -MT -EHsc /clang:-MMD /clang:-MP
+  CFLAGS_BASE   := -W3 -wd4100 -wd4101 -MT /clang:-MMD /clang:-MP
+  CXXFLAGS_BT   := -DNDEBUG -DQAPLA_NO_AVX2 -O2 -Oi -Ot -flto /clang:-march=x86-64-v2 -DUSE_POPCNT
+  CFLAGS_BT     := -DNDEBUG -O2 -Oi -Ot -flto /clang:-march=x86-64-v2
+  LDFLAGS_PLAT  := -MT -flto -fuse-ld=lld -link -SUBSYSTEM:CONSOLE
 else ifeq ($(BUILD_TYPE),Release_NO_POPCOUNT)
   # Release: use release runtime library (-MT)
   CXXFLAGS_BASE := -std:c++20 -W3 -wd4100 -wd4101 -MT -EHsc /clang:-MMD /clang:-MP 
@@ -162,16 +169,14 @@ OBJ     := $(OBJ_CPP) $(OBJ_C)
 
 # Architecture-specific optimization flags
 ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
-  # x86_64: baseline (SSE2 only) and optimized (SSE4.2, POPCNT, etc.)
-  ARCH_BASE := -march=x86-64
-  ARCH_OPT  := -march=x86-64-v2
-  # NATIVE=1 builds for the machine that compiles instead, which is what the ARM branch below does
-  # unconditionally. It is not the default because the release has to start on old hardware and
-  # x86-64-v2 is where that line was drawn. It matters for the nnue: v2 is 128 bit wide, so the
-  # evaluation takes its ssse3 path on a machine that has avx2 and gives away 22 % of its speed -
-  # the same nodes, only slower. Every binary that never leaves the machine it was built on - test,
-  # tournament, data generation - is built with NATIVE=1, and forgetting it cost exactly that 22 %
-  # in an nnue tournament on 29.09.2026 before anyone looked at the vector path.
+  # Every normal build uses AVX2 (x86-64-v3): without it the net is evaluated 22 % slower, the same nodes,
+  # only slower. Do not lower this for old processors - they get binaries of their own, NoAVX2 and OldHW
+  # below. An AVX2 missing by accident stops the build, see src/nnue/nnue-simd.h.
+  # History: v2 was set on 2025-05-07 when Qapla had no net, and stayed unnoticed until 2027-01-02.
+  ARCH_BASE  := -march=x86-64
+  ARCH_SSE42 := -march=x86-64-v2
+  ARCH_OPT   := -march=x86-64-v3
+  # NATIVE=1 adds whatever else the machine that compiles has. Only for binaries that stay on it.
   ifdef NATIVE
     ARCH_NATIVE_OK := $(shell echo 'int main(){return 0;}' | $(CXX) -march=native -x c++ - -o /dev/null 2>/dev/null && echo yes)
     ifeq ($(ARCH_NATIVE_OK),yes)
@@ -182,12 +187,14 @@ ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
   endif
 else ifneq ($(filter aarch64 arm64,$(UNAME_M)),)
   # ARM64 (Apple Silicon, AWS Graviton, Ampere, etc.)
-  ARCH_BASE := -mcpu=native
-  ARCH_OPT  := -mcpu=native
+  ARCH_BASE  := -mcpu=native
+  ARCH_SSE42 := -mcpu=native
+  ARCH_OPT   := -mcpu=native
 else
   # Unknown architecture: no specific tuning
-  ARCH_BASE :=
-  ARCH_OPT  :=
+  ARCH_BASE  :=
+  ARCH_SSE42 :=
+  ARCH_OPT   :=
 endif
 
 # Base flags
@@ -203,13 +210,16 @@ LDFLAGS_THREAD  := -pthread
 
 # Build-type flags
 ifeq ($(BUILD_TYPE),Debug)
-  CXXFLAGS_BT := -D_DEBUG -g -O0 -fno-omit-frame-pointer \
+  CXXFLAGS_BT := -D_DEBUG -g -O0 $(ARCH_OPT) -fno-omit-frame-pointer \
                  -fdebug-compilation-dir=$(PROJECT_ROOT)
-  CFLAGS_BT   := -D_DEBUG -g -O0 -fno-omit-frame-pointer \
+  CFLAGS_BT   := -D_DEBUG -g -O0 $(ARCH_OPT) -fno-omit-frame-pointer \
                  -fdebug-compilation-dir=$(PROJECT_ROOT)
 else ifeq ($(BUILD_TYPE),WhatifRelease)
-  CXXFLAGS_BT := -DNDEBUG -DWHATIF_RELEASE -O3 $(ARCH_BASE) -funroll-loops -fno-rtti
-  CFLAGS_BT   := -DNDEBUG -DWHATIF_RELEASE -O3 $(ARCH_BASE) -funroll-loops
+  CXXFLAGS_BT := -DNDEBUG -DWHATIF_RELEASE -O3 $(ARCH_OPT) -funroll-loops -fno-rtti
+  CFLAGS_BT   := -DNDEBUG -DWHATIF_RELEASE -O3 $(ARCH_OPT) -funroll-loops
+else ifeq ($(BUILD_TYPE),Release_NO_AVX2)
+  CXXFLAGS_BT := -DNDEBUG -DQAPLA_NO_AVX2 -O3 -flto $(ARCH_SSE42) -funroll-loops -fno-rtti
+  CFLAGS_BT   := -DNDEBUG -O3 -flto $(ARCH_SSE42) -funroll-loops
 else ifeq ($(BUILD_TYPE),Release_NO_POPCOUNT)
   CXXFLAGS_BT := -DNDEBUG -D__OLD_HW__ -O3 $(ARCH_BASE) -funroll-loops -fno-rtti
   CFLAGS_BT   := -DNDEBUG -D__OLD_HW__ -O3 $(ARCH_BASE) -funroll-loops
@@ -262,7 +272,7 @@ endif
 # ============================================================================
 
 # Targets
-.PHONY: all clean distclean Debug Release ReleaseOpt Whatif OldHW ReleasePGO
+.PHONY: all clean distclean Debug Release ReleaseOpt Whatif NoAVX2 OldHW ReleasePGO Ship
 
 all: $(EXE)
 
@@ -313,8 +323,21 @@ ReleasePGO:
 Whatif:
 	$(MAKE) BUILD_TYPE=WhatifRelease
 
+# For older x86 processors: popcount but no avx2, and neither of them
+NoAVX2:
+	$(MAKE) BUILD_TYPE=Release_NO_AVX2
+
 OldHW:
 	$(MAKE) BUILD_TYPE=Release_NO_POPCOUNT
+
+# Everything that is shipped for this platform: the fast binary and, on x86, those for older processors.
+# Their version is the release number, too; their build dirs are removed first for the reason given above.
+Ship: ReleasePGO
+ifeq ($(filter aarch64 arm64,$(UNAME_M)),)
+	rm -rf $(BUILD_BASE)/Release_NO_AVX2 $(BUILD_BASE)/Release_NO_POPCOUNT
+	$(MAKE) BUILD_TYPE=Release_NO_AVX2 QAPLA_VERSION=$(QAPLA_RELEASE) all
+	$(MAKE) BUILD_TYPE=Release_NO_POPCOUNT QAPLA_VERSION=$(QAPLA_RELEASE) all
+endif
 
 # Auto dependencies
 -include $(OBJ:=.d)

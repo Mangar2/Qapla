@@ -33,6 +33,19 @@ Whenever a training, labelling, tournament or SPRT runs on any machine, and afte
 the skill `.claude/skills/run-supervision/SKILL.md` applies: status timer, start checks within seconds,
 watchers, finding the cause before a restart, follow-up work, no idle machine.
 
+### x86 is built with AVX2, and that stays so
+
+From May 2025 to January 2027 the Linux build lacked AVX2 (`-march=x86-64-v2`), which makes the net 22 % slower without changing a
+single move, so no test shows it. Volker 2027-01-02: this must not happen again.
+
+- `ARCH_OPT` in the Makefile is `x86-64-v3` and is never lowered, for no reason. An x86 build of the net without AVX2 does not compile
+  (`src/nnue/nnue-simd.h`); that guard stays.
+- Older processors get binaries of their own: `make NoAVX2` (SSE4.2 and popcount) and `make OldHW` (neither). **`make Ship` builds
+  everything that is shipped for a platform; a release on Windows and Linux always has all three.**
+- Binaries that never leave the machine (tests, tournaments, data) are built with `NATIVE=1` on Linux and Windows.
+- Node counts do not show a slow build. Before a binary plays in a tournament on Linux, check it:
+  `objdump -d <binary> | grep -c %ymm` gives about 5,000 without AVX2 (the C library alone) and more than 12,000 with it.
+
 ## The test tools and where they live
 
 Two programs drive the tests: **qet**, the qapla-engine-tester, and **qcg**, the Qapla Chess
