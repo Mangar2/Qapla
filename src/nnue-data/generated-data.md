@@ -951,3 +951,21 @@ included. Engine `new-versions/Qapla-1.1-039-studio`, EPD wmtest depth 18: 97081
 Checked on the first 2,263 games: the same start leaves as the old games; the first values are on the same scale (slope new on
 old 1.05); median of all |values| 3.51 against 3.07, 135 against 143 plies per game, results 68.3 / 19.0 / 12.7 % against 67.3 /
 19.5 / 13.3 % (1-0 / draw / 0-1; the first leaves all begin with 1. a3).
+
+### The book for net 2.1 evaluated by Qapla NNUE 2.0 (2027-01-01/02)
+
+Volker 2027-01-01: for new trainings only the book without the massively lost positions, `100m-pruned-dead50.bok` (87,655,180 leaves,
+153,921,421 nodes, "The big book thinned" above), evaluated from scratch by the net of release 2.0. `qet --bookeval` version 2, depth 9, engine
+2.0.0-007 with the net q1234-02abcd-03ab-l16-no16-b75-rs135, 2027-01-01 10:17 to 2027-01-02 11:59 on the Mac mini (10 engines, ~800 positions a second)
+and the Mac Studio (12, from 14:27 on 10 engines, ~1000), ranges by speed. Before sharing, 40,000 positions of the Mac mini were searched again on
+the Studio: all scores identical. Joined with `book-split.py merge`, which refuses a book with an open node.
+
+### Part 3 of this book, quarters 1 and 2 - Qapla NNUE 2.0 against itself (since 2027-01-02)
+
+Volker 2027-01-02. Qapla NNUE 2.0 (2.0.0-009, search of 1.1-043, PGO, `Qapla-NNUE-2.0-macos-arm64`, md5 4741e2e6...) against itself, depth 9, 1 thread,
+one game per leaf, the values of the play as labels, the results kept, draws adjudicated as in the earlier sets; qet on the command line.
+- The quarters are cross-sections now: `gamefile --booksplit parts=40`, leaf i goes into file (i mod 40) + 1. Part 3 of 10 is the files
+  03, 13, 23 and 33; quarter 1 = `dead50-03.bok`, quarter 2 = `dead50-13.bok`, 2,191,380 leaves each. Every first move has 4.8 to 5.4 %.
+- This part 3 is not the part 03 of the old books: that one was cut from the book before the thinning.
+- q1: Mac mini since 11:59, 10 engines, ~10.6 games a second, until about 2027-01-04 21:00. q2: Mac Studio since 11:57, 10 engines, ~12.2, until
+  about 2027-01-04 14:00. `tmp/book21/split/play.sh` with `play.ini`, resumable with the identical call (`run-q1.sh`, `run-q2.sh`).

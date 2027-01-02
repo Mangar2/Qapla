@@ -19,6 +19,10 @@ hand written evaluation.
    the Studio since 2027-01-01 11:59, searched by 2.0.0-007 with the new net (Volker: goes on as it is). The evaluation by
    2.0.0-003, a third done, is not continued. The ten part books and the full 100 M book are no longer used for new trainings.
 
+4. **Games of generation 2 (Volker 2027-01-02):** the evaluation is done (2027-01-02 11:59). Since then Qapla NNUE 2.0 plays itself at depth 9 from two
+   quarters of part 3 of this book, Mac mini and Studio, 2,191,380 games each, until about 2027-01-04. Goal: training data for net 2.1.
+   The final 2.0 (2.0.0-009) plays the 15 opponents on Linux meanwhile.
+
 **The quarters of a part are no cross-section of it.** The split into ten parts takes every tenth leaf, but the quarters were cut
 one after the other from a book sorted by the first move. Counted in all games of the parts 01 to 03: quarter 1 holds a3 b3 c3 d3 e3,
 quarter 2 f3 g3 h3 a4 b4, quarter 3 c4 d4 e4 f4 g4, quarter 4 Nc3 Nh3 Na3 Nf3 h4. So the best net saw games against Spike (03a, 03b)
