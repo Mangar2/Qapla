@@ -20,7 +20,7 @@ hand written evaluation.
    2.0.0-003, a third done, is not continued. The ten part books and the full 100 M book are no longer used for new trainings.
 
 4. **Games of generation 2 (Volker 2027-01-02):** the evaluation is done (2027-01-02 11:59). Since then Qapla NNUE 2.0 plays itself at depth 9 from two
-   quarters of part 3 of this book, Mac mini and Studio, 2,191,380 games each, until about 2027-01-04. Goal: training data for net 2.1.
+   quarters of part 3 - the original part 3 without the lost positions -, Mac mini and Studio, 2,191,257 games each, until about 2027-01-04. Goal: training data for net 2.1.
    The final 2.0 (2.0.0-009) plays the 15 opponents on Linux meanwhile.
 
 **The quarters of a part are no cross-section of it.** The split into ten parts takes every tenth leaf, but the quarters were cut

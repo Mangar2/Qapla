@@ -964,8 +964,11 @@ the Studio: all scores identical. Joined with `book-split.py merge`, which refus
 
 Volker 2027-01-02. Qapla NNUE 2.0 (2.0.0-009, search of 1.1-043, PGO, `Qapla-NNUE-2.0-macos-arm64`, md5 4741e2e6...) against itself, depth 9, 1 thread,
 one game per leaf, the values of the play as labels, the results kept, draws adjudicated as in the earlier sets; qet on the command line.
-- The quarters are cross-sections now: `gamefile --booksplit parts=40`, leaf i goes into file (i mod 40) + 1. Part 3 of 10 is the files
-  03, 13, 23 and 33; quarter 1 = `dead50-03.bok`, quarter 2 = `dead50-13.bok`, 2,191,380 leaves each. Every first move has 4.8 to 5.4 %.
-- This part 3 is not the part 03 of the old books: that one was cut from the book before the thinning.
-- q1: Mac mini since 11:59, 10 engines, ~10.6 games a second, until about 2027-01-04 21:00. q2: Mac Studio since 11:57, 10 engines, ~12.2, until
-  about 2027-01-04 14:00. `tmp/book21/split/play.sh` with `play.ini`, resumable with the identical call (`run-q1.sh`, `run-q2.sh`).
+- **Part 3 is the original one** (Volker: a part 3 makes sense only if nothing of parts 1 and 2 is in it): the leaves of
+  `start-positions-100m-eval-v2-03-pruned.bok` that are still leaves of `100m-pruned-dead50.bok`, 8,765,028 of 9,019,335, dealt out in turn to four
+  books `part3-q1.bok` to `part3-q4.bok`, 2,191,257 leaves each. So every quarter is a cross-section (each first move 4.8 to 5.4 %). Checked: no leaf
+  of the old parts 01 and 02 in quarters 1 and 2, all of them in the old part 03.
+- A first cut on 2027-01-02 11:57 took every 40th leaf of the new book, which mixes all old parts (10 % from each); stopped at 13:48 after
+  about 153,000 games.
+- q1: Mac mini since 13:50, 10 engines, until about 2027-01-04 21:00. q2: Mac Studio since 13:50, 10 engines, until about 2027-01-04 15:00.
+  `tmp/book21/split/play.sh` with `play.ini`, resumable with the identical call (`run-q1.sh`, `run-q2.sh`).
