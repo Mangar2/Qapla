@@ -43,6 +43,9 @@ the larger nets of September 2026) without changing a single move, so no test sh
 - Older processors get binaries of their own: `make NoAVX2` (SSE4.2 and popcount) and `make OldHW` (neither). **`make Ship` builds
   everything that is shipped for a platform; a release on Windows and Linux always has all three.**
 - Binaries that never leave the machine (tests, tournaments, data) are built with `NATIVE=1` on Linux and Windows.
+- macOS is built for `apple-m1`, so that it runs on every Apple Silicon; native on a newer Mac uses instructions an M1 does not have.
+- `-O3 -funroll-loops -flto` with PGO is the fastest we know (2027-01-02, all with AVX2 and PGO): without `-funroll-loops` 5 to 9 % slower,
+  gcc 13 5 % slower, `-O2` and clang 23 within 1 % on Linux, `-O2` 3 % slower on the Mac. Do not measure these again without a reason.
 - Node counts do not show a slow build. Before a binary plays in a tournament on Linux, check it:
   `objdump -d <binary> | grep -c %ymm` gives about 5,000 without AVX2 (the C library alone) and more than 10,000 with it.
 

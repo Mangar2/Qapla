@@ -187,9 +187,15 @@ ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
   endif
 else ifneq ($(filter aarch64 arm64,$(UNAME_M)),)
   # ARM64 (Apple Silicon, AWS Graviton, Ampere, etc.)
-  ARCH_BASE  := -mcpu=native
-  ARCH_SSE42 := -mcpu=native
-  ARCH_OPT   := -mcpu=native
+  # A Mac build runs on every Apple Silicon: native on an M4 or M5 uses instructions (SME, BF16, I8MM) an M1 does not
+  # have, and is not faster (measured on an M5 Max, 2027-01-02). NATIVE=1 asks for it nevertheless.
+  ifeq ($(UNAME_S)$(NATIVE),Darwin)
+    ARCH_OPT := -mcpu=apple-m1
+  else
+    ARCH_OPT := -mcpu=native
+  endif
+  ARCH_BASE  := $(ARCH_OPT)
+  ARCH_SSE42 := $(ARCH_OPT)
 else
   # Unknown architecture: no specific tuning
   ARCH_BASE  :=

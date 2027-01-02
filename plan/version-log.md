@@ -3536,4 +3536,8 @@ in 2.0.0-008. EPD wmtest depth 18: 95319614, as 2.0.0-008.
 - Speed on Linux (Ryzen 9 5900XT), 30 processes at once as in the tournament, wmtest depth 11, seconds, two runs: PGO x86-64-v3 11.06 /
   11.07, PGO native 11.13 / 11.05, x86-64-v3 11.24 / 11.22, native 11.26 / 11.17, without AVX2 12.12 / 12.31, without popcount 25.52.
   So PGO gives 1.5 %, native nothing over v3, and AVX2 is worth 9 %.
+- Other builds, all with AVX2 and PGO, relative to clang 18 -O3 -funroll-loops (six runs): clang 23 -O2 −0.7 % (+-1.0), clang 18 -O2
+  −0.2 % (+-0.4), clang 23 -O3 −0.2 % (+-0.2): no measurable difference. Without -funroll-loops +5 to +9 %, gcc 13 +5 %, -O3 at link time
+  +0.5 to +1.3 % (two runs). Linux stays with clang 18 -O3 -funroll-loops.
+- macOS, Apple clang 21, PGO, M5 Max, 10 processes, four runs: apple-m1 2.680 s, native 2.678 s, -O2 3 % slower in both. Shipped for apple-m1.
 - Tournament in the GUI on Linux since 2027-01-02, the PGO build as it is shipped, against the 15 opponents of release20, 30+0.15.
