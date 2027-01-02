@@ -169,7 +169,7 @@ OBJ     := $(OBJ_CPP) $(OBJ_C)
 
 # Architecture-specific optimization flags
 ifneq ($(filter x86_64 amd64,$(UNAME_M)),)
-  # Every normal build uses AVX2 (x86-64-v3): without it the net is evaluated 22 % slower, the same nodes,
+  # Every normal build uses AVX2 (x86-64-v3): without it the engine is about 9 % slower, the same nodes,
   # only slower. Do not lower this for old processors - they get binaries of their own, NoAVX2 and OldHW
   # below. An AVX2 missing by accident stops the build, see src/nnue/nnue-simd.h.
   # History: v2 was set on 2025-05-07 when Qapla had no net, and stayed unnoticed until 2027-01-02.

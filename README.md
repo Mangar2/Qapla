@@ -27,7 +27,7 @@ Each release on GitHub comes with these binaries, all 64 bit:
 | `Qapla<version>-macos-arm64` | macOS on Apple Silicon |
 
 Take the first one that starts. They all play the same moves at the same depth, but the neural network needs a processor's
-vector instructions to be fast: without AVX2 the engine is about a fifth slower, without popcount much slower still.
+vector instructions to be fast: without AVX2 the engine is about a tenth slower, without popcount as well it takes more than twice the time.
 
 The release binaries - those for older processors excepted - are profile guided (PGO) builds and are checked on all three platforms with
 the compliance suite of qapla-engine-tester before they are published.

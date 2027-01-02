@@ -26,7 +26,7 @@
  * Four implementations, picked by what the compiler says the target has:
  *
  *   AVX2      256 bit, 32 bytes at a time. Every normal x86 build.
- *   SSSE3     128 bit, 22 % slower. Only in the binary for processors without AVX2 (make NoAVX2).
+ *   SSSE3     128 bit, the engine about 9 % slower. Only in the binary for processors without AVX2 (make NoAVX2).
  *   NEON      with the dot product instruction, Apple Silicon and ARMv8.4 upwards.
  *   plain     correct everywhere, slow, and the reference the others are tested against.
  *
@@ -43,7 +43,7 @@
 
 #include "nnue-arch.h"
 
-// A build that lost AVX2 by accident plays the same moves, only 22 % slower, and nothing else tells. So it
+// A build that lost AVX2 by accident plays the same moves, only about 9 % slower, and nothing else tells. So it
 // does not compile: a binary for older processors has to say that it is one (make NoAVX2, make OldHW).
 #if defined(QAPLA_USE_NNUE) && (defined(__x86_64__) || defined(_M_X64)) && !defined(__AVX2__) \
 	&& !defined(QAPLA_NO_AVX2) && !defined(__OLD_HW__)

@@ -102,7 +102,8 @@ against all 15 opponents. It is the new best net and the net of release 2.0 (2.0
 still on the old books, trained on the Studio 2027-01-01 21:55 to 2027-01-02 03:04 (held back 0.001565; pawn 131, knight 451, bishop 498, rook
 564, queen 999). In the tournament since 03:06, the first one played in the GUI by remote control (`tmp/keep/gui/nettour.py`). When it is done the tournament on Linux changes to
 it at once, even if the Chess960 net has not played all its games. Compares with 49.09 %: does the quarter still help with the corrected
-target?
+target? **Stopped by Volker 2027-01-02 09:43 after 9188 games: no gain**, 48.33 % against 49.35 % of the net without the
+quarter, about 7 Elo behind (+-7). The Chess960 games are not used any further; the net of release 2.0 stays the one of 2.0.0-008.
 
 **The Chess960 quarter alone, stopped 2027-01-02 03:05 after 11843 games:** 0.6 points ahead of the net without it, about 4 Elo (+-6). No
 proven gain; a loss of any size is unlikely.

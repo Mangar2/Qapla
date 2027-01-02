@@ -3528,3 +3528,12 @@ embedded net is q1234-02abcd-03ab-l16-no16-b75-rs135 (trainer 6.5.0, `--result-s
   old net 84824363, 2.0.0-007 83643375 as before - both changes are in effect.
 - The net, played with the search of 2.0.0-007: see the tournament in `plan/run-goals.md`. The captures' history with a net has not
   been measured in games yet; its SPRTs were played with the HCE.
+
+## 2.0.0-009 — 2.0.0-008 with its final name and AVX2 as the default on x86 (candidate for release 2.0)
+
+The engine calls itself Qapla NNUE, x86 is built for x86-64-v3, binaries of their own for older processors (`make Ship`). Search and net as
+in 2.0.0-008. EPD wmtest depth 18: 95319614, as 2.0.0-008.
+- Speed on Linux (Ryzen 9 5900XT), 30 processes at once as in the tournament, wmtest depth 11, seconds, two runs: PGO x86-64-v3 11.06 /
+  11.07, PGO native 11.13 / 11.05, x86-64-v3 11.24 / 11.22, native 11.26 / 11.17, without AVX2 12.12 / 12.31, without popcount 25.52.
+  So PGO gives 1.5 %, native nothing over v3, and AVX2 is worth 9 %.
+- Tournament in the GUI on Linux since 2027-01-02, the PGO build as it is shipped, against the 15 opponents of release20, 30+0.15.
